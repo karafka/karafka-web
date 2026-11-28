@@ -35,7 +35,7 @@
           <a href="<%= explorer_topics_path(v2) %>">
             <%= v2 %>
           </a>
-        <% elsif k2.to_s == 'partition' && v[:topic] && !v2.nil? %>
+        <% elsif k2.to_s == 'partition' && v[:topic] && !v2.nil? && v2 >= 0 %>
           <a href="<%= explorer_topics_path(v[:topic], v2) %>">
             <%= v2 %>
           </a>
