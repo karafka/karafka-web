@@ -516,7 +516,7 @@ describe_current do
       it "expect no Explorer links to be built with the negative partition" do
         assert_ok
         assert_body('href="/explorer/topics/default"')
-        refute_body('/explorer/topics/default/-1')
+        refute_body("/explorer/topics/default/-1")
       end
     end
 
