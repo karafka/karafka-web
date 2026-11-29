@@ -33,9 +33,12 @@
       <%== badge_secondary '*' %>
     <% else %>
       <% matchers.each do |key, value| %>
-        <span class="badge badge-secondary">
-          <%= key %>:<%== truncate(value.to_s, length: 20, strategy: :middle) %>
-        </span>
+        <%==
+          badge_secondary(
+            "#{::Rack::Utils.escape_html(key)}:#{truncate(value.to_s, length: 20, strategy: :middle)}",
+            allow_html: true
+          )
+        %>
       <% end %>
     <% end %>
   </td>

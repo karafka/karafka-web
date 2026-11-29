@@ -34,9 +34,7 @@
 
   <td>
     <% process_id = command[:process][:id] %>
-    <span class="badge badge-secondary">
-      process_id:<%== truncate(process_id, strategy: :middle) %>
-    </span>
+    <%== badge_secondary "process_id:#{truncate(process_id, strategy: :middle)}", allow_html: true %>
   </td>
 
   <td>

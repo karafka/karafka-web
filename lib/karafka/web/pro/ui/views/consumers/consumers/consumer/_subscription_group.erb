@@ -65,39 +65,42 @@
   <div class="card-detail">
     <div class="card-detail-body">
       State change
-      <span class="badge badge-secondary badge-sm">
-        <%==
+      <%==
+        badge_secondary_sm(
           relative_time(
             Time.at(@process.dispatched_at) - (subscription_group.stateage / 1_000.0)
-          )
-        %>
-      </span>
+          ),
+          allow_html: true
+        )
+      %>
     </div>
   </div>
 
   <div class="card-detail">
     <div class="card-detail-body">
       Last Poll
-      <span class="badge badge-secondary badge-sm">
-        <%==
+      <%==
+        badge_secondary_sm(
           relative_time(
             Time.at(@process.dispatched_at) - (subscription_group.poll_age / 1_000.0)
-          )
-        %>
-      </span>
+          ),
+          allow_html: true
+        )
+      %>
     </div>
   </div>
 
   <div class="card-detail">
     <div class="card-detail-body">
       Last rebalance
-      <span class="badge badge-secondary badge-sm">
-        <%==
+      <%==
+        badge_secondary_sm(
           relative_time(
             Time.at(@process.dispatched_at) - (subscription_group.rebalance_age / 1_000.0)
-          )
-        %>
-      </span>
+          ),
+          allow_html: true
+        )
+      %>
     </div>
   </div>
 

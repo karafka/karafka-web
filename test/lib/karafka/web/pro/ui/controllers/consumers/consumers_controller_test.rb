@@ -762,7 +762,7 @@ describe_current do
       end
 
       it "expect to render subscription group times as time elements in badges" do
-        assert_body('<span class="badge badge-secondary badge-sm">')
+        assert_body('<span class="badge  badge-secondary badge-sm">')
         assert_body('<time class="ltr"')
         refute_body("&lt;time")
       end

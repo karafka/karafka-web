@@ -14,6 +14,13 @@ describe_current do
     it "expect to render non-string content" do
       assert_equal('<span class="badge ">true</span>', badge(true))
     end
+
+    it "expect to render html content as is when allowed" do
+      assert_equal(
+        '<span class="badge extra"><time>x</time></span>',
+        badge("<time>x</time>", classes: "extra", allow_html: true)
+      )
+    end
   end
 
   describe "#badge_secondary" do
@@ -23,6 +30,13 @@ describe_current do
         badge_secondary("<b>")
       )
     end
+
+    it "expect to render html content as is when allowed" do
+      assert_equal(
+        '<span class="badge  badge-secondary"><b></span>',
+        badge_secondary("<b>", allow_html: true)
+      )
+    end
   end
 
   describe "#badge_primary_sm" do
@@ -30,6 +44,13 @@ describe_current do
       assert_equal(
         '<span class="badge  badge-primary badge-sm">&lt;b&gt;</span>',
         badge_primary_sm("<b>")
+      )
+    end
+
+    it "expect to render html content as is when allowed" do
+      assert_equal(
+        '<span class="badge  badge-primary badge-sm"><b></span>',
+        badge_primary_sm("<b>", allow_html: true)
       )
     end
   end

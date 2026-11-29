@@ -25,9 +25,12 @@ module Karafka
           # Renders a plain badge with escaped content
           # @param content [Object] badge content
           # @param classes [String] extra css classes
+          # @param allow_html [Boolean] render content as is, only for trusted html (helpers output)
           # @return [String] badge html
-          def badge(content, classes: "")
-            %(<span class="badge #{classes}">#{::Rack::Utils.escape_html(content)}</span>)
+          def badge(content, classes: "", allow_html: false)
+            content = ::Rack::Utils.escape_html(content) unless allow_html
+
+            %(<span class="badge #{classes}">#{content}</span>)
           end
 
           # Renders a link to with button styling
@@ -89,12 +92,20 @@ module Karafka
           # Defines various methods for badges and links that simplify defining them without
           # having to provide whole classes scopes always.
           TYPES.each do |type|
-            define_method :"badge_#{type}" do |content, classes: ""|
-              badge(content, classes: "#{classes} badge-#{type}")
+            # @param content [Object] badge content
+            # @param classes [String] extra css classes
+            # @param allow_html [Boolean] render content as is, only for trusted html
+            # @return [String] badge html
+            define_method :"badge_#{type}" do |content, classes: "", allow_html: false|
+              badge(content, classes: "#{classes} badge-#{type}", allow_html: allow_html)
             end
 
-            define_method :"badge_#{type}_sm" do |content, classes: ""|
-              badge(content, classes: "#{classes} badge-#{type} badge-sm")
+            # @param content [Object] badge content
+            # @param classes [String] extra css classes
+            # @param allow_html [Boolean] render content as is, only for trusted html
+            # @return [String] small badge html
+            define_method :"badge_#{type}_sm" do |content, classes: "", allow_html: false|
+              badge(content, classes: "#{classes} badge-#{type} badge-sm", allow_html: allow_html)
             end
 
             define_method :"link_button_#{type}" do |name, path, classes: ""|

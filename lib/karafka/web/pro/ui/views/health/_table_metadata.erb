@@ -20,7 +20,10 @@
 
 <p class="table_metadata">
   Last rebalance:
-  <span class="badge">
-    <%== relative_time(details[:rebalanced_at]) %>
-  </span>
+  <%==
+    badge(
+      relative_time(details[:rebalanced_at]),
+      allow_html: true
+    )
+  %>
 </p>

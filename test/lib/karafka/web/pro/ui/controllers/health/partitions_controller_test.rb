@@ -60,7 +60,7 @@ describe_current do
 
     it "expect to render the last rebalance time as a time element in a badge" do
       assert_ok
-      assert_body('<span class="badge">')
+      assert_body('<span class="badge ">')
       assert_body('<time class="ltr"')
       refute_body("&lt;time")
     end
