@@ -130,6 +130,24 @@ describe_current do
       end
     end
 
+    context "when a command matcher key contains html" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+
+        request = Fixtures.consumers_commands_json("consumers/v1.2.0_quiet", symbolize_names: false)
+        request["matchers"] = { "<b>k</b>" => "v" }
+        produce(commands_topic, request.to_json)
+
+        get "consumers/commands"
+      end
+
+      it "expect to render the key escaped" do
+        assert_ok
+        assert_body("&lt;b&gt;k&lt;/b&gt;:v")
+        refute_body("<b>k</b>")
+      end
+    end
+
     context "when there are more commands that we fit in a single page" do
       before do
         topics_config.consumers.commands.name = commands_topic
