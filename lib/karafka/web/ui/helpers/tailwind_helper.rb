@@ -92,18 +92,10 @@ module Karafka
           # Defines various methods for badges and links that simplify defining them without
           # having to provide whole classes scopes always.
           TYPES.each do |type|
-            # @param content [Object] badge content
-            # @param classes [String] extra css classes
-            # @param allow_html [Boolean] render content as is, only for trusted html
-            # @return [String] badge html
             define_method :"badge_#{type}" do |content, classes: "", allow_html: false|
               badge(content, classes: "#{classes} badge-#{type}", allow_html: allow_html)
             end
 
-            # @param content [Object] badge content
-            # @param classes [String] extra css classes
-            # @param allow_html [Boolean] render content as is, only for trusted html
-            # @return [String] small badge html
             define_method :"badge_#{type}_sm" do |content, classes: "", allow_html: false|
               badge(content, classes: "#{classes} badge-#{type} badge-sm", allow_html: allow_html)
             end
