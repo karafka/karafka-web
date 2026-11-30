@@ -545,6 +545,27 @@ describe_current do
       end
     end
 
+    context "when visiting an error report with a negative partition" do
+      let(:error_report) do
+        Fixtures.errors_json.merge(
+          type: "librdkafka.dispatch_error",
+          details: { topic: "default", partition: -1, offset: 100 }
+        ).to_json
+      end
+
+      before do
+        produce(errors_topic, error_report, partition: 0)
+
+        get "errors/0/0"
+      end
+
+      it "expect no Explorer links to be built with the negative partition" do
+        assert_ok
+        assert_body('href="/explorer/topics/default"')
+        refute_body("/explorer/topics/default/-1")
+      end
+    end
+
     context "when visiting a producer dispatch error with a delivery outcome" do
       let(:error_report) do
         Fixtures.errors_json.merge(
