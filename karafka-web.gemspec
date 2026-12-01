@@ -22,7 +22,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "roda", ">= 3.100", "< 4.0"
   spec.add_dependency "tilt", "~> 2.0"
 
-  spec.add_development_dependency "rackup", "~> 0.2"
+  spec.add_development_dependency "rackup", "~> 2.0"
 
   spec.required_ruby_version = ">= 3.3.0"
 
