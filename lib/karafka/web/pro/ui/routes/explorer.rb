@@ -74,7 +74,7 @@ module Karafka
                   r.get(
                     String, :partition_id, Integer, "delete"
                   ) do |topic_id, partition_id, offset|
-                    deleting.confirm(topic_id, partition_id, offset)
+                    deleting.edit(topic_id, partition_id, offset)
                   end
 
                   r.delete(
