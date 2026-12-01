@@ -154,7 +154,7 @@ describe_current do
 
         it "expect the max lag to name no hot partition" do
           assert_ok
-          refute_body("(p0)")
+          refute_body("Highest lag is on partition")
           refute_body("default/overview?sort=")
         end
       end
@@ -491,7 +491,8 @@ describe_current do
 
       it "expect the max lag to name the hot partition and link to partitions sorted by lag" do
         assert_ok
-        assert_body("(p2)")
+        assert_body('title="Highest lag is on partition 2"')
+        assert_match(%r{\[2\]\s*</a>}, body)
         assert_body("health/topics/example_app6_app/default/overview?sort=lag_hybrid+desc")
       end
     end
@@ -559,14 +560,34 @@ describe_current do
         assert_body("9000")
       end
 
+      context "when deleting offsets is allowed" do
+        before do
+          Karafka::Web.config.ui.policies.consumer_groups.stubs(:delete_offsets?).returns(true)
+
+          get "health/cluster_lags"
+        end
+
+        it "expect the deletion to be on the consumer group topics page, not here" do
+          assert_ok
+          refute_body('<th class="options">Options</th>')
+          refute_body("/delete")
+        end
+      end
+
       it "expect each topic to drill down into the per-topic cluster lags lens" do
         assert_ok
         assert_body("health/topics/example_app6_app/orders/cluster_lags")
       end
 
+      it "expect each consumer group to link to its cluster consumer group page" do
+        assert_ok
+        assert_body("health/consumer_groups/example_app6_app")
+      end
+
       it "expect the max lag to name the hot partition and link to partitions sorted by lag" do
         assert_ok
-        assert_body("(p1)")
+        assert_body('title="Highest lag is on partition 1"')
+        assert_match(%r{\[1\]\s*</a>}, body)
         assert_body("health/topics/example_app6_app/orders/cluster_lags?sort=lag+desc")
       end
 
@@ -626,7 +647,7 @@ describe_current do
 
       it "expect the max lag to name no hot partition" do
         assert_ok
-        refute_body("(p0)")
+        refute_body("Highest lag is on partition")
         refute_body("orders/cluster_lags?sort=")
       end
     end

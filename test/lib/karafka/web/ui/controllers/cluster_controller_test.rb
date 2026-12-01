@@ -39,6 +39,7 @@ describe_current do
     it do
       assert_ok
       assert_body(breadcrumbs)
+      assert_match(%r{<h1 class="page-title[^"]*">\s*Cluster\s*</h1>}, body)
     end
 
     context "when the cluster has multiple brokers (simulated metadata)" do
@@ -73,7 +74,7 @@ describe_current do
       end
 
       before do
-        Karafka::Web::Ui::Models::ClusterInfo
+        Karafka::Web::Ui::Models::Cluster::Info
           .stubs(:fetch)
           .returns(stub(topics: fake_topics, brokers: fake_brokers))
         get "cluster/replication"

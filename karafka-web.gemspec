@@ -17,12 +17,12 @@ Gem::Specification.new do |spec|
   spec.licenses = %w[LGPL-3.0-only Commercial]
 
   spec.add_dependency "erubi", "~> 1.4"
-  spec.add_dependency "karafka", ">= 2.6.0", "< 2.7.0"
+  spec.add_dependency "karafka", ">= 2.6.2.alpha1", "< 2.7.0"
   spec.add_dependency "karafka-core", ">= 2.6.6", "< 2.7.0"
   spec.add_dependency "roda", ">= 3.100", "< 4.0"
   spec.add_dependency "tilt", "~> 2.0"
 
-  spec.add_development_dependency "rackup", "~> 0.2"
+  spec.add_development_dependency "rackup", "~> 2.0"
 
   spec.required_ruby_version = ">= 3.3.0"
 
