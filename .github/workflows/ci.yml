@@ -93,18 +93,19 @@ jobs:
           KARAFKA_PRO_LICENSE_TOKEN: ${{ secrets.KARAFKA_PRO_LICENSE_TOKEN }}
         run: bin/tests_parallel
 
-      # JRuby runs the OSS tests only, without the Pro license. The tests mostly wait on Kafka,
-      # so more workers than cores still pay off, and --dev halves the CPU the JIT burns
-      - name: Run OSS tests (JRuby)
+      # The tests mostly wait on Kafka, so on JRuby more workers than cores still pay off,
+      # and --dev halves the CPU the JIT burns
+      - name: Run all tests (JRuby)
         if: ${{ startsWith(matrix.ruby, 'jruby') }}
         env:
           JRUBY_OPTS: --dev
-          PRO_WORKERS: 0
           REGULAR_WORKERS: 6
+          PRO_WORKERS: 6
           WORKER_TIMEOUT: 1200
+          KARAFKA_PRO_LICENSE_TOKEN: ${{ secrets.KARAFKA_PRO_LICENSE_TOKEN }}
         run: bin/tests_parallel
 
-      # Coverage thresholds count the Pro tests, which JRuby does not run
+      # JRuby reports accurate coverage only with --debug, which slows the run down
       - name: Check coverage
         if: ${{ !startsWith(matrix.ruby, 'jruby') }}
         run: bin/check_coverage
