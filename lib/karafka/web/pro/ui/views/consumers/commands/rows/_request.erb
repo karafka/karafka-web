@@ -33,7 +33,12 @@
       <%== badge_secondary '*' %>
     <% else %>
       <% matchers.each do |key, value| %>
-        <%== badge_secondary "#{key}:#{truncate(value.to_s, length: 20, strategy: :middle)}" %>
+        <%==
+          badge_secondary(
+            "#{::Rack::Utils.escape_html(key)}:#{truncate(value.to_s, length: 20, strategy: :middle)}",
+            allow_html: true
+          )
+        %>
       <% end %>
     <% end %>
   </td>
@@ -43,11 +48,6 @@
   </td>
 
   <td class="options">
-    <a
-      href="<%= consumers_path('commands', command_message.offset) %>"
-      class="btn btn-sm btn-primary"
-    >
-      Details
-    </a>
+    <%== link_button_primary_sm 'Details', consumers_path('commands', command_message.offset) %>
   </td>
 </tr>

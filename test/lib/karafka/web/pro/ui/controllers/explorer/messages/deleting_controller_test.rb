@@ -36,7 +36,7 @@ describe_current do
   let(:low_watermark) { Karafka::Admin.read_watermark_offsets(topic, 0).first }
   let(:audit_line) { ->(line) { line.to_s.start_with?("Web UI deleted") } }
 
-  describe "#confirm" do
+  describe "#edit" do
     context "when deleting is not allowed by the default policy" do
       before do
         produce_many(topic, %w[1 2 3])
@@ -287,6 +287,32 @@ describe_current do
           assert_body("Please Correct the Following Errors Before Continuing")
           assert_body("Not authorized")
           assert_equal(0, low_watermark)
+        end
+      end
+    end
+  end
+
+  describe "routes with a topic name that is not a valid Kafka topic name" do
+    before do
+      Karafka::Admin.expects(:topic_info).never
+      Karafka::Admin.expects(:read_watermark_offsets).never
+      Karafka::Admin.expects(:read_topic).never
+    end
+
+    ["a" * 513, "a" * 250, "a%20b"].each do |invalid|
+      context "when the policy allows deleting records" do
+        before { policy.stubs(:delete_records?).returns(true) }
+
+        context "when getting explorer/messages/an invalid topic/0/0/delete" do
+          before { get "explorer/messages/#{invalid}/0/0/delete" }
+
+          it { assert_equal(404, response.status) }
+        end
+
+        context "when deleting explorer/messages/an invalid topic/0/0/delete" do
+          before { delete "explorer/messages/#{invalid}/0/0/delete" }
+
+          it { assert_equal(404, response.status) }
         end
       end
     end

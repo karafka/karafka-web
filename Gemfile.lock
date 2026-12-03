@@ -30,38 +30,38 @@ GEM
     fugit (1.14.0)
       et-orbi (~> 1.4)
       raabro (~> 1.4)
-    json (3.1.0)
+    json (3.2.0)
     karafka (2.6.2.alpha1)
       karafka-core (>= 2.6.8, < 2.7.0)
       karafka-rdkafka (>= 0.32.2)
       waterdrop (>= 2.10.2, < 3.0.0)
       zeitwerk (~> 2.3)
-    karafka-core (2.6.8)
+    karafka-core (2.6.9)
       karafka-rdkafka (>= 0.20.0)
       logger (>= 1.6.0)
-    karafka-rdkafka (0.32.2)
+    karafka-rdkafka (0.32.3)
       ffi (~> 1.17.1)
       json (> 2.0)
       logger
       mini_portile2 (~> 2.6)
       rake (> 12)
-    karafka-rdkafka (0.32.2-aarch64-linux-gnu)
+    karafka-rdkafka (0.32.3-aarch64-linux-gnu)
       ffi (~> 1.17.1)
       json (> 2.0)
       logger
-    karafka-rdkafka (0.32.2-aarch64-linux-musl)
+    karafka-rdkafka (0.32.3-aarch64-linux-musl)
       ffi (~> 1.17.1)
       json (> 2.0)
       logger
-    karafka-rdkafka (0.32.2-arm64-darwin)
+    karafka-rdkafka (0.32.3-arm64-darwin)
       ffi (~> 1.17.1)
       json (> 2.0)
       logger
-    karafka-rdkafka (0.32.2-x86_64-linux-gnu)
+    karafka-rdkafka (0.32.3-x86_64-linux-gnu)
       ffi (~> 1.17.1)
       json (> 2.0)
       logger
-    karafka-rdkafka (0.32.2-x86_64-linux-musl)
+    karafka-rdkafka (0.32.3-x86_64-linux-musl)
       ffi (~> 1.17.1)
       json (> 2.0)
       logger
@@ -83,26 +83,24 @@ GEM
     prism (2.1.0-x86_64-linux-gnu)
     prism (2.1.0-x86_64-linux-musl)
     raabro (1.5.0)
-    rack (3.2.8)
+    rack (3.2.9)
     rack-test (2.3.0)
       rack (>= 1.3)
-    rackup (0.2.3)
-      rack (>= 3.0.0.beta1)
-      webrick
+    rackup (2.3.1)
+      rack (>= 3)
     rake (13.4.2)
-    roda (3.109.0)
+    roda (3.110.0)
       rack
     ruby2_keywords (0.0.5)
     simplecov (1.3.2)
-    tilt (2.9.0)
+    tilt (2.10.0)
     tzinfo (2.0.6)
       concurrent-ruby (~> 1.0)
     warning (1.6.0)
-    waterdrop (2.10.10)
-      karafka-core (>= 2.5.12, < 3.0.0)
+    waterdrop (2.10.12)
+      karafka-core (>= 2.6.8, < 3.0.0)
       karafka-rdkafka (>= 0.32.0)
       zeitwerk (~> 2.3)
-    webrick (1.9.2)
     zeitwerk (2.8.3)
 
 PLATFORMS
@@ -125,7 +123,7 @@ DEPENDENCIES
   mocha
   ostruct
   rack-test
-  rackup (~> 0.2)
+  rackup (~> 2.0)
   rake
   simplecov
   warning
