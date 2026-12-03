@@ -106,6 +106,34 @@ describe_current do
       end
     end
 
+    context "when the routing has a share group" do
+      let(:share_group_id) { "it-share-#{SecureRandom.uuid}" }
+      let(:share_topic) { create_topic }
+
+      before do
+        share_id = share_group_id
+        share_name = share_topic
+
+        draw_routes do
+          share_group share_id do
+            topic share_name do
+              consumer Karafka::ShareConsumer
+            end
+          end
+        end
+
+        get "routing"
+      end
+
+      it do
+        assert_ok
+        assert_body(share_group_id)
+        assert_body(share_topic)
+        assert_body('badge-secondary">share</span>')
+        assert_body('badge-secondary">regular</span>')
+      end
+    end
+
     context "when there is no consumers state" do
       before do
         Karafka::Web::Ui::Models::ConsumersState.stubs(:current).returns(false)
@@ -222,6 +250,31 @@ describe_current do
       it do
         assert_ok
         assert_body("No results match your filter")
+      end
+    end
+
+    context "when given route is a share group topic" do
+      let(:share_topic) { create_topic }
+
+      before do
+        share_name = share_topic
+
+        draw_routes do
+          share_group "it-share-#{SecureRandom.uuid}" do
+            topic share_name do
+              consumer Karafka::ShareConsumer
+            end
+          end
+        end
+
+        get "routing/#{Karafka::App.routes.share_groups.first.topics.first.id}"
+      end
+
+      it do
+        assert_ok
+        assert_body(share_topic)
+        assert_body("kafka.group.id")
+        assert_body(breadcrumbs)
       end
     end
 
