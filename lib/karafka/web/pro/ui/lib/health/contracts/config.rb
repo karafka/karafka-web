@@ -51,8 +51,8 @@ module Karafka
                       # topic to be flagged as "skewed"
                       required(:skew_threshold) { |val| val.is_a?(Numeric) && val > 1 }
 
-                      # Minimum biggest-partition lag below which a topic is never flagged as "skewed"
-                      required(:skew_minimum) { |val| val.is_a?(Integer) && val >= 0 }
+                      # Biggest-partition lag at/above which a topic can be flagged as "skewed"
+                      required(:skew_lag_threshold) { |val| val.is_a?(Integer) && val >= 0 }
 
                       # Lag at/above which a row is highlighted as high-lag in the health views
                       required(:high_threshold) { |val| val.is_a?(Integer) && val.positive? }
