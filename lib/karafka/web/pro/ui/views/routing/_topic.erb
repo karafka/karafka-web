@@ -28,7 +28,11 @@
   </td>
 
   <td>
-    <%== badge_secondary topic.patterns.type %>
+    <% if topic.group.share_group? %>
+      <%== badge_secondary topic.group_type %>
+    <% else %>
+      <%== badge_secondary topic.patterns.type %>
+    <% end %>
 
     <% if subscription_group.multiplexing? %>
       <span class="badge badge-secondary">

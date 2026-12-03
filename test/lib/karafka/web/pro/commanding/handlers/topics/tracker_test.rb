@@ -148,10 +148,16 @@ describe_current do
       let(:iterations) { 100 }
 
       it "handles concurrent access without racing conditions" do
-        threads = Array.new(threads_count) do
+        # Mocha stubs are built upfront because Mocha's mock registry is not thread-safe
+        # and creating stubs from parallel threads (JRuby) corrupts it
+        commands = Array.new(threads_count) do
+          Array.new(iterations) { build_command(consumer_group_id, topic) }
+        end
+
+        threads = commands.map do |thread_commands|
           Thread.new do
-            iterations.times do
-              tracker << build_command(consumer_group_id, topic)
+            thread_commands.each do |cmd|
+              tracker << cmd
               tracker.each_for(consumer_group_id, topic) { nil }
             end
           end
