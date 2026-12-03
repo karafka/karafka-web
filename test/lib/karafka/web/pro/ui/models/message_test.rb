@@ -88,5 +88,28 @@ describe_current do
         refute(result[1])
       end
     end
+
+    context "when there are many partitions on the page" do
+      let(:topic) { create_topic(partitions: 25) }
+      let(:partitions_ids) { (0..24).to_a }
+
+      before do
+        produce_many(topic, %w[0 1], partition: 3)
+        produce(topic, "2", partition: 24)
+
+        offsets = Karafka::Admin.read_watermark_offsets(topic => partitions_ids)
+
+        Karafka::Admin
+          .expects(:read_watermark_offsets)
+          .once
+          .with({ topic => partitions_ids })
+          .returns(offsets)
+      end
+
+      it "expect to read watermark offsets of all of them in one request" do
+        assert_equal([[3, 1], [3, 0], [24, 0]], result[0].map { |message| [message.partition, message.offset] })
+        refute(result[1])
+      end
+    end
   end
 end
