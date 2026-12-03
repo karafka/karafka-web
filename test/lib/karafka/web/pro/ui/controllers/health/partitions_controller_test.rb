@@ -58,6 +58,13 @@ describe_current do
   describe "#overview" do
     before { get "health/topics/example_app6_app/default/overview" }
 
+    it "expect to render the last rebalance time as a time element in a badge" do
+      assert_ok
+      assert_body('<span class="badge ">')
+      assert_body('<time class="ltr"')
+      refute_body("&lt;time")
+    end
+
     it "expect to render the per-partition overview for that topic" do
       assert_ok
       assert_body(breadcrumbs)
@@ -70,6 +77,30 @@ describe_current do
       assert_body("health/topics/example_app6_app/default/offsets")
       assert_body("health/topics/example_app6_app/default/changes")
       assert_body("health/topics/example_app6_app/default/cluster_lags")
+      assert_body("Pause all partitions of this topic within the")
+      refute_body("Commanding is disabled in the Web UI configuration")
+    end
+
+    it "expect the resume actions to be disabled when nothing is paused" do
+      assert_body('class="btn btn-success btn-sm btn-disabled"')
+      assert_body('title="No partitions of this topic are paused"')
+      assert_body('title="This partition is not paused"')
+      refute_body("pause/edit")
+    end
+
+    context "when commanding is disabled" do
+      before do
+        Karafka::Web.config.commanding.active = false
+
+        get "health/topics/example_app6_app/default/overview"
+      end
+
+      it "expect the pause action to be disabled with the reason" do
+        assert_ok
+        assert_body('class="btn btn-warning btn-sm btn-disabled"')
+        refute_body("pause/new")
+        assert_body('title="Commanding is disabled in the Web UI configuration"')
+      end
     end
 
     context "when sorted" do
@@ -223,6 +254,13 @@ describe_current do
         assert_ok
         assert_body("status-row-warning")
         refute_body("status-row-error")
+      end
+
+      it "expect the resume actions to be available" do
+        assert_body("default/pause/edit")
+        assert_body("0/pause/edit")
+        refute_body("No partitions of this topic are paused")
+        refute_body("This partition is not paused")
       end
     end
 
@@ -425,6 +463,25 @@ describe_current do
         assert_ok
         assert_body(breadcrumbs)
         assert_body("4200")
+      end
+
+      it "expect the consumer group to link to its cluster consumer group page" do
+        assert_ok
+        assert_body("health/consumer_groups/example_app6_app")
+      end
+
+      context "when deleting offsets is allowed" do
+        before do
+          Karafka::Web.config.ui.policies.consumer_groups.stubs(:delete_offsets?).returns(true)
+
+          get "health/topics/example_app6_app/default/cluster_lags"
+        end
+
+        it "expect the deletion to be on the consumer group topics page, not here" do
+          assert_ok
+          refute_body("Delete Offsets")
+          refute_body("/delete")
+        end
       end
 
       context "when sorted" do

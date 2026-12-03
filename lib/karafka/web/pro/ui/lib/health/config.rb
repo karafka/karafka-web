@@ -49,11 +49,11 @@ module Karafka
                 # the totals match.
                 setting :skew_threshold, default: 3
 
-                # Minimum biggest-partition lag below which a topic is never flagged as "skewed".
+                # Biggest-partition lag at (or above) which a topic can be flagged as "skewed".
                 # Without it a topic where one partition sits at 7 while the rest sit at 1 would be
-                # reported as skewed, which is just noise. Only imbalances above this absolute lag
-                # are worth flagging.
-                setting :skew_minimum, default: 1_000
+                # reported as skewed, which is just noise. Only imbalances at or above this absolute
+                # lag are worth flagging.
+                setting :skew_lag_threshold, default: 1_000
 
                 # Lag at (or above) which a row is highlighted as a high-lag row in the health views
                 # (a red `status-row-error` left border). Applied per partition to a partition's own

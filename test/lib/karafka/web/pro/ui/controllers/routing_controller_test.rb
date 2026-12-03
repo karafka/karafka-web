@@ -163,6 +163,22 @@ describe_current do
       assert_body("kafka.statistics.interval.ms")
     end
 
+    context "when deleting offsets is allowed" do
+      let(:topic) { Karafka::App.routes.first.topics.first }
+
+      before do
+        Karafka::Web.config.ui.policies.consumer_groups.stubs(:delete_offsets?).returns(true)
+
+        get "routing/#{topic.id}"
+      end
+
+      it "expect the deletion to be on the consumer group topics page, not here" do
+        assert_ok
+        refute_body("Delete Offsets")
+        refute_body("/delete")
+      end
+    end
+
     context "when sorting the details by attribute name" do
       before { get "routing/#{Karafka::App.routes.first.topics.first.id}?sort=name+desc" }
 

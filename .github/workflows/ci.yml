@@ -32,9 +32,11 @@ jobs:
       fail-fast: false
       matrix:
         ruby:
+          - '4.1.0-preview1'
           - '4.0'
           - '3.4'
           - '3.3'
+          - 'jruby-10.0'
         include:
           - ruby: '3.4'
             coverage: 'true'
@@ -62,10 +64,12 @@ jobs:
           done
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94 # v1.336.0
+        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
           ruby-version: ${{matrix.ruby}}
-          bundler-cache: true
+          # Gemfile.lock has no java platform, so a frozen cached install fails on JRuby;
+          # the Bundle install step below adds the platform
+          bundler-cache: ${{ !startsWith(matrix.ruby, 'jruby') }}
           bundler: 'latest'
 
       - name: Install latest bundler
@@ -83,12 +87,27 @@ jobs:
         run: bundle exec bin/wait_for_kafka
 
       - name: Run all tests
+        if: ${{ !startsWith(matrix.ruby, 'jruby') }}
         env:
           GITHUB_COVERAGE: ${{matrix.coverage}}
           KARAFKA_PRO_LICENSE_TOKEN: ${{ secrets.KARAFKA_PRO_LICENSE_TOKEN }}
         run: bin/tests_parallel
 
+      # The tests mostly wait on Kafka, so on JRuby more workers than cores still pay off,
+      # and --dev halves the CPU the JIT burns
+      - name: Run all tests (JRuby)
+        if: ${{ startsWith(matrix.ruby, 'jruby') }}
+        env:
+          JRUBY_OPTS: --dev
+          REGULAR_WORKERS: 6
+          PRO_WORKERS: 6
+          WORKER_TIMEOUT: 1200
+          KARAFKA_PRO_LICENSE_TOKEN: ${{ secrets.KARAFKA_PRO_LICENSE_TOKEN }}
+        run: bin/tests_parallel
+
+      # JRuby reports accurate coverage only with --debug, which slows the run down
       - name: Check coverage
+        if: ${{ !startsWith(matrix.ruby, 'jruby') }}
         run: bin/check_coverage
 
       - name: Check Kafka logs for unexpected warnings
@@ -108,9 +127,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94 # v1.336.0
+        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
-          ruby-version: '4.0.9'
+          ruby-version: '4.0.10'
           bundler-cache: true
 
       - name: Run RuboCop
@@ -173,9 +192,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94 # v1.336.0
+        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
-          ruby-version: '4.0.9'
+          ruby-version: '4.0.10'
           bundler-cache: true
 
       - name: Run yard-lint

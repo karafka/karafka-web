@@ -173,6 +173,60 @@ describe_current do
           assert_includes(republished.headers.keys, "source_offset")
         end
       end
+
+      context "when the source topic has custom key and headers deserializers" do
+        let(:include_source_headers) { false }
+
+        before do
+          topic_name = topic
+
+          draw_routes do
+            topic topic_name do
+              active(false)
+              deserializers(
+                key: ->(metadata) { "deserialized-#{metadata.raw_key}" },
+                headers: ->(metadata) { metadata.raw_headers.transform_values(&:upcase) }
+              )
+            end
+          end
+
+          produce(topic, payload, key: "source-key", headers: { "h" => "v" })
+          post "explorer/messages/#{topic}/0/0/republish", params
+        end
+
+        it "republishes the raw key and headers" do
+          assert_equal(302, response.status)
+          assert_equal(payload, republished.raw_payload)
+          assert_equal("source-key", republished.raw_key)
+          assert_equal({ "h" => "v" }, republished.raw_headers)
+        end
+      end
+
+      context "when the source topic key and headers deserializers raise" do
+        before do
+          topic_name = topic
+
+          draw_routes do
+            topic topic_name do
+              active(false)
+              deserializers(
+                key: ->(_metadata) { raise StandardError, "broken key deserializer" },
+                headers: ->(_metadata) { raise StandardError, "broken headers deserializer" }
+              )
+            end
+          end
+
+          produce(topic, payload, key: "source-key", headers: { "h" => "v" })
+          post "explorer/messages/#{topic}/0/0/republish", params
+        end
+
+        it "republishes the raw key and headers instead of failing" do
+          assert_equal(302, response.status)
+          assert_equal("source-key", republished.raw_key)
+          assert_equal("v", republished.raw_headers["h"])
+          assert_equal(topic, republished.raw_headers["source_topic"])
+        end
+      end
     end
 
     context "when the target topic is blank" do
@@ -293,6 +347,28 @@ describe_current do
       it do
         refute(response.ok?)
         assert_equal(403, response.status)
+      end
+    end
+  end
+
+  describe "routes with a topic name that is not a valid Kafka topic name" do
+    before do
+      Karafka::Admin.expects(:topic_info).never
+      Karafka::Admin.expects(:read_watermark_offsets).never
+      Karafka::Admin.expects(:read_topic).never
+    end
+
+    ["a" * 513, "a" * 250, "a%20b"].each do |invalid|
+      context "when getting explorer/messages/an invalid topic/0/0/forward" do
+        before { get "explorer/messages/#{invalid}/0/0/forward" }
+
+        it { assert_equal(404, response.status) }
+      end
+
+      context "when posting explorer/messages/an invalid topic/0/0/republish" do
+        before { post "explorer/messages/#{invalid}/0/0/republish" }
+
+        it { assert_equal(404, response.status) }
       end
     end
   end

@@ -54,6 +54,41 @@ describe_current do
         assert_equal(9, stats.errors)
       end
     end
+
+    context "when the partition count is already present in the UI cache" do
+      let(:errors_topic) { create_topic(partitions: 2) }
+
+      before do
+        Karafka::Web.config.topics.errors.name = errors_topic
+        produce_many(errors_topic, Array.new(5) { SecureRandom.uuid }, partition: 0)
+      end
+
+      it "expect to use the cached value instead of the topic metadata" do
+        # Even though the topic holds 5 messages, the cached partition count of 0 is what
+        # decides the estimate, proving the admin metadata call is not made on every rebuild
+        Karafka::Web.config.ui.cache.fetch(:errors_topic_partition_count) { 0 }
+
+        assert_equal(0, stats.errors)
+      end
+    end
+
+    context "after the counters have been built" do
+      let(:errors_topic) { create_topic(partitions: 2) }
+
+      before do
+        Karafka::Web.config.topics.errors.name = errors_topic
+        produce_many(errors_topic, Array.new(5) { SecureRandom.uuid }, partition: 0)
+      end
+
+      it "expect to cache the errors topic partition count" do
+        # Trigger the build so it populates the cache
+        assert_equal(5, stats.errors)
+
+        cached = Karafka::Web.config.ui.cache.fetch(:errors_topic_partition_count) { nil }
+
+        assert_equal(2, cached)
+      end
+    end
   end
 
   describe "#pending" do

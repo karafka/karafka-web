@@ -70,6 +70,84 @@ module Karafka
               "#{root_path("health", "topics")}?filter[field]=consumer_group&filter[value]=#{value}"
             end
 
+            # @param group_id [String] consumer group id
+            # @param page [String] page of the consumer group (`overview`, `members` or `offsets`)
+            # @return [String] path to the cluster consumer group page. Kafka group ids may hold
+            #   any character, so the id is encoded as a single path segment.
+            def health_consumer_group_path(group_id, page = "overview")
+              root_path("health", "consumer_groups", URI.encode_uri_component(group_id), page)
+            end
+
+            # @param group_id [String] consumer group id
+            # @param topic_name [String] name of the topic
+            # @return [String] path to the deletion of the consumer group offsets for the topic
+            def health_consumer_group_offsets_deletion_path(group_id, topic_name)
+              root_path(
+                "health",
+                "consumer_groups",
+                URI.encode_uri_component(group_id),
+                "topics",
+                topic_name,
+                "delete"
+              )
+            end
+
+            # @param group_id [String] consumer group id
+            # @param topic_name [String] name of the topic
+            # @return [String] path to the consumer group committed offsets filtered to the topic
+            def health_consumer_group_topic_offsets_path(group_id, topic_name)
+              value = Rack::Utils.escape(topic_name)
+
+              "#{health_consumer_group_path(group_id, "offsets")}" \
+                "?filter[field]=topic_name&filter[value]=#{value}"
+            end
+
+            # @param group_id [String] consumer group id
+            # @param member_id [String] member id of the consumer group
+            # @return [String] path to the consumer group members filtered to the given member
+            def health_consumer_group_member_path(group_id, member_id)
+              value = Rack::Utils.escape(member_id)
+
+              "#{health_consumer_group_path(group_id, "members")}" \
+                "?filter[field]=member_id&filter[value]=#{value}"
+            end
+
+            # @param type [Symbol, nil] consumer group type (rebalance protocol) reported by Kafka
+            # @return [String] human readable rebalance protocol of the consumer group
+            def consumer_group_protocol_label(type)
+              case type
+              when :consumer then "consumer"
+              when :classic then "classic"
+              else
+                "unknown"
+              end
+            end
+
+            # @return [String] path to the aggregated topics list sorted by total lag, worst first
+            def health_topics_by_lag_path
+              "#{root_path("health", "topics")}?sort=lag_hybrid+desc"
+            end
+
+            # @param consumer_group_id [String] consumer group id
+            # @param topic_name [String] name of the topic
+            # @return [String] path to the topic overview lens with partitions sorted by lag,
+            #   worst first
+            def health_overview_by_lag_path(consumer_group_id, topic_name)
+              path = root_path("health", "topics", consumer_group_id, topic_name, "overview")
+
+              "#{path}?sort=lag_hybrid+desc"
+            end
+
+            # @param consumer_group_id [String] consumer group id
+            # @param topic_name [String] name of the topic
+            # @return [String] path to the topic cluster lags lens with partitions sorted by lag,
+            #   worst first
+            def health_cluster_lags_by_lag_path(consumer_group_id, topic_name)
+              path = root_path("health", "topics", consumer_group_id, topic_name, "cluster_lags")
+
+              "#{path}?sort=lag+desc"
+            end
+
             # Classifies a lag value against the configured high-lag threshold, for at-a-glance row
             # highlighting. The threshold marks an error; `warning_ratio` of it marks a warning.
             #
@@ -103,14 +181,14 @@ module Karafka
             #   rather than spread evenly, that is the biggest single-partition lag is at least
             #   `config.ui.health.lags.skew_threshold`x the average of the *remaining* partitions.
             #   Only meaningful with more than one lagging partition and once the biggest lag
-            #   clears `config.ui.health.lags.skew_minimum` (so trivial imbalances are not
+            #   clears `config.ui.health.lags.skew_lag_threshold` (so trivial imbalances are not
             #   flagged). An evenly lagging topic and a topic with one hot/stuck partition can
             #   share the same total lag, so this is what distinguishes them at a glance.
             def skewed?(topic_stats)
               lags = ::Karafka::Web.config.ui.health.lags
 
               return false if topic_stats.measurable_count < 2
-              return false if topic_stats.max_lag < lags.skew_minimum
+              return false if topic_stats.max_lag < lags.skew_lag_threshold
 
               # Compared against the average of the other partitions rather than the average of
               # all of them. A self-inclusive average caps `max / avg` at the partition count, so
