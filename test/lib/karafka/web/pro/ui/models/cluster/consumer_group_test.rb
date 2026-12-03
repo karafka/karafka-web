@@ -50,10 +50,20 @@ describe_current do
       assert_equal(:empty, group[:state])
     end
 
-    it "returns the groups sorted by id" do
-      ids = model.all.map(&:id)
+    context "when the cluster lists the groups out of order" do
+      before do
+        Karafka::Admin
+          .stubs(:list_consumer_groups)
+          .returns(
+            [
+              { group_id: "b", state: :empty },
+              { group_id: "a", state: :stable },
+              { group_id: "c", state: :empty }
+            ]
+          )
+      end
 
-      assert_equal(ids.sort, ids)
+      it { assert_equal(%w[a b c], model.all.map(&:id)) }
     end
   end
 
