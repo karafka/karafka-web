@@ -19,6 +19,7 @@ describe_current do
 
   let(:subscription_group) do
     stub(id: "sub1",
+      kafka: {},
       group: consumer_group)
   end
 
