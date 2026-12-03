@@ -50,7 +50,11 @@ describe_current do
       assert_equal(:empty, group[:state])
     end
 
-    it { assert_equal(model.all.map(&:id).sort, model.all.map(&:id)) }
+    it "returns the groups sorted by id" do
+      ids = model.all.map(&:id)
+
+      assert_equal(ids.sort, ids)
+    end
   end
 
   describe ".find" do
