@@ -6,7 +6,7 @@
 - **[Feature]** Add a **Delete messages up to this offset** action to the Explorer message view (Pro), with a confirmation showing the offset range that goes. Gated by the new `#delete_records?` policy, denied by default. Requires karafka `2.6.2`.
 - **[Feature]** Aggregate the Health views per topic with drill-down to partitions, so they stay usable at scale. Thresholds are configurable under `config.ui.health.lags` (#112).
 - **[Feature]** Add a **Delete Offsets** action (Pro) to the Health consumer group Topics page that deletes a consumer group's committed offsets for a topic. Gated by the new `ui.policies.consumer_groups` `#delete_offsets?` policy, denied by default. Requires karafka `2.6.2`.
-- [Enhancement] Add a Health **Consumer Groups** view (Pro) listing every consumer group in the cluster with its state, also those the Web UI does not track. Each has overview, members (linked to their Karafka processes), topics (lags, offsets deletion) and committed offsets pages. Cluster Lags link each group to its page.
+- [Enhancement] Add a Health **Consumer Groups** view (Pro) listing every consumer group in the cluster with its state, also untracked ones. Each has overview, members (with Karafka process links and KIP-848 target assignments), topics (lags, offsets deletion) and committed offsets pages, linked from Cluster Lags.
 - [Enhancement] Report the group member id of each subscription group and list it on a new consumer **Memberships** tab (Pro), one row per subscription group with its consumer group, member id, static membership id and state. Bumps the consumers reports schema to `1.8.0` and migrates older reports.
 - [Enhancement] Show the source of each config value (dynamic topic, dynamic broker, static broker, default, ...) on the topic and broker configuration pages (Pro). Requires karafka `2.6.2`.
 - [Enhancement] Show the Explorer publish, republish, download, export and delete actions disabled, with the reason in their title, when a policy denies them or the payload cannot be exported, instead of hiding them.
@@ -89,6 +89,7 @@
 - [Fix] Escape shortened values (process IDs, command arguments) and their title, which rendered as raw HTML.
 - [Fix] Do not count consumer reports again in the Web UI totals (messages, errors, retries, etc.) when the Web UI consumer consumes them again after a restart or rebalance that happened after the state was stored.
 - [Fix] Reject an empty value in the topic configuration form with a form error instead of sending it to the broker (Pro) (#1241).
+- [Fix] Escape the content of Web UI badges, the error process ID on the Errors pages and the error, process and job tags, which rendered as raw HTML.
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).

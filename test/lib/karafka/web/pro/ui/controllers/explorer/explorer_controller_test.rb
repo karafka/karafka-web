@@ -872,9 +872,12 @@ describe_current do
         # UTF-8-declared Ruby string whose bytes are invalid, then
         # JSON.pretty_generate is wrapped in @safe_pretty_payload SafeRunner which
         # catches the error and falls back to displaying the raw bytes with a warning.
+        # JRuby's JSON.parse already rejects the byte, so there it fails on parsing instead.
         produce(topic, Fixtures.binfile("payloads/invalid_utf8.bin"))
         get "explorer/topics/#{topic}/0/0"
       end
+
+      let(:json_error) { defined?(JRUBY_VERSION) ? "JSON::ParserError" : "JSON::GeneratorError" }
 
       it do
         assert_ok
@@ -882,7 +885,7 @@ describe_current do
         assert_body("Metadata")
         assert_body('<code class="json')
         assert_body("We could not deserialize the")
-        assert_body("JSON::GeneratorError")
+        assert_body(json_error)
         refute_body(pagination)
         refute_body("Export as JSON")
         assert_body(disabled_action(export_unavailable))

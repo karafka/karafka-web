@@ -36,7 +36,7 @@ describe_current do
   let(:low_watermark) { Karafka::Admin.read_watermark_offsets(topic, 0).first }
   let(:audit_line) { ->(line) { line.to_s.start_with?("Web UI deleted") } }
 
-  describe "#confirm" do
+  describe "#edit" do
     context "when deleting is not allowed by the default policy" do
       before do
         produce_many(topic, %w[1 2 3])

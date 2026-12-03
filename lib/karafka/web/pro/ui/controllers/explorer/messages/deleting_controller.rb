@@ -43,7 +43,7 @@ module Karafka
                 # @param topic_id [String]
                 # @param partition_id [Integer]
                 # @param offset [Integer] messages below this offset would be deleted
-                def confirm(topic_id, partition_id, offset)
+                def edit(topic_id, partition_id, offset)
                   bootstrap!(topic_id, partition_id, offset)
 
                   render
@@ -78,7 +78,7 @@ module Karafka
                     @form_error = e
                   end
 
-                  return confirm(topic_id, partition_id, offset) if @form_error
+                  return edit(topic_id, partition_id, offset) if @form_error
 
                   ::Karafka.logger.info(
                     "Web UI deleted offsets #{@low} to #{offset - 1} (up to #{@count} messages) " \
