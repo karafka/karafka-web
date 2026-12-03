@@ -131,7 +131,7 @@ describe_current do
           .returns(offsets)
       end
 
-      it "expect to read watermark offsets of all of them in one request" do
+      it "expect to read watermark offsets of all of them in one admin call" do
         assert_equal([[3, 1], [3, 0], [24, 0]], result[0].map { |message| [message.partition, message.offset] })
         refute(result[1])
       end
