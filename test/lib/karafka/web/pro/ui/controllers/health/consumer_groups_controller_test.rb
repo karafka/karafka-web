@@ -668,6 +668,10 @@ describe_current do
           .returns([Karafka::Web::Ui::Models::Process.new(report)])
 
         get "health/consumer_groups/#{group_id}/members"
+        # The links of the page are validated after the spec and would otherwise reach pages
+        # that require the consumers state (the dashboard, status) with the stubbed empty state
+        Karafka::Web::Ui::Models::ConsumersState.unstub(:current)
+        Karafka::Web::Ui::Models::Processes.unstub(:active)
       end
 
       it "expect to link the member to its process subscription group" do
