@@ -49,6 +49,7 @@ describe_current do
   end
 
   def start_member
+    @member_started = true
     consumer.subscribe(topic)
 
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30
@@ -58,6 +59,15 @@ describe_current do
 
       consumer.poll(100)
     end
+  end
+
+  # Closes the started member only after the shared teardown validated the page links. A
+  # context `after` would close it first, and the group (without committed offsets) could then
+  # be gone from the cluster when the LinksValidator visits its pages, failing with a 404
+  def teardown
+    super
+  ensure
+    consumer.close if @member_started
   end
 
   def position(text)
@@ -130,8 +140,6 @@ describe_current do
         Karafka::Admin.seek_consumer_group(decoy_group_id, { topic => { 1 => 1 } })
         start_member
       end
-
-      after { consumer.close }
 
       it "expect filtering by state to keep only the matching group" do
         get_filtered("health/consumer_groups", state: "stable")
@@ -339,8 +347,6 @@ describe_current do
         get "health/consumer_groups/#{stable_group_id}/offsets"
       end
 
-      after { consumer.close }
-
       it do
         assert_ok
         assert_body("This consumer group has no committed offsets.")
@@ -415,8 +421,6 @@ describe_current do
         get "health/consumer_groups/#{stable_group_id}/topics"
       end
 
-      after { consumer.close }
-
       it do
         assert_ok
         assert_body("This consumer group has no committed offsets.")
@@ -441,8 +445,6 @@ describe_current do
       let(:described) { Karafka::Admin.describe_consumer_groups([stable_group_id]).first }
 
       before { start_member }
-
-      after { consumer.close }
 
       it "expect the overview to show its state and coordinator" do
         get "health/consumer_groups/#{stable_group_id}/overview"
@@ -708,8 +710,6 @@ describe_current do
         # that require the consumers state (the dashboard) with it still missing
         Karafka::Web::Ui::Models::ConsumersState.unstub(:current)
       end
-
-      after { consumer.close }
 
       it "expect to list the members without process links" do
         assert_ok
