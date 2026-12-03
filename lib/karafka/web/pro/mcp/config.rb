@@ -60,6 +60,13 @@ module Karafka
           # path as for the Web UI
           setting :web_ui_path, default: ""
 
+          # Tools that read messages of topics and dead letter queues. Off by default, apart from
+          # the other read-only tools, because payloads can hold personal data
+          setting :messages do
+            # Should the messages tools be listed and callable
+            setting :active, default: false
+          end
+
           configure
         end
       end
