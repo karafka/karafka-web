@@ -85,25 +85,17 @@ module Karafka
                     return ::Karafka::Admin.read_lags_with_offsets
                   end
 
-                  cluster_topics = Web::Ui::Models::Cluster::Info
-                    .fetch
-                    .topics
-                    .map { |topic| topic[:topic_name] }
-
                   routed_topics = ::Karafka::App.routes.consumer_groups.to_h do |consumer_group|
                     [consumer_group.id, consumer_group.topics.map(&:name)]
                   end
 
-                  lags = ::Karafka::Admin.read_lags_with_offsets(
-                    routed_topics.transform_values { |topics| topics | cluster_topics }
-                  )
+                  committed = ::Karafka::Admin.read_committed_offsets(routed_topics.keys)
 
-                  lags.each do |consumer_group, topics|
-                    topics.select! do |topic_name, partitions|
-                      routed_topics.fetch(consumer_group).include?(topic_name) ||
-                        partitions.each_value.any? { |details| details.fetch(:offset) >= 0 }
+                  ::Karafka::Admin.read_lags_with_offsets(
+                    routed_topics.to_h do |consumer_group, topics|
+                      [consumer_group, topics | committed.fetch(consumer_group, {}).keys]
                     end
-                  end
+                  )
                 end
 
                 # Sorts the lags structure (`cg => topic_name => partitions`) so consumer groups and
