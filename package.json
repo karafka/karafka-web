@@ -3,7 +3,7 @@
     "@herb-tools/linter": "^0.11.0",
     "@tailwindcss/postcss": "^4.1.17",
     "daisyui": "^5.5.5",
-    "lostconf": "0.4.0",
+    "lostconf": "0.5.0",
     "postcss": "^8.5.6",
     "postcss-cli": "^12.0.0",
     "tailwindcss": "^4.1.17",

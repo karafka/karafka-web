@@ -190,7 +190,7 @@ describe_current do
     it { assert_equal("", lag_status_row(-1)) }
   end
 
-  # Default config.ui.health.lags: skew_threshold 3, skew_minimum 1_000
+  # Default config.ui.health.lags: skew_threshold 3, skew_lag_threshold 1_000
   describe "#skewed?" do
     def stats(measurable_count:, total_lag:, max_lag:)
       obj = Object.new
@@ -225,8 +225,8 @@ describe_current do
       refute(skewed?(stats(measurable_count: 3, total_lag: 0, max_lag: 0)))
     end
 
-    it "is not skewed when the biggest lag is below the minimum" do
-      # [900, 1, 1, 1] is lopsided, but 900 is below the default 1_000 minimum, so it is just noise
+    it "is not skewed when the biggest lag is below the skew lag threshold" do
+      # [900, 1, 1, 1] is lopsided, but 900 is below the default 1_000 threshold: noise
       refute(skewed?(stats(measurable_count: 4, total_lag: 903, max_lag: 900)))
     end
 
@@ -246,12 +246,12 @@ describe_current do
       end
     end
 
-    context "when the skew minimum is raised via config" do
-      before { ::Karafka::Web.config.ui.health.lags.skew_minimum = 100_000 }
+    context "when the skew lag threshold is raised via config" do
+      before { ::Karafka::Web.config.ui.health.lags.skew_lag_threshold = 100_000 }
 
-      after { ::Karafka::Web.config.ui.health.lags.skew_minimum = 1_000 }
+      after { ::Karafka::Web.config.ui.health.lags.skew_lag_threshold = 1_000 }
 
-      it "does not flag a distribution whose biggest lag is below the raised minimum" do
+      it "does not flag a distribution whose biggest lag is below the raised threshold" do
         refute(skewed?(stats(measurable_count: 4, total_lag: 10_000, max_lag: 9_100)))
       end
     end
