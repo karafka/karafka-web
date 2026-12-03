@@ -70,6 +70,31 @@ describe_current do
       end
     end
 
+    context "when records below the high watermark were deleted from one partition" do
+      before do
+        produce_many(topic, (0..9).map(&:to_s), partition: 0)
+        produce_many(topic, %w[0 1], partition: 1)
+        Karafka::Admin.delete_records(topic => [{ partition: 0, offset: 8 }])
+      end
+
+      it "expect not to return rows below the low watermark" do
+        assert_equal(
+          [[0, 9], [0, 8], [1, 1], [1, 0]],
+          result[0].map { |message| [message.partition, message.offset] }
+        )
+        refute(result[1])
+      end
+    end
+
+    context "when all the records of a partition were deleted" do
+      before do
+        produce_many(topic, %w[0 1 2], partition: 0)
+        Karafka::Admin.delete_records(topic => [{ partition: 0, offset: 3 }])
+      end
+
+      it { assert_equal([[], false], result) }
+    end
+
     context "when there are more partitions than space on the first page but data only beyond" do
       let(:topic) { create_topic(partitions: 100) }
       let(:partitions_ids) { (25..29).to_a }
