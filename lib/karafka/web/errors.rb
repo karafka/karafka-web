@@ -76,6 +76,21 @@ module Karafka
         # Raised when we want to stop the flow and render 403
         ForbiddenError = Class.new(BaseError)
       end
+
+      # MCP server related errors
+      module Mcp
+        # Raised when tool arguments do not pass the tool contract
+        InvalidArgumentsError = Class.new(BaseError)
+
+        # Raised when the data requested by a tool does not exist. Its message tells why
+        NoDataError = Class.new(BaseError)
+
+        # Raised when the Web UI would refuse the change a tool asks for. Its message tells why
+        ChangeRefusedError = Class.new(BaseError)
+
+        # Raised when a changing tool would change something MCP must not change
+        PolicyDeniedError = Class.new(BaseError)
+      end
     end
   end
 end

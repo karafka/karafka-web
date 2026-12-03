@@ -10,6 +10,11 @@ en:
       commanding.pause.timeout_format: needs to be an integer bigger than 0
       commanding.kafka_format: needs to be a filled hash
 
+      mcp.audit.actor_format: must be nil or respond to #call
+      mcp.audit.fail_closed_reads_format: needs to be either true or false
+      mcp.changing_tools_format: must be a preset name or an array of changing tool names
+      mcp.web_ui_path_format: must be empty or a path starting with / and not ending with /
+
       ui.search.matchers_must_have_name_and_call: 'must respond to #name and its instance to #call'
       ui.search.matchers_format: must be an array with matchers
       ui.search.matchers_name_must_be_valid: all matchers names must be non-empty strings
@@ -81,3 +86,22 @@ en:
       missing: needs to be present
       partition_count_format: needs to be an integer that is 1 or greater
       partition_count_not_an_increase: 'Must be greater than the current partition count'
+    mcp_tools:
+      missing: needs to be present
+      arguments_unknown: contain an unknown argument
+      range_format: needs to be one of seconds, minutes, hours, days
+      page_format: needs to be an integer that is 1 or greater
+      partition_format: needs to be an integer that is 0 or greater
+      offset_format: needs to be an integer that is 0 or greater
+      process_id_format: needs to be a non-empty string
+      topic_format: needs to be a non-empty string
+      topic_name_format: needs to be a non-empty string
+      consumer_group_id_format: needs to be a non-empty string
+      duration_format: needs to be an integer that is 0 or greater
+      prevent_override_format: needs to be either true or false
+      reset_attempts_format: needs to be either true or false
+      task_id_format: needs to be a task id
+      skip_validation_format: needs to be either true or false
+      target_topic_format: needs to be a non-empty string
+      target_partition_format: needs to be an integer that is 0 or greater
+      include_source_headers_format: needs to be either true or false
