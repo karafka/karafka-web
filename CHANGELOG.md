@@ -32,8 +32,10 @@
 - [Enhancement] Collapse the directory prefix shared by the absolute application paths of error and thread backtraces behind an ellipsis, with a toggle to show the full paths.
 - [Enhancement] Link the Origin badge on the Pro Errors list to the Explorer: to the last offset of the failed batch when known, else to the partition, else to the topic.
 - [Enhancement] Validate the Explorer republish form before producing: the target topic must exist, the target partition must be in range and the payload must suit the target topic's deserializer (skippable). Errors re-render the form (Pro) (#1244).
-- [Change] Move the Pro Dead Letter Queue Topics view from `/dlq` to `/dead_letter_queues`. Old `/dlq` links redirect to the new path. Label its navigation item `DLQ`.
+- [Enhancement] Read the watermark offsets of all the partitions shown on a Pro Explorer topic or Errors page in one admin call instead of one per partition.
 - [Enhancement] Validate consumers reports when they are ingested, so a malformed report (e.g. from a non-Ruby process) is rejected instead of breaking the UI, and flag rejected reports on the status page.
+- [Change] Move the Pro Dead Letter Queue Topics view from `/dlq` to `/dead_letter_queues`. Old `/dlq` links redirect to the new path. Label its navigation item `DLQ`.
+- [Change] Rename the `config.ui.dlq_patterns` setting to `config.ui.dead_letter_queue_patterns`. `config.ui.dlq_patterns` stays as an alias.
 - [Maintenance] Update the vendored `AirDatepicker` CSS to `3.6.0` to match the JS.
 - [Fix] Stop the first page visit after each full page load from stalling for 2 seconds while Turbo waited for a code highlighting stylesheet to load.
 - [Fix] Apply the stored or system theme before the page renders instead of after it loads, so pages no longer flash in the light theme first.
@@ -91,6 +93,7 @@
 - [Fix] Do not count consumer reports again in the Web UI totals (messages, errors, retries, etc.) when the Web UI consumer consumes them again after a restart or rebalance that happened after the state was stored.
 - [Fix] Reject an empty value in the topic configuration form with a form error instead of sending it to the broker (Pro) (#1241).
 - [Fix] Escape the content of Web UI badges, the error process ID on the Errors pages and the error, process and job tags, which rendered as raw HTML.
+- [Fix] Show Health cluster lags of topics outside the Web UI routing that a routed consumer group has committed offsets for when `ui.visibility.active_topics_cluster_lags_only` is `false`. Requires karafka `2.6.2`.
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).
