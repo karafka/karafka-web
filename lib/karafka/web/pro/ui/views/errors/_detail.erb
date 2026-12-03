@@ -35,23 +35,23 @@
           <a href="<%= explorer_topics_path(v2) %>">
             <%= v2 %>
           </a>
-        <% elsif k2.to_s == 'partition' && v[:topic] && !v2.nil? %>
+        <% elsif k2.to_s == 'partition' && v[:topic] && !v2.nil? && v2 >= 0 %>
           <a href="<%= explorer_topics_path(v[:topic], v2) %>">
             <%= v2 %>
           </a>
-        <% elsif k2.to_s == 'offset' && v[:topic] && v[:partition] && !v2.nil? && v2 >= 0 %>
+        <% elsif k2.to_s == 'offset' && v[:topic] && v[:partition] && v[:partition] >= 0 && !v2.nil? && v2 >= 0 %>
           <a href="<%= explorer_topics_path(v[:topic], v[:partition], v2) %>">
             <%= v2 %>
           </a>
-        <% elsif k2.to_s == 'first_offset' && v[:topic] && v[:partition] && !v2.nil? && v2 >= 0 %>
+        <% elsif k2.to_s == 'first_offset' && v[:topic] && v[:partition] && v[:partition] >= 0 && !v2.nil? && v2 >= 0 %>
           <a href="<%= explorer_topics_path(v[:topic], v[:partition], v2) %>">
             <%= v2 %>
           </a>
-        <% elsif k2.to_s == 'last_offset' && v[:topic] && v[:partition] && !v2.nil? && v2 >= 0 %>
+        <% elsif k2.to_s == 'last_offset' && v[:topic] && v[:partition] && v[:partition] >= 0 && !v2.nil? && v2 >= 0 %>
           <a href="<%= explorer_topics_path(v[:topic], v[:partition], v2) %>">
             <%= v2 %>
           </a>
-        <% elsif k2.to_s == 'committed_offset' && v[:topic] && v[:partition] && !v2.nil? && v2 >= 0 %>
+        <% elsif k2.to_s == 'committed_offset' && v[:topic] && v[:partition] && v[:partition] >= 0 && !v2.nil? && v2 >= 0 %>
           <a href="<%= explorer_topics_path(v[:topic], v[:partition], v2) %>">
             <%= v2 %>
           </a>

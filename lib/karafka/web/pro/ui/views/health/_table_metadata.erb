@@ -22,7 +22,8 @@
   Last rebalance:
   <%==
     badge(
-      relative_time(details[:rebalanced_at])
+      relative_time(details[:rebalanced_at]),
+      allow_html: true
     )
   %>
 </p>

@@ -18,16 +18,25 @@ env:
   BUNDLE_JOBS: 4
 
 jobs:
+  # Docs-only pull requests skip the jobs below; CI Success still runs and reports success,
+  # so the required check does not stay pending
+  changes:
+    uses: ./.github/workflows/ci_changes.yml
+
   tests:
     timeout-minutes: 30
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     strategy:
       fail-fast: false
       matrix:
         ruby:
+          - '4.1.0-preview1'
           - '4.0'
           - '3.4'
           - '3.3'
+          - 'jruby-10.0'
         include:
           - ruby: '3.4'
             coverage: 'true'
@@ -55,10 +64,12 @@ jobs:
           done
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
           ruby-version: ${{matrix.ruby}}
-          bundler-cache: true
+          # Gemfile.lock has no java platform, so a frozen cached install fails on JRuby;
+          # the Bundle install step below adds the platform
+          bundler-cache: ${{ !startsWith(matrix.ruby, 'jruby') }}
           bundler: 'latest'
 
       - name: Install latest bundler
@@ -76,12 +87,27 @@ jobs:
         run: bundle exec bin/wait_for_kafka
 
       - name: Run all tests
+        if: ${{ !startsWith(matrix.ruby, 'jruby') }}
         env:
           GITHUB_COVERAGE: ${{matrix.coverage}}
           KARAFKA_PRO_LICENSE_TOKEN: ${{ secrets.KARAFKA_PRO_LICENSE_TOKEN }}
         run: bin/tests_parallel
 
+      # The tests mostly wait on Kafka, so on JRuby more workers than cores still pay off,
+      # and --dev halves the CPU the JIT burns
+      - name: Run all tests (JRuby)
+        if: ${{ startsWith(matrix.ruby, 'jruby') }}
+        env:
+          JRUBY_OPTS: --dev
+          REGULAR_WORKERS: 6
+          PRO_WORKERS: 6
+          WORKER_TIMEOUT: 1200
+          KARAFKA_PRO_LICENSE_TOKEN: ${{ secrets.KARAFKA_PRO_LICENSE_TOKEN }}
+        run: bin/tests_parallel
+
+      # JRuby reports accurate coverage only with --debug, which slows the run down
       - name: Check coverage
+        if: ${{ !startsWith(matrix.ruby, 'jruby') }}
         run: bin/check_coverage
 
       - name: Check Kafka logs for unexpected warnings
@@ -93,15 +119,17 @@ jobs:
   rubocop:
     timeout-minutes: 5
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     env:
       BUNDLE_GEMFILE: Gemfile.lint
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
-          ruby-version: '4.0.9'
+          ruby-version: '4.0.10'
           bundler-cache: true
 
       - name: Run RuboCop
@@ -110,6 +138,8 @@ jobs:
   assets:
     timeout-minutes: 10
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -140,6 +170,8 @@ jobs:
   integrations:
     timeout-minutes: 15
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -152,15 +184,17 @@ jobs:
   yard-lint:
     timeout-minutes: 5
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     env:
       BUNDLE_GEMFILE: Gemfile.lint
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
-          ruby-version: '4.0.9'
+          ruby-version: '4.0.10'
           bundler-cache: true
 
       - name: Run yard-lint
@@ -169,6 +203,8 @@ jobs:
   herb-lint:
     timeout-minutes: 5
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -188,6 +224,8 @@ jobs:
   lostconf:
     timeout-minutes: 5
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -211,6 +249,7 @@ jobs:
     runs-on: ubuntu-latest
     if: always()
     needs:
+      - changes
       - rubocop
       - tests
       - integrations
@@ -219,10 +258,12 @@ jobs:
       - herb-lint
       - lostconf
     steps:
+      # Skipped jobs are fine only when the change is docs-only
       - name: Check all jobs passed
         if: |
+          needs.changes.result != 'success' ||
           contains(needs.*.result, 'failure') ||
           contains(needs.*.result, 'cancelled') ||
-          contains(needs.*.result, 'skipped')
+          (needs.changes.outputs.code != 'false' && contains(needs.*.result, 'skipped'))
         run: exit 1
       - run: echo "All CI checks passed!"

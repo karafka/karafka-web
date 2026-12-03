@@ -58,6 +58,13 @@ describe_current do
   describe "#overview" do
     before { get "health/topics/example_app6_app/default/overview" }
 
+    it "expect to render the last rebalance time as a time element in a badge" do
+      assert_ok
+      assert_body('<span class="badge ">')
+      assert_body('<time class="ltr"')
+      refute_body("&lt;time")
+    end
+
     it "expect to render the per-partition overview for that topic" do
       assert_ok
       assert_body(breadcrumbs)
@@ -70,12 +77,75 @@ describe_current do
       assert_body("health/topics/example_app6_app/default/offsets")
       assert_body("health/topics/example_app6_app/default/changes")
       assert_body("health/topics/example_app6_app/default/cluster_lags")
+      assert_body("Pause all partitions of this topic within the")
+      refute_body("Commanding is disabled in the Web UI configuration")
+    end
+
+    it "expect the resume actions to be disabled when nothing is paused" do
+      assert_body('class="btn btn-success btn-sm btn-disabled"')
+      assert_body('title="No partitions of this topic are paused"')
+      assert_body('title="This partition is not paused"')
+      refute_body("pause/edit")
+    end
+
+    context "when commanding is disabled" do
+      before do
+        Karafka::Web.config.commanding.active = false
+
+        get "health/topics/example_app6_app/default/overview"
+      end
+
+      it "expect the pause action to be disabled with the reason" do
+        assert_ok
+        assert_body('class="btn btn-warning btn-sm btn-disabled"')
+        refute_body("pause/new")
+        assert_body('title="Commanding is disabled in the Web UI configuration"')
+      end
     end
 
     context "when sorted" do
       before { get "health/topics/example_app6_app/default/overview?sort=id+desc" }
 
       it { assert_ok }
+
+      it "expect only the partition header to be marked as sorted" do
+        assert_body("Partition&nbsp;&#9662;")
+        assert_body("Process ID&nbsp;&#x21D5;")
+      end
+    end
+
+    context "when sorted by process id and partitions belong to different processes" do
+      before do
+        topics_config.consumers.reports.name = reports_topic
+
+        # Partition 0 belongs to shinra:2:2 and partition 1 to shinra:1:1, so the partition id
+        # order is the opposite of the process id order
+        [["shinra:2:2", 0], ["shinra:1:1", 1]].each do |process_id, partition_id|
+          report = Fixtures.consumers_reports_json(symbolize_names: false)
+          report["process"]["id"] = process_id
+
+          topic_data = report.dig(*partition_scope[0..5])
+          partition = topic_data["partitions"].delete("0")
+          partition["id"] = partition_id
+          topic_data["partitions"][partition_id.to_s] = partition
+          topic_data["partitions_cnt"] = 2
+
+          produce(reports_topic, report.to_json, key: process_id)
+        end
+
+        get "health/topics/example_app6_app/default/overview?sort=process_id+asc"
+      end
+
+      it "expect rows in process id order and only the process id header marked as sorted" do
+        assert_ok
+
+        first = body.index("consumers/shinra:1:1/subscriptions")
+        second = body.index("consumers/shinra:2:2/subscriptions")
+
+        assert_operator(first, :<, second)
+        assert_body("Process ID&nbsp;&#9652;")
+        assert_body("Partition&nbsp;&#x21D5;")
+      end
     end
 
     it "expect a high-lag partition row to use the error border (lag wins over process status)" do
@@ -184,6 +254,13 @@ describe_current do
         assert_ok
         assert_body("status-row-warning")
         refute_body("status-row-error")
+      end
+
+      it "expect the resume actions to be available" do
+        assert_body("default/pause/edit")
+        assert_body("0/pause/edit")
+        refute_body("No partitions of this topic are paused")
+        refute_body("This partition is not paused")
       end
     end
 
@@ -386,6 +463,25 @@ describe_current do
         assert_ok
         assert_body(breadcrumbs)
         assert_body("4200")
+      end
+
+      it "expect the consumer group to link to its cluster consumer group page" do
+        assert_ok
+        assert_body("health/consumer_groups/example_app6_app")
+      end
+
+      context "when deleting offsets is allowed" do
+        before do
+          Karafka::Web.config.ui.policies.consumer_groups.stubs(:delete_offsets?).returns(true)
+
+          get "health/topics/example_app6_app/default/cluster_lags"
+        end
+
+        it "expect the deletion to be on the consumer group topics page, not here" do
+          assert_ok
+          refute_body("Delete Offsets")
+          refute_body("/delete")
+        end
       end
 
       context "when sorted" do

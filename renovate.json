@@ -1,6 +1,8 @@
 {
   "bundler": {
-    "managerFilePatterns": ["/(^|/)Gemfile\\.lint$/"]
+    "managerFilePatterns": [
+      "/(^|/)Gemfile\\.lint$/"
+    ]
   },
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
@@ -29,12 +31,6 @@
   },
   "packageRules": [
     {
-      "matchManagers": [
-        "*"
-      ],
-      "minimumReleaseAge": "7 days"
-    },
-    {
       "description": "Group ruby/setup-ruby action with ruby version updates",
       "matchPackageNames": [
         "ruby/setup-ruby",
@@ -59,6 +55,12 @@
     "enabled": true,
     "schedule": [
       "before 4am on the first day of the month"
+    ]
+  },
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "labels": [
+      "security"
     ]
   }
 }

@@ -78,7 +78,7 @@ describe_current do
 
     context "when we cannot connect" do
       before do
-        Karafka::Web::Ui::Models::ClusterInfo.stubs(:fetch).raises(Rdkafka::RdkafkaError.new(0))
+        Karafka::Web::Ui::Models::Cluster::Info.stubs(:fetch).raises(Rdkafka::RdkafkaError.new(0))
       end
 
       it { refute(result.success?) }
@@ -93,7 +93,7 @@ describe_current do
 
     context "when there is no connection" do
       before do
-        Karafka::Web::Ui::Models::ClusterInfo.stubs(:fetch).raises(Rdkafka::RdkafkaError.new(0))
+        Karafka::Web::Ui::Models::Cluster::Info.stubs(:fetch).raises(Rdkafka::RdkafkaError.new(0))
       end
 
       it { refute(result.success?) }
@@ -838,6 +838,30 @@ describe_current do
         assert_equal("warning", result.to_s)
         assert_equal({}, result.details)
         assert_equal("warnings", result.partial_namespace)
+      end
+    end
+  end
+
+  describe "#shared_producer" do
+    let(:result) { status.shared_producer }
+
+    context "when the app producer is not idempotent nor transactional" do
+      it "expect all to be ok" do
+        assert(result.success?)
+        assert_equal("success", result.to_s)
+        assert_equal({}, result.details)
+        assert_equal("successes", result.partial_namespace)
+      end
+    end
+
+    context "when the Web UI reports through a transactional app producer" do
+      before { Karafka.stubs(:producer).returns(PRODUCERS.transactional) }
+
+      it "expect to inform" do
+        assert(result.success?)
+        assert_equal("info", result.to_s)
+        assert_equal({ type: "transactional" }, result.details)
+        assert_equal("info", result.partial_namespace)
       end
     end
   end

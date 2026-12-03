@@ -26,18 +26,25 @@ module Karafka
           # batch ListOffsets admin call, rather than up to N sequential per-partition
           # query_watermark_offsets consumer calls. This avoids opening a consumer connection
           # and eliminates the N sequential Kafka roundtrips.
+          #
+          # @note The partition count is read through the Web UI cache: it changes rarely, so
+          #   re-reading it on every dashboard view (and every model rebuild) is wasteful. The
+          #   cache is invalidated on a TTL and on the mutating controller actions, matching how
+          #   the rest of the UI caches cluster metadata (see Cluster::Info).
           def estimate_errors_count
             errors_topic = ::Karafka::Web.config.topics.errors.name
 
-            begin
-              info = ::Karafka::Admin.topic_info(errors_topic)
-            rescue Rdkafka::RdkafkaError => e
-              return 0 if e.code == :unknown_topic_or_part
+            partition_count =
+              begin
+                ::Karafka::Web.config.ui.cache.fetch(:errors_topic_partition_count) do
+                  ::Karafka::Admin.topic_info(errors_topic).fetch(:partition_count)
+                end
+              rescue Rdkafka::RdkafkaError => e
+                return 0 if e.code == :unknown_topic_or_part
 
-              raise
-            end
+                raise
+              end
 
-            partition_count = info[:partition_count]
             return 0 if partition_count.zero?
 
             partition_ids = (0...partition_count).to_a
