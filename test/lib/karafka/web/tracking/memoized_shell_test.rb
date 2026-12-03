@@ -12,7 +12,7 @@ describe_current do
 
     before do
       first_run
-      invalid = Open3.capture2("ls -nonexisting")
+      invalid = Open3.capture2("false")
       Open3.stubs(:capture2).returns(invalid)
     end
 
