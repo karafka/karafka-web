@@ -103,15 +103,19 @@ module Karafka
             # @return [Hash{Integer => Hash}] committed offset and lag per partition
             # @raise [Errors::Mcp::NoDataError] when the group or the topic does not exist
             def committed(offsets)
-              begin
-                offsets.kafka_group_id
-              rescue Errors::Ui::NotFoundError
-                raise Errors::Mcp::NoDataError, "Consumer group #{consumer_group_id} does not exist"
-              end
+              ensure_group!(offsets)
 
               offsets.partitions
             rescue Errors::Ui::NotFoundError
               raise Errors::Mcp::NoDataError, "Topic #{topic_name} does not exist"
+            end
+
+            # @param offsets [Ui::Lib::Health::Offsets]
+            # @raise [Errors::Mcp::NoDataError] when Kafka does not list the group
+            def ensure_group!(offsets)
+              offsets.kafka_group_id
+            rescue Errors::Ui::NotFoundError
+              raise Errors::Mcp::NoDataError, "Consumer group #{consumer_group_id} does not exist"
             end
 
             # @return [String]

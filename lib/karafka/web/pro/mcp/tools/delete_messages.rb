@@ -82,7 +82,7 @@ module Karafka
 
             # @return [Hash] deleted offsets range
             def fetch
-              range = Ui::Lib::Explorer::Deleting::Range.new(topic_name, partition, offset)
+              range = Ui::Lib::Explorer::Deleting::OffsetRange.new(topic_name, partition, offset)
               low = range.low
               count = range.count
 

@@ -112,7 +112,7 @@ module Karafka
                   @partition_id = partition_id
                   @offset = offset
 
-                  range = Lib::Explorer::Deleting::Range.new(topic_id, partition_id, offset)
+                  range = Lib::Explorer::Deleting::OffsetRange.new(topic_id, partition_id, offset)
 
                   not_found!(offset) if range.past_end?
 

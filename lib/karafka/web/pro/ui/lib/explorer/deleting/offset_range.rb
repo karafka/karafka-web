@@ -41,7 +41,7 @@ module Karafka
               #
               # @note `count` is the number of offsets, so an upper bound of messages: transaction
               #   control records and compacted gaps take offsets too
-              class Range
+              class OffsetRange
                 # @return [Integer] low watermark of the partition
                 attr_reader :low
 
