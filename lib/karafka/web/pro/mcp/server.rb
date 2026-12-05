@@ -88,6 +88,14 @@ module Karafka
 
           private_constant :TOOLS, :ID_TYPES
 
+          class << self
+            # @return [Array<String>] names of all the changing tools, the names
+            #   `config.mcp.changing_tools` accepts
+            def changing_tool_names
+              TOOLS.values.select(&:changing?).map(&:name)
+            end
+          end
+
           # @param audit [Audit] audit log of the request tools calls
           # @param env [Hash] Rack env of the MCP request, checked by the requests policy with the
           #   Web UI route of each changing tool

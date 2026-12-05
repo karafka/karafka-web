@@ -79,23 +79,11 @@ module Karafka
 
             # @return [Hash] deleted offsets
             def fetch
-              # Kafka has to be queried with the group id it lists, as in the Web UI action
-              kafka_group_id = Ui::Models::Cluster::ConsumerGroup.kafka_id(consumer_group_id)
-
-              unless kafka_group_id
-                raise Errors::Mcp::NoDataError, "Consumer group #{consumer_group_id} does not exist"
-              end
-
-              partitions = ::Karafka::Admin
-                .read_lags_with_offsets({ kafka_group_id => [topic_name] })
-                .dig(kafka_group_id, topic_name)
-
-              if partitions.nil? || partitions.empty?
-                raise Errors::Mcp::NoDataError, "Topic #{topic_name} does not exist"
-              end
+              offsets = Ui::Lib::Health::Offsets.new(consumer_group_id, topic_name)
+              partitions = committed(offsets)
 
               begin
-                ::Karafka::Admin.delete_consumer_group_offsets(kafka_group_id, [topic_name])
+                offsets.delete
               rescue ::Karafka::Errors::ConsumerGroupSubscribedToTopicError
                 raise Errors::Mcp::ChangeRefusedError, "Consumer group #{consumer_group_id} " \
                   "consumes #{topic_name}: stop its consumers first"
@@ -109,6 +97,21 @@ module Karafka
                   { partition: partition_id, offset: details.fetch(:offset), lag: details.fetch(:lag) }
                 end
               }
+            end
+
+            # @param offsets [Ui::Lib::Health::Offsets]
+            # @return [Hash{Integer => Hash}] committed offset and lag per partition
+            # @raise [Errors::Mcp::NoDataError] when the group or the topic does not exist
+            def committed(offsets)
+              begin
+                offsets.kafka_group_id
+              rescue Errors::Ui::NotFoundError
+                raise Errors::Mcp::NoDataError, "Consumer group #{consumer_group_id} does not exist"
+              end
+
+              offsets.partitions
+            rescue Errors::Ui::NotFoundError
+              raise Errors::Mcp::NoDataError, "Topic #{topic_name} does not exist"
             end
 
             # @return [String]

@@ -102,9 +102,6 @@ module Karafka
 
                 # Authorizes the deletion and computes how many offsets it would remove
                 #
-                # @note `@count` is the number of offsets, so an upper bound of messages:
-                #   transaction control records and compacted gaps take offsets too
-                #
                 # @param topic_id [String]
                 # @param partition_id [Integer]
                 # @param offset [Integer]
@@ -115,12 +112,13 @@ module Karafka
                   @partition_id = partition_id
                   @offset = offset
 
-                  @low, @high = Web::Ui::Lib::Admin.read_watermark_offsets(topic_id, partition_id)
+                  range = Lib::Explorer::Deleting::Range.new(topic_id, partition_id, offset)
 
-                  # Kafka rejects deleting above the high watermark
-                  not_found!(offset) if offset > @high
+                  not_found!(offset) if range.past_end?
 
-                  @count = [offset - @low, 0].max
+                  @low = range.low
+                  @high = range.high
+                  @count = range.count
                 end
               end
             end

@@ -91,7 +91,7 @@ describe_current do
   end
 
   context "when all the changing tools are enabled by name" do
-    before { Karafka::Web.config.mcp.changing_tools = described_class.names }
+    before { Karafka::Web.config.mcp.changing_tools = Karafka::Web::Pro::Mcp::Server.changing_tool_names }
 
     let(:destructive) do
       rpc("tools/list")
@@ -100,8 +100,8 @@ describe_current do
         .map { |tool| tool["name"] }
     end
 
-    it "names every changing tool of the server" do
-      assert_equal(described_class.names.sort, changing.sort)
+    it "lists every changing tool" do
+      assert_equal(Karafka::Web::Pro::Mcp::Server.changing_tool_names.sort, changing.sort)
     end
 
     it "keeps the destructive tools out of the presets" do

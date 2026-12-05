@@ -54,7 +54,9 @@ module Karafka
               process_id = @arguments[:process_id]
               action = self.class.command.name.split(".").last
 
-              ["POST", "/consumers/commanding/#{process_id ? "#{process_id}/#{action}" : "#{action}_all"}"]
+              path = process_id ? "#{process_id}/#{action}" : "#{action}_all"
+
+              ["POST", "/consumers/commanding/#{path}"]
             end
 
             # @return [Array<String>] the commands topic

@@ -82,16 +82,14 @@ module Karafka
 
             # @return [Hash] deleted offsets range
             def fetch
-              low, high = Web::Ui::Lib::Admin.read_watermark_offsets(topic_name, partition)
+              range = Ui::Lib::Explorer::Deleting::Range.new(topic_name, partition, offset)
+              low = range.low
+              count = range.count
 
-              if offset > high
+              if range.past_end?
                 raise Errors::Mcp::ChangeRefusedError, "Offset #{offset} is past the end of " \
-                  "#{topic_name}##{partition}: its offsets are #{low} to #{high}"
+                  "#{topic_name}##{partition}: its offsets are #{low} to #{range.high}"
               end
-
-              # Offsets, so an upper bound of messages: transaction markers and compacted gaps
-              # take offsets too
-              count = [offset - low, 0].max
 
               unless count.positive?
                 raise Errors::Mcp::ChangeRefusedError, "There are no messages below offset " \
