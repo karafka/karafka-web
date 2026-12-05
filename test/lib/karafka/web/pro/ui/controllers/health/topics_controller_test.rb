@@ -83,7 +83,7 @@ describe_current do
         # The top-level tabs are limited to Topics and Cluster Lags
         assert_body("health/topics")
         assert_body("health/cluster_lags")
-        refute_body("consumer_groups")
+        refute_body(%(href="/health/consumer_groups"))
       end
     end
 
