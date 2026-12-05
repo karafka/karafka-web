@@ -51,6 +51,17 @@ module Karafka
                 end
               end
 
+              # Consumer groups moved out of Health to their own top-level view. Group ids stay
+              # encoded as they came, so the remaining path is carried over as is.
+              r.on "health", "consumer_groups" do
+                r.get do
+                  path = root_path("consumer_groups") + r.remaining_path
+                  path += "?#{r.query_string}" unless r.query_string.empty?
+
+                  r.redirect path
+                end
+              end
+
               r.get "dlq" do
                 path = root_path("dead_letter_queues")
                 path += "?#{r.query_string}" unless r.query_string.empty?

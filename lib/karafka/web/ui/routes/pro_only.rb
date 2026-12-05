@@ -13,6 +13,7 @@ module Karafka
               dlq
               dead_letter_queues
               topics
+              consumer_groups
               recurring_tasks
               scheduled_messages
             ].each do |route|

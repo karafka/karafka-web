@@ -78,33 +78,33 @@ describe_current do
   describe "#index" do
     # The shared test cluster has more groups than fit on a page, so we search for ours
     context "when listing all the consumer groups" do
-      before { get_filtered("health/consumer_groups", group_id) }
+      before { get_filtered("consumer_groups", group_id) }
 
       it "lists a group the Web UI does not manage with its state" do
         assert_ok
         assert_body(breadcrumbs)
         assert_body("Consumer Groups")
-        assert_body(%(href="/health/consumer_groups/#{group_id}/overview"))
+        assert_body(%(href="/consumer_groups/#{group_id}/overview"))
         assert_body("empty")
       end
     end
 
     context "when filtering by the consumer group id" do
-      before { get_filtered("health/consumer_groups", id: group_id) }
+      before { get_filtered("consumer_groups", id: group_id) }
 
       it do
         assert_ok
-        assert_body(%(href="/health/consumer_groups/#{group_id}/overview"))
+        assert_body(%(href="/consumer_groups/#{group_id}/overview"))
         refute_body("No results match your filter")
       end
     end
 
     context "when filtering finds nothing" do
-      before { get_filtered("health/consumer_groups", id: "zzz-no-such-group") }
+      before { get_filtered("consumer_groups", id: "zzz-no-such-group") }
 
       it do
         assert_ok
-        refute_body(%(href="/health/consumer_groups/#{group_id}/overview"))
+        refute_body(%(href="/consumer_groups/#{group_id}/overview"))
         assert_body("No results match your filter")
       end
     end
@@ -114,7 +114,7 @@ describe_current do
 
       before do
         Karafka::Admin.seek_consumer_group(other_group_id, { topic => { 1 => 2 } })
-        get_filtered("health/consumer_groups", id: group_id, sort: "id desc")
+        get_filtered("consumer_groups", id: group_id, sort: "id desc")
       end
 
       it do
@@ -134,21 +134,21 @@ describe_current do
       after { consumer.close }
 
       it "expect filtering by state to keep only the matching group" do
-        get_filtered("health/consumer_groups", state: "stable")
+        get_filtered("consumer_groups", state: "stable")
 
         assert_ok
-        assert_body(%(href="/health/consumer_groups/#{stable_group_id}/overview"))
-        refute_body(%(href="/health/consumer_groups/#{group_id}/overview"))
-        refute_body(%(href="/health/consumer_groups/#{decoy_group_id}/overview"))
+        assert_body(%(href="/consumer_groups/#{stable_group_id}/overview"))
+        refute_body(%(href="/consumer_groups/#{group_id}/overview"))
+        refute_body(%(href="/consumer_groups/#{decoy_group_id}/overview"))
       end
 
       it "expect sorting by state to order the groups by it" do
-        get_filtered("health/consumer_groups", id: group_id, sort: "state asc")
+        get_filtered("consumer_groups", id: group_id, sort: "state asc")
 
         assert_ok
         assert(position("/#{group_id}/overview\"") < position("/#{stable_group_id}/overview\""))
 
-        get_filtered("health/consumer_groups", id: group_id, sort: "state desc")
+        get_filtered("consumer_groups", id: group_id, sort: "state desc")
 
         assert_ok
         assert(position("/#{stable_group_id}/overview\"") < position("/#{group_id}/overview\""))
@@ -161,34 +161,34 @@ describe_current do
       before do
         Karafka::Admin.seek_consumer_group(other_group_id, { topic => { 1 => 2 } })
         paginate_by(1)
-        get_filtered("health/consumer_groups", id: group_id)
+        get_filtered("consumer_groups", id: group_id)
       end
 
       it "expect the groups to be paginated" do
         assert_ok
         assert_body(pagination)
-        assert_body(%(href="/health/consumer_groups/#{other_group_id}/overview"))
-        refute_body(%(href="/health/consumer_groups/#{group_id}/overview"))
+        assert_body(%(href="/consumer_groups/#{other_group_id}/overview"))
+        refute_body(%(href="/consumer_groups/#{group_id}/overview"))
       end
     end
 
     context "when the page is past the last one" do
-      before { get "health/consumer_groups?page=100000" }
+      before { get "consumer_groups?page=100000" }
 
       it do
         assert_ok
-        refute_body(%(href="/health/consumer_groups/#{group_id}/overview"))
+        refute_body(%(href="/consumer_groups/#{group_id}/overview"))
         assert_body("This page does not contain any data")
       end
     end
 
     context "when the consumer group id has characters that are special in URLs" do
       let(:special_group_id) { "a b/c?d#e%f-#{group_id}" }
-      let(:special_path) { "/health/consumer_groups/a%20b%2Fc%3Fd%23e%25f-#{group_id}" }
+      let(:special_path) { "/consumer_groups/a%20b%2Fc%3Fd%23e%25f-#{group_id}" }
 
       before do
         Karafka::Admin.seek_consumer_group(special_group_id, { topic => { 1 => 3 } })
-        get_filtered("health/consumer_groups", id: group_id)
+        get_filtered("consumer_groups", id: group_id)
       end
 
       it "expect its link to lead to its page" do
@@ -212,11 +212,11 @@ describe_current do
   describe "consumer group pages" do
     context "when the consumer group id is not ASCII" do
       let(:unicode_group_id) { "zażółć gęślą/#{group_id}" }
-      let(:unicode_path) { "/health/consumer_groups/#{URI.encode_uri_component(unicode_group_id)}" }
+      let(:unicode_path) { "/consumer_groups/#{URI.encode_uri_component(unicode_group_id)}" }
 
       before do
         Karafka::Admin.seek_consumer_group(unicode_group_id, { topic => { 1 => 7 } })
-        get_filtered("health/consumer_groups", id: group_id)
+        get_filtered("consumer_groups", id: group_id)
       end
 
       it "expect its link to lead to its page" do
@@ -232,18 +232,18 @@ describe_current do
     end
 
     context "when opening the consumer group path without a page" do
-      before { get "health/consumer_groups/#{group_id}" }
+      before { get "consumer_groups/#{group_id}" }
 
       it "expect a redirect to its overview" do
         assert_equal(302, response.status)
-        assert(response.location.end_with?("/health/consumer_groups/#{group_id}/overview"))
+        assert(response.location.end_with?("/consumer_groups/#{group_id}/overview"))
       end
     end
 
     context "when loading the committed offsets raises an ArgumentError" do
       before do
         Karafka::Admin.stubs(:read_lags_with_offsets).raises(ArgumentError)
-        get "health/consumer_groups/#{group_id}/offsets"
+        get "consumer_groups/#{group_id}/offsets"
       end
 
       it do
@@ -256,7 +256,7 @@ describe_current do
       context "when the consumer group id is a malformed escape (#{malformed})" do
         it do
           env = Rack::MockRequest.env_for("http://example.org/")
-          env["PATH_INFO"] = "/health/consumer_groups/#{malformed}/overview"
+          env["PATH_INFO"] = "/consumer_groups/#{malformed}/overview"
 
           assert_equal(404, app.call(env).first)
         end
@@ -265,7 +265,7 @@ describe_current do
 
     %w[overview members offsets].each do |page|
       context "when the consumer group does not exist (#{page})" do
-        before { get "health/consumer_groups/#{SecureRandom.uuid}/#{page}" }
+        before { get "consumer_groups/#{SecureRandom.uuid}/#{page}" }
 
         it do
           refute(response.ok?)
@@ -280,7 +280,7 @@ describe_current do
           .stubs(:describe_consumer_groups)
           .raises(Rdkafka::RdkafkaError.new(69))
 
-        get "health/consumer_groups/#{group_id}/overview"
+        get "consumer_groups/#{group_id}/overview"
       end
 
       it do
@@ -290,7 +290,7 @@ describe_current do
     end
 
     context "when the consumer group page does not exist" do
-      before { get "health/consumer_groups/#{group_id}/unknown" }
+      before { get "consumer_groups/#{group_id}/unknown" }
 
       it do
         refute(response.ok?)
@@ -300,19 +300,19 @@ describe_current do
 
     context "when the consumer group has only committed offsets" do
       it "expect the overview to show its state with the tabs replacing the Health ones" do
-        get "health/consumer_groups/#{group_id}/overview"
+        get "consumer_groups/#{group_id}/overview"
 
         assert_ok
         assert_body(breadcrumbs)
         assert_body("empty")
         assert_body("Members (0)")
-        assert_body(%(href="/health/consumer_groups/#{group_id}/members"))
-        assert_body(%(href="/health/consumer_groups/#{group_id}/offsets"))
+        assert_body(%(href="/consumer_groups/#{group_id}/members"))
+        assert_body(%(href="/consumer_groups/#{group_id}/offsets"))
         refute_body(%(href="/health/cluster_lags"))
       end
 
       it "expect the members page to show it has no members" do
-        get "health/consumer_groups/#{group_id}/members"
+        get "consumer_groups/#{group_id}/members"
 
         assert_ok
         assert_body(breadcrumbs)
@@ -321,7 +321,7 @@ describe_current do
       end
 
       it "expect the committed offsets page to show the offsets with lags" do
-        get "health/consumer_groups/#{group_id}/offsets"
+        get "consumer_groups/#{group_id}/offsets"
 
         assert_ok
         assert_body(breadcrumbs)
@@ -336,7 +336,7 @@ describe_current do
     context "when the consumer group has no committed offsets" do
       before do
         start_member
-        get "health/consumer_groups/#{stable_group_id}/offsets"
+        get "consumer_groups/#{stable_group_id}/offsets"
       end
 
       after { consumer.close }
@@ -356,13 +356,13 @@ describe_current do
       end
 
       it "expect one row per topic with its aggregated lags and the offsets deletion" do
-        get "health/consumer_groups/#{group_id}/topics"
+        get "consumer_groups/#{group_id}/topics"
 
         assert_ok
         assert_body(breadcrumbs)
-        assert_body(%(href="/health/consumer_groups/#{group_id}/topics"))
+        assert_body(%(href="/consumer_groups/#{group_id}/topics"))
         assert_body(
-          "/health/consumer_groups/#{group_id}/offsets" \
+          "/consumer_groups/#{group_id}/offsets" \
           "?filter[field]=topic_name&amp;filter[value]=#{other_topic}"
         )
         # topic: 8 + 15 lag, other_topic: 40 lag
@@ -378,22 +378,22 @@ describe_current do
       it "expect the deletion to be allowed only by the policy" do
         Karafka::Web.config.ui.policies.consumer_groups.stubs(:delete_offsets?).returns(true)
 
-        get "health/consumer_groups/#{group_id}/topics"
+        get "consumer_groups/#{group_id}/topics"
 
         assert_ok
-        assert_body(%(href="/health/consumer_groups/#{group_id}/topics/#{topic}/delete"))
-        assert_body(%(href="/health/consumer_groups/#{group_id}/topics/#{other_topic}/delete"))
+        assert_body(%(href="/consumer_groups/#{group_id}/topics/#{topic}/delete"))
+        assert_body(%(href="/consumer_groups/#{group_id}/topics/#{other_topic}/delete"))
       end
 
       it "expect sorting by total lag to order the topics" do
-        get "health/consumer_groups/#{group_id}/topics?sort=lag+desc"
+        get "consumer_groups/#{group_id}/topics?sort=lag+desc"
 
         assert_ok
         assert(position("filter[value]=#{other_topic}") < position("filter[value]=#{topic}"))
       end
 
       it "expect filtering by the topic to keep only it" do
-        get_filtered("health/consumer_groups/#{group_id}/topics", name: other_topic)
+        get_filtered("consumer_groups/#{group_id}/topics", name: other_topic)
 
         assert_ok
         assert_body("filter[value]=#{other_topic}")
@@ -402,7 +402,7 @@ describe_current do
 
       it "expect the topics to be paginated" do
         paginate_by(1)
-        get "health/consumer_groups/#{group_id}/topics"
+        get "consumer_groups/#{group_id}/topics"
 
         assert_ok
         assert_body(pagination)
@@ -412,7 +412,7 @@ describe_current do
     context "when the consumer group has no committed offsets on any topic" do
       before do
         start_member
-        get "health/consumer_groups/#{stable_group_id}/topics"
+        get "consumer_groups/#{stable_group_id}/topics"
       end
 
       after { consumer.close }
@@ -425,12 +425,12 @@ describe_current do
 
     context "when sorting the partitions by lag" do
       it "expect the rows in the lag order" do
-        get "health/consumer_groups/#{group_id}/offsets?sort=lag+desc"
+        get "consumer_groups/#{group_id}/offsets?sort=lag+desc"
 
         assert_ok
         assert(position("<td>15</td>") < position("<td>8</td>"))
 
-        get "health/consumer_groups/#{group_id}/offsets?sort=lag+asc"
+        get "consumer_groups/#{group_id}/offsets?sort=lag+asc"
 
         assert_ok
         assert(position("<td>8</td>") < position("<td>15</td>"))
@@ -445,7 +445,7 @@ describe_current do
       after { consumer.close }
 
       it "expect the overview to show its state and coordinator" do
-        get "health/consumer_groups/#{stable_group_id}/overview"
+        get "consumer_groups/#{stable_group_id}/overview"
 
         coordinator = described.fetch(:coordinator)
 
@@ -456,7 +456,7 @@ describe_current do
       end
 
       it "expect the members page to show the member with its client id, host and assignment" do
-        get "health/consumer_groups/#{stable_group_id}/members"
+        get "consumer_groups/#{stable_group_id}/members"
 
         assert_ok
         assert_body("consumer-groups-controller-test")
@@ -470,7 +470,7 @@ describe_current do
         let(:group_protocol) { "consumer" }
 
         it "expect the members page to show the current and the target assignment" do
-          get "health/consumer_groups/#{stable_group_id}/members"
+          get "consumer_groups/#{stable_group_id}/members"
 
           assert_ok
           assert_body("<th>Target assignment</th>")
@@ -503,7 +503,7 @@ describe_current do
 
       it "expect the members to be paginated with the total in the tab" do
         paginate_by(2)
-        get "health/consumer_groups/#{group_id}/members"
+        get "consumer_groups/#{group_id}/members"
 
         assert_ok
         assert_body(pagination)
@@ -514,7 +514,7 @@ describe_current do
       end
 
       it "expect sorting by the client id to order them by it" do
-        get "health/consumer_groups/#{group_id}/members?sort=client_id+desc"
+        get "consumer_groups/#{group_id}/members?sort=client_id+desc"
 
         assert_ok
         assert(position("client-c") < position("client-b"))
@@ -522,7 +522,7 @@ describe_current do
       end
 
       it "expect filtering by the host to keep only the matching member" do
-        get_filtered("health/consumer_groups/#{group_id}/members", host: "10.0.0.#{"c".ord}")
+        get_filtered("consumer_groups/#{group_id}/members", host: "10.0.0.#{"c".ord}")
 
         assert_ok
         assert_body("Members (3)")
@@ -532,14 +532,14 @@ describe_current do
       end
 
       it "expect a filter that matches nothing to say so" do
-        get_filtered("health/consumer_groups/#{group_id}/members", client_id: "zzz")
+        get_filtered("consumer_groups/#{group_id}/members", client_id: "zzz")
 
         assert_ok
         assert_body("No results match your filter")
       end
 
       it "expect a page past the last one to say it has no data" do
-        get "health/consumer_groups/#{group_id}/members?page=100"
+        get "consumer_groups/#{group_id}/members?page=100"
 
         assert_ok
         assert_body("This page does not contain any data")
@@ -558,13 +558,13 @@ describe_current do
       # that each of the three partitions is on exactly one of the two pages
       it "expect the offsets to be paginated across topics" do
         paginate_by(2)
-        get "health/consumer_groups/#{group_id}/offsets"
+        get "consumer_groups/#{group_id}/offsets"
 
         assert_ok
         assert_body(pagination)
         first_page = body
 
-        get "health/consumer_groups/#{group_id}/offsets?page=2"
+        get "consumer_groups/#{group_id}/offsets?page=2"
 
         assert_ok
         second_page = body
@@ -579,7 +579,7 @@ describe_current do
       end
 
       it "expect sorting by lag to order the partitions of all the topics" do
-        get "health/consumer_groups/#{group_id}/offsets?sort=lag+desc"
+        get "consumer_groups/#{group_id}/offsets?sort=lag+desc"
 
         assert_ok
         assert(position("<td>40</td>") < position("<td>15</td>"))
@@ -587,7 +587,7 @@ describe_current do
       end
 
       it "expect filtering by the topic to keep only its partitions" do
-        get_filtered("health/consumer_groups/#{group_id}/offsets", topic_name: other_topic)
+        get_filtered("consumer_groups/#{group_id}/offsets", topic_name: other_topic)
 
         assert_ok
         assert_body("<td>40</td>")
@@ -595,7 +595,7 @@ describe_current do
       end
 
       it "expect a page past the last one to say it has no data" do
-        get "health/consumer_groups/#{group_id}/offsets?page=100"
+        get "consumer_groups/#{group_id}/offsets?page=100"
 
         assert_ok
         assert_body("This page does not contain any data")
@@ -619,7 +619,7 @@ describe_current do
           .stubs(:describe_consumer_groups)
           .returns([described.merge(members: [member])])
 
-        get "health/consumer_groups/#{group_id}/members"
+        get "consumer_groups/#{group_id}/members"
       end
 
       it "expect the target assignment column to show the target, not the current one" do
@@ -667,7 +667,7 @@ describe_current do
           .stubs(:active)
           .returns([Karafka::Web::Ui::Models::Process.new(report)])
 
-        get "health/consumer_groups/#{group_id}/members"
+        get "consumer_groups/#{group_id}/members"
         # The links of the page are validated after the spec and would otherwise reach pages
         # that require the consumers state (the dashboard, status) with the stubbed empty state
         Karafka::Web::Ui::Models::ConsumersState.unstub(:current)
@@ -703,7 +703,7 @@ describe_current do
       before do
         Karafka::Web::Ui::Models::ConsumersState.stubs(:current).returns(false)
         start_member
-        get "health/consumer_groups/#{stable_group_id}/members"
+        get "consumer_groups/#{stable_group_id}/members"
         # The links of the page are validated after the spec and would otherwise reach pages
         # that require the consumers state (the dashboard) with it still missing
         Karafka::Web::Ui::Models::ConsumersState.unstub(:current)
@@ -727,7 +727,7 @@ describe_current do
           .stubs(:describe_consumer_groups)
           .returns([described.merge(type: :consumer)])
 
-        get "health/consumer_groups/#{group_id}/overview"
+        get "consumer_groups/#{group_id}/overview"
       end
 
       it do
@@ -745,7 +745,7 @@ describe_current do
           .stubs(:describe_consumer_groups)
           .returns([described.except(:type)])
 
-        get "health/consumer_groups/#{group_id}/overview"
+        get "consumer_groups/#{group_id}/overview"
       end
 
       it do
