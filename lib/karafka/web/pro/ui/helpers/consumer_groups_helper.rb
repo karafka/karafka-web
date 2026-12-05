@@ -36,7 +36,8 @@ module Karafka
           # Paths and labels of the consumer groups views
           module ConsumerGroupsHelper
             # @param group_id [String] consumer group id
-            # @param page [String] page of the consumer group (`overview`, `members` or `offsets`)
+            # @param page [String] page of the consumer group (`overview`, `members`, `topics` or
+            #   `offsets`)
             # @return [String] path to the consumer group page. Kafka group ids may hold
             #   any character, so the id is encoded as a single path segment.
             def consumer_group_path(group_id, page = "overview")

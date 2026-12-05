@@ -39,7 +39,10 @@ module Karafka
           #
           # @note This must be bound before the routes it redirects away from. It uses full-path
           #   verb matchers (e.g. `r.get "health", "overview"`) rather than prefix matchers so a
-          #   non-legacy path is left untouched and falls through to the current routes.
+          #   non-legacy path is left untouched and falls through to the current routes. The one
+          #   exception is the `health/consumer_groups` prefix: nothing current lives under it, so
+          #   it ends every request there and a non-GET request (e.g. an old DELETE) gets a 404
+          #   instead of being redirected.
           class Legacy < Base
             route do |r|
               # The old top-level per-partition health views are gone; they are now per-topic
