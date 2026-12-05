@@ -33,10 +33,10 @@ module Karafka
     module Pro
       module Mcp
         module Tools
-          # Base for the tools that send a command to one consumer process, as the Web UI
-          # commanding actions do
+          # Base for the tools that send a command to one or all consumer processes, as the Web UI
+          # commanding actions do. Without a process id the command goes to all of them
           class ProcessCommand < Base
-            # Process id argument of the tools
+            # Process id argument of the tools that command one process
             PROCESS_ID = {
               process_id: {
                 type: "string",
@@ -51,9 +51,10 @@ module Karafka
 
             # @return [Array(String, String)] Web UI request of the matching commanding action
             def ui_request
+              process_id = @arguments[:process_id]
               action = self.class.command.name.split(".").last
 
-              ["POST", "/consumers/commanding/#{@arguments.fetch(:process_id)}/#{action}"]
+              ["POST", "/consumers/commanding/#{process_id ? "#{process_id}/#{action}" : "#{action}_all"}"]
             end
 
             # @return [Array<String>] the commands topic
@@ -65,15 +66,19 @@ module Karafka
 
             # @return [Hash] dispatched command details
             def fetch
-              process_id = @arguments.fetch(:process_id)
+              process_id = @arguments[:process_id]
 
               Commanding::Dispatcher.request(
                 self.class.command.name,
                 {},
-                matchers: { process_id: process_id }
+                matchers: process_id ? { process_id: process_id } : {}
               )
 
-              { dispatched: true, command: self.class.command.name, processes: [process_id] }
+              {
+                dispatched: true,
+                command: self.class.command.name,
+                processes: process_id ? [process_id] : "all"
+              }
             end
           end
         end

@@ -32,8 +32,9 @@ module Karafka
   module Web
     module Pro
       module Mcp
-        # Named sets of changing tools for `config.mcp.changing_tools`. A preset lists its tools by
-        # name, so a release that adds a changing tool does not enable it in apps using a preset
+        # Named sets of changing tools for `config.mcp.changing_tools` and the names of all the
+        # changing tools. A preset lists its tools by name, so a release that adds a changing tool
+        # does not enable it in apps using a preset
         module Presets
           # Operations that can be reverted: pause and resume, trace, quiet a process, trigger a
           # recurring task and republish a message (for example from a DLQ)
@@ -48,10 +49,25 @@ module Karafka
             karafka_republish_message
           ].freeze
 
+          # Tools that delete data, make a change that cannot be undone or act on all the processes
+          # or tasks at once. No preset has them: an app enables each one by its name
+          DESTRUCTIVE = %w[
+            karafka_quiet_all_processes
+            karafka_stop_all_processes
+            karafka_seek_partition
+            karafka_enable_all_recurring_tasks
+            karafka_disable_all_recurring_tasks
+            karafka_repartition_topic
+            karafka_delete_topic
+            karafka_delete_consumer_group_offsets
+            karafka_publish_message
+            karafka_delete_messages
+          ].freeze
+
           # Presets by name
           BY_NAME = { operate: OPERATE }.freeze
 
-          private_constant :OPERATE, :BY_NAME
+          private_constant :OPERATE, :DESTRUCTIVE, :BY_NAME
 
           class << self
             # @param name [Symbol] preset name
@@ -60,9 +76,9 @@ module Karafka
               BY_NAME.key?(name)
             end
 
-            # @return [Array<String>] names of all the changing tools the presets know
+            # @return [Array<String>] names of all the changing tools
             def names
-              BY_NAME.values.flatten.uniq
+              (BY_NAME.values.flatten + DESTRUCTIVE).uniq
             end
 
             # @param setting [Symbol, Array<String>] `config.mcp.changing_tools` value
