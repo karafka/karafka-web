@@ -65,6 +65,12 @@ module Karafka
                 !operation.nil?
               end
 
+              # @return [Boolean] does this tool delete data, make a change that cannot be undone or
+              #   act on all the processes or tasks at once
+              def destructive?
+                @destructive || false
+              end
+
               # @return [Boolean] can agents list and call this tool. Changing tools only when
               #   `config.mcp.changing_tools` enables them
               def enabled?
@@ -90,7 +96,7 @@ module Karafka
                 annotations = { readOnlyHint: !changing?, openWorldHint: false }
 
                 if changing?
-                  annotations[:destructiveHint] = false
+                  annotations[:destructiveHint] = destructive?
                   annotations[:idempotentHint] = @idempotent
                 end
 
@@ -117,6 +123,8 @@ module Karafka
               # @param properties [Hash] properties of the arguments schema
               # @param required [Array<String>] names of the required arguments
               # @param operation [Symbol, nil] kind of change a changing tool makes
+              # @param destructive [Boolean] does a changing tool delete data, make a change that
+              #   cannot be undone or act on all the processes or tasks at once
               # @param idempotent [Boolean] does repeating a changing tool call change nothing more
               def tool(
                 name,
@@ -125,10 +133,12 @@ module Karafka
                 properties: {},
                 required: [],
                 operation: nil,
+                destructive: false,
                 idempotent: false
               )
                 @name = name
                 @operation = operation
+                @destructive = destructive
                 @idempotent = idempotent
                 @description = description
                 @contract = contract
@@ -171,6 +181,8 @@ module Karafka
               )
             rescue ::Rdkafka::RdkafkaError => e
               failure("Kafka request failed: #{e.code}")
+            rescue ::Rdkafka::Config::ConfigError => e
+              failure("Kafka request failed: #{e.message}")
             end
 
             # @return [Array(String, String)] HTTP method and Web UI path of the action a changing
