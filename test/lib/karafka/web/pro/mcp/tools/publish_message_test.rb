@@ -129,6 +129,40 @@ describe_current do
     end
   end
 
+  context "when it is a tombstone" do
+    let(:arguments) { { topic: topic, key: "k1", partition: 1, tombstone: true } }
+
+    it "publishes a null payload" do
+      refute(result["isError"])
+      assert_nil(messages.first.raw_payload)
+      assert_equal("k1", messages.first.raw_key)
+    end
+  end
+
+  context "when the topic is routed and the payload does not match its deserializer" do
+    let(:arguments) { { topic: topic, payload: "{ not valid json", partition: 1 } }
+
+    before do
+      topic_name = topic
+      draw_routes { topic(topic_name) { consumer Karafka::BaseConsumer } }
+    end
+
+    it "fails as the Web UI form without publishing" do
+      assert(result["isError"])
+      assert_includes(result.dig("content", 0, "text"), "does not match what the topic")
+      assert_empty(messages)
+    end
+
+    context "when the payload validation is skipped" do
+      let(:arguments) { { topic: topic, payload: "{ not valid json", partition: 1, skip_validation: true } }
+
+      it "publishes it anyway" do
+        refute(result["isError"])
+        assert_equal("{ not valid json", messages.first.raw_payload)
+      end
+    end
+  end
+
   context "when the requests policy denies the matching Web UI request" do
     let(:requested) { [] }
 

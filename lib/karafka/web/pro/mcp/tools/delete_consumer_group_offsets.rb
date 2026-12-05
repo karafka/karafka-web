@@ -91,8 +91,7 @@ module Karafka
                 .dig(kafka_group_id, topic_name)
 
               if partitions.nil? || partitions.empty?
-                raise Errors::Mcp::NoDataError, "Consumer group #{consumer_group_id} has no " \
-                  "offsets for topic #{topic_name}"
+                raise Errors::Mcp::NoDataError, "Topic #{topic_name} does not exist"
               end
 
               begin

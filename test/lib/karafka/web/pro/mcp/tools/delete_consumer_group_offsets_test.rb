@@ -100,6 +100,34 @@ describe_current do
       it { assert(result["isError"]) }
     end
 
+    context "when the topic does not exist" do
+      let(:arguments) { { consumer_group_id: consumer_group_id, topic_name: SecureRandom.uuid } }
+
+      it "fails without deleting the offsets" do
+        assert(result["isError"])
+        assert_equal("Topic #{arguments[:topic_name]} does not exist", result.dig("content", 0, "text"))
+        assert_equal({ 0 => 1, 1 => 2 }, committed)
+      end
+    end
+
+    context "when the consumer group consumes the topic" do
+      before do
+        Karafka::Admin
+          .stubs(:delete_consumer_group_offsets)
+          .raises(Karafka::Errors::ConsumerGroupSubscribedToTopicError)
+      end
+
+      it "fails without deleting the offsets" do
+        assert(result["isError"])
+        assert_equal(
+          "Consumer group #{consumer_group_id} consumes #{topic_name}: stop its consumers first",
+          result.dig("content", 0, "text")
+        )
+        assert_equal({ 0 => 1, 1 => 2 }, committed)
+        assert_equal("tool_error", records.last["outcome"])
+      end
+    end
+
     context "when the audit intent cannot be written" do
       before { Karafka::Web.producers.stubs(:fully_acked).returns(failing) }
 

@@ -105,6 +105,16 @@ describe_current do
     it { assert(result["isError"]) }
   end
 
+  context "when the Kafka config is invalid" do
+    before { Karafka::Admin.stubs(:delete_topic).raises(Rdkafka::Config::ConfigError, "invalid setting") }
+
+    it "fails with the config error" do
+      assert(result["isError"])
+      assert_equal("Kafka request failed: invalid setting", result.dig("content", 0, "text"))
+      assert(exists?)
+    end
+  end
+
   context "when the audit intent cannot be written" do
     before { Karafka::Web.producers.stubs(:fully_acked).returns(failing) }
 
