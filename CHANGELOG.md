@@ -6,7 +6,6 @@
 - **[Feature]** Add a **Delete messages up to this offset** action to the Explorer message view (Pro), with a confirmation showing the offset range that goes. Gated by the new `#delete_records?` policy, denied by default. Requires karafka `2.6.2`.
 - **[Feature]** Aggregate the Health views per topic with drill-down to partitions, so they stay usable at scale. Thresholds are configurable under `config.ui.health.lags` (#112).
 - **[Feature]** Add a **Delete Offsets** action (Pro) to the consumer group Topics page that deletes a consumer group's committed offsets for a topic. Gated by the new `ui.policies.consumer_groups` `#delete_offsets?` policy, denied by default. Requires karafka `2.6.2`.
-- [Change] Group the sidebar into **Applications** (Consumers, Jobs, Routing, Health), **Kafka** (Cluster, Topics, Groups) and **Messages** (Explorer, Errors, DLQ, Recurring Tasks, Scheduled Messages) sections, with Status and Support last. "Cron" is now "Recurring Tasks" and "Schedules" is now "Scheduled Messages". **Groups** (Pro) holds the consumer groups view.
 - [Enhancement] Add a **Consumer Groups** view (Pro) under the **Groups** navigation item listing every consumer group in the cluster with its state, also untracked ones. Each has overview, members (with Karafka process links and KIP-848 target assignments), topics (lags, offsets deletion) and committed offsets pages, linked from Cluster Lags.
 - [Enhancement] Report the group member id of each subscription group and list it on a new consumer **Memberships** tab (Pro), one row per subscription group with its consumer group, member id, static membership id and state. Bumps the consumers reports schema to `1.8.0` and migrates older reports.
 - [Enhancement] Show the source of each config value (dynamic topic, dynamic broker, static broker, default, ...) on the topic and broker configuration pages (Pro). Requires karafka `2.6.2`.
@@ -36,6 +35,7 @@
 - [Enhancement] Read the watermark offsets of all the partitions shown on a Pro Explorer topic or Errors page in one admin call instead of one per partition.
 - [Change] Move the Pro Dead Letter Queue Topics view from `/dlq` to `/dead_letter_queues`. Old `/dlq` links redirect to the new path. Label its navigation item `DLQ`.
 - [Change] Rename the `config.ui.dlq_patterns` setting to `config.ui.dead_letter_queue_patterns`. `config.ui.dlq_patterns` stays as an alias.
+- [Change] Group the sidebar into **Applications**, **Kafka** and **Messages** sections, with Status and Support last, and add a **Groups** item (Pro) for the consumer groups view. Rename "Cron" to "Recurring Tasks" and "Schedules" to "Scheduled Messages".
 - [Maintenance] Update the vendored `AirDatepicker` CSS to `3.6.0` to match the JS.
 - [Fix] Stop the first page visit after each full page load from stalling for 2 seconds while Turbo waited for a code highlighting stylesheet to load.
 - [Fix] Apply the stored or system theme before the page renders instead of after it loads, so pages no longer flash in the light theme first.

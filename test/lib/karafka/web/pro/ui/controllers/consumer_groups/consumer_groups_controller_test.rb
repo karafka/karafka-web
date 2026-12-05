@@ -299,7 +299,7 @@ describe_current do
     end
 
     context "when the consumer group has only committed offsets" do
-      it "expect the overview to show its state with the tabs replacing the Health ones" do
+      it "expect the overview to show its state and only the consumer group tabs" do
         get "consumer_groups/#{group_id}/overview"
 
         assert_ok

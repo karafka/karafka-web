@@ -197,8 +197,7 @@
   }
 }
 
-/* Section titles and dividers of the sidebar. Hidden in the collapsed icon bar, as labels are,
-   so they do not widen it. */
+/* Hidden in the collapsed icon bar, as labels are, so the titles do not widen it */
 @utility sidebar-nav-section {
   @apply pt-4 pb-1 pl-3 pr-3 text-xs font-semibold uppercase tracking-wider text-gray-400;
 
