@@ -68,7 +68,7 @@ module Karafka
               messages = [
                 {
                   topic: ::Karafka::Web.config.topics.consumers.reports.name,
-                  payload: Zlib::Deflate.deflate(generate_json(report)),
+                  payload: Zlib::Deflate.deflate(::JSON.generate(untag_report(report))),
                   key: process_id,
                   partition: 0,
                   headers: { "zlib" => "true" }
@@ -81,7 +81,7 @@ module Karafka
 
                 {
                   topic: Karafka::Web.config.topics.errors.name,
-                  payload: Zlib::Deflate.deflate(generate_json(error)),
+                  payload: Zlib::Deflate.deflate(::JSON.generate(untag_error(error))),
                   # Always dispatch errors from the same process to the same partition
                   key: process_id,
                   headers: { "zlib" => "true" }
@@ -117,6 +117,35 @@ module Karafka
             return true if forced
 
             (monotonic_now - @tracked_at) >= ::Karafka::Web.config.tracking.interval
+          end
+
+          # `Karafka::Core::Taggable::Tags#to_json` calls `Array#to_json`, which ActiveSupport
+          # overrides and which fails with json 3, so tags are dispatched as arrays
+          #
+          # @param report [Hash] consumers report
+          # @return [Hash] report with process and jobs tags as arrays
+          def untag_report(report)
+            report.merge(
+              process: untag(report[:process]),
+              jobs: report[:jobs].map { |job| untag(job) }
+            )
+          end
+
+          # @param error [Hash] error report
+          # @return [Hash] error with process and details tags as arrays
+          def untag_error(error)
+            error.merge(
+              process: untag(error[:process]),
+              details: untag(error[:details])
+            )
+          end
+
+          # @param hash [Hash] hash that may hold tags under the `:tags` key
+          # @return [Hash] hash with tags as an array
+          def untag(hash)
+            tags = hash[:tags]
+
+            tags ? hash.merge(tags: tags.to_a) : hash
           end
 
           # @return [Object] sampler for the metrics

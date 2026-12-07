@@ -36,7 +36,7 @@ module Karafka
 
                 {
                   topic: Karafka::Web.config.topics.errors.name,
-                  payload: generate_json(error),
+                  payload: ::JSON.generate(error),
                   # Always dispatch errors from the same process to the same partition
                   key: error[:process][:id]
                 }

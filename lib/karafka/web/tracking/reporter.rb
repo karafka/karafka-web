@@ -20,27 +20,6 @@ module Karafka
 
           true
         end
-
-        private
-
-        # @param data [Hash] report or error to dispatch
-        # @return [String] data as JSON
-        # @note Tags are converted first, because `Karafka::Core::Taggable::Tags#to_json` calls
-        #   `Array#to_json`, which ActiveSupport overrides and which fails with json 3
-        def generate_json(data)
-          ::JSON.generate(untag(data))
-        end
-
-        # @param value [Object] report value
-        # @return [Object] value with tags replaced by arrays of their values
-        def untag(value)
-          case value
-          when Hash then value.transform_values { |nested| untag(nested) }
-          when Array then value.map { |nested| untag(nested) }
-          when ::Karafka::Core::Taggable::Tags then value.to_a
-          else value
-          end
-        end
       end
     end
   end
