@@ -63,10 +63,7 @@ describe_current do
   context "when the operate preset is enabled" do
     before { Karafka::Web.config.mcp.changing_tools = :operate }
 
-    it "lists exactly the preset tools" do
-      assert_equal(described_class.tools(:operate).sort, changing.sort)
-      assert_equal(described_class.names.sort, changing.sort)
-    end
+    it { assert_equal(described_class.tools(:operate).sort, changing.sort) }
 
     it "lists no destructive tool" do
       rpc("tools/list").dig("result", "tools").each do |tool|
@@ -91,5 +88,39 @@ describe_current do
 
   context "when no changing tool is enabled" do
     it { assert_empty(changing) }
+  end
+
+  context "when all the changing tools are enabled by name" do
+    before { Karafka::Web.config.mcp.changing_tools = Karafka::Web::Pro::Mcp::Server.changing_tool_names }
+
+    let(:destructive) do
+      rpc("tools/list")
+        .dig("result", "tools")
+        .select { |tool| tool.dig("annotations", "destructiveHint") }
+        .map { |tool| tool["name"] }
+    end
+
+    it "lists every changing tool" do
+      assert_equal(Karafka::Web::Pro::Mcp::Server.changing_tool_names.sort, changing.sort)
+    end
+
+    it "keeps the destructive tools out of the presets" do
+      assert_equal(
+        %w[
+          karafka_quiet_all_processes
+          karafka_stop_all_processes
+          karafka_seek_partition
+          karafka_enable_all_recurring_tasks
+          karafka_disable_all_recurring_tasks
+          karafka_repartition_topic
+          karafka_delete_topic
+          karafka_delete_consumer_group_offsets
+          karafka_publish_message
+          karafka_delete_messages
+        ].sort,
+        destructive.sort
+      )
+      assert_empty(destructive & described_class.tools(:operate))
+    end
   end
 end

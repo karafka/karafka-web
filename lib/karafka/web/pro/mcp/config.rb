@@ -50,8 +50,10 @@ module Karafka
           end
 
           # Changing tools agents may list and call: a preset name (`:operate`) or an array of tool
-          # names. None by default. Each one still passes the same Web UI features and policies
-          # as in the UI
+          # names. None by default. Tools that delete data, cannot be undone or act on all the
+          # processes or tasks at once are in no preset and are enabled only by their names. A tool
+          # not enabled is neither listed nor callable. Each one still passes the same Web UI
+          # features and policies as in the UI
           setting :changing_tools, default: []
 
           # Path the Web UI is mounted at in the host app (for example "/karafka"). The requests

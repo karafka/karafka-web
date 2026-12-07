@@ -61,8 +61,14 @@ describe_current do
     it { assert(contract.call(params).success?) }
   end
 
-  context "when changing_tools lists an unknown tool name" do
+  context "when changing_tools lists destructive tool names" do
     before { params[:mcp][:changing_tools] = %w[karafka_pause_partition karafka_delete_topic] }
+
+    it { assert(contract.call(params).success?) }
+  end
+
+  context "when changing_tools lists an unknown tool name" do
+    before { params[:mcp][:changing_tools] = %w[karafka_pause_partition karafka_create_topic] }
 
     it { refute(contract.call(params).success?) }
   end

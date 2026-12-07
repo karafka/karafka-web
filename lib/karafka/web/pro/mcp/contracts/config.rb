@@ -51,7 +51,7 @@ module Karafka
                 if val.is_a?(Symbol)
                   Presets.exists?(val)
                 else
-                  val.is_a?(Array) && val.all? { |name| Presets.names.include?(name) }
+                  val.is_a?(Array) && val.all? { |name| Server.changing_tool_names.include?(name) }
                 end
               end
 
