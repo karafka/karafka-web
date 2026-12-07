@@ -56,12 +56,22 @@ module Karafka
             Tools::Error,
             Tools::TraceProcess,
             Tools::QuietProcess,
+            Tools::QuietAllProcesses,
+            Tools::StopAllProcesses,
             Tools::PausePartition,
             Tools::ResumePartition,
+            Tools::SeekPartition,
             Tools::PauseTopic,
             Tools::ResumeTopic,
             Tools::TriggerRecurringTask,
-            Tools::RepublishMessage
+            Tools::EnableAllRecurringTasks,
+            Tools::DisableAllRecurringTasks,
+            Tools::RepartitionTopic,
+            Tools::DeleteTopic,
+            Tools::DeleteConsumerGroupOffsets,
+            Tools::PublishMessage,
+            Tools::RepublishMessage,
+            Tools::DeleteMessages
           ].to_h { |tool| [tool.name, tool] }.freeze
 
           # JSON-RPC error codes
@@ -77,6 +87,14 @@ module Karafka
           ID_TYPES = [String, Integer].freeze
 
           private_constant :TOOLS, :ID_TYPES
+
+          class << self
+            # @return [Array<String>] names of all the changing tools, the names
+            #   `config.mcp.changing_tools` accepts
+            def changing_tool_names
+              TOOLS.values.select(&:changing?).map(&:name)
+            end
+          end
 
           # @param audit [Audit] audit log of the request tools calls
           # @param env [Hash] Rack env of the MCP request, checked by the requests policy with the

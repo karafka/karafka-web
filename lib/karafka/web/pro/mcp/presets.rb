@@ -60,11 +60,6 @@ module Karafka
               BY_NAME.key?(name)
             end
 
-            # @return [Array<String>] names of all the changing tools the presets know
-            def names
-              BY_NAME.values.flatten.uniq
-            end
-
             # @param setting [Symbol, Array<String>] `config.mcp.changing_tools` value
             # @return [Array<String>] names of the changing tools it enables
             def tools(setting)
