@@ -139,14 +139,8 @@ RUN_TIME = 15
     running = JSON.parse(reports_out.lines.last, symbolize_names: true)
       .select { |report| report[:process][:status] == "running" }
 
-    if running.empty?
-      puts File.read(server_log)
-
-      assert(false, "The server should report while running with json #{json_requirement}")
-    end
+    assert(running.any?, "The server should report while running with json #{json_requirement}")
 
     assert_kind_of(Array, running.last[:process][:tags], "Process tags should be an array")
   end
 end
-
-puts "ActiveSupport JSON: OK"
