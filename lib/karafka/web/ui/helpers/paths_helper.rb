@@ -9,10 +9,13 @@ module Karafka
           # Characters a path segment may hold as they are (RFC 3986 `pchar` without `%`)
           PLAIN_PATH_SEGMENT = %r{\A[A-Za-z0-9\-._~!$&'()*+,;=:@]*\z}
 
+          # Path made only of `pchar` characters and segment separators
+          PLAIN_PATH = %r{\A[A-Za-z0-9\-._~!$&'()*+,;=:@/]*\z}
+
           # Byte that has to be percent-encoded in a path segment
           UNSAFE_PATH_BYTE = %r{[^A-Za-z0-9\-._~!$&'()*+,;=:@]}n
 
-          private_constant :PLAIN_PATH_SEGMENT, :UNSAFE_PATH_BYTE
+          private_constant :PLAIN_PATH_SEGMENT, :PLAIN_PATH, :UNSAFE_PATH_BYTE
 
           # Method that can be used to have conditions in breadcrumbs, etc based on the action
           # we're in
@@ -79,14 +82,26 @@ module Karafka
             value.b.gsub(UNSAFE_PATH_BYTE) { |byte| format("%%%02X", byte.ord) }
           end
 
+          # @param segments [Array<String, Integer, Symbol>] path segments
+          # @return [String] segments joined with `/`, each encoded as one path segment
+          # @note A plain path is checked once as a whole. A `/` inside a segment makes the
+          #   separator count differ, so such paths encode segment by segment.
+          def encode_path_segments(segments)
+            path = segments.join("/")
+
+            return path if PLAIN_PATH.match?(path) && path.count("/") == segments.size - 1
+
+            segments.map { |segment| encode_path_segment(segment) }.join("/")
+          end
+
           # Helps build consumers paths
           #
           # @param segments [Array<String, Integer>] path segments, each encoded as one segment
           # @return [String] consumers scope path
           def consumers_path(*segments)
-            segments.map! { |segment| encode_path_segment(segment) }
+            return root_path("consumers") if segments.empty?
 
-            root_path("consumers", *segments)
+            "#{env.fetch("SCRIPT_NAME")}/consumers/#{encode_path_segments(segments)}"
           end
         end
       end

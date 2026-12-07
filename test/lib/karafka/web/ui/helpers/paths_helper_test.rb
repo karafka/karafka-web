@@ -329,6 +329,20 @@ describe_current do
     end
   end
 
+  describe "#encode_path_segments" do
+    it "joins plain segments" do
+      assert_equal("partitions/app/orders/0/pause", helper.encode_path_segments(["partitions", "app", "orders", 0, :pause]))
+    end
+
+    it "encodes a slash inside a plain segment" do
+      assert_equal("partitions/a%2Fb/orders", helper.encode_path_segments(%w[partitions a/b orders]))
+    end
+
+    it "encodes each segment of a path with unsafe characters" do
+      assert_equal("a%20b/c%3Fd/e", helper.encode_path_segments(["a b", "c?d", "e"]))
+    end
+  end
+
   describe "#encode_path_segment" do
     it "returns a plain value itself" do
       value = "app_6.x-y~:@!$&'()*+,;="

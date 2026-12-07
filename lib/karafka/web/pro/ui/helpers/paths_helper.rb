@@ -64,9 +64,9 @@ module Karafka
             # @param segments [Array<String, Symbol>] path segments, each encoded as one segment
             # @return [String] health scope path
             def health_path(*segments)
-              segments.map! { |segment| encode_path_segment(segment) }
+              return root_path("health") if segments.empty?
 
-              root_path("health", *segments)
+              "#{env.fetch("SCRIPT_NAME")}/health/#{encode_path_segments(segments)}"
             end
 
             # Helps build topics paths

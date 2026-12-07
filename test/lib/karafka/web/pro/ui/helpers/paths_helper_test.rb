@@ -49,6 +49,10 @@ describe_current do
   let(:current_action_name) { :show }
 
   describe "#health_path" do
+    it "builds the health root path" do
+      assert_equal("/web-ui/health", helper.health_path)
+    end
+
     it "builds health paths" do
       assert_equal("/web-ui/health/topics", helper.health_path("topics"))
     end

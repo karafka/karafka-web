@@ -33,9 +33,9 @@ describe_current do
   include Karafka::Web::Ui::Helpers::PathsHelper
   include Karafka::Web::Pro::Ui::Helpers::PathsHelper
 
-  # `health_group_topics_path` builds on PathsHelper#root_path (mixed into the app at runtime)
-  def root_path(*args)
-    "/karafka/#{args.join("/")}"
+  # The path builders read the mount point from the Rack env (set by the app at runtime)
+  def env
+    { "SCRIPT_NAME" => "/karafka" }
   end
 
   describe "#health_group_topics_path" do
