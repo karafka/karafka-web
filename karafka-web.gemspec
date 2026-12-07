@@ -17,7 +17,7 @@ Gem::Specification.new do |spec|
   spec.licenses = %w[LGPL-3.0-only Commercial]
 
   spec.add_dependency "erubi", "~> 1.4"
-  spec.add_dependency "karafka", ">= 2.6.2.alpha1", "< 2.7.0"
+  spec.add_dependency "karafka", ">= 2.6.2.alpha2", "< 2.7.0"
   spec.add_dependency "karafka-core", ">= 2.6.6", "< 2.7.0"
   spec.add_dependency "roda", ">= 3.100", "< 4.0"
   spec.add_dependency "tilt", "~> 2.0"
@@ -29,11 +29,8 @@ Gem::Specification.new do |spec|
   spec.executables = %w[karafka-web]
   spec.require_paths = %w[lib]
 
-  spec.files = `git ls-files -z`
+  spec.files = `git ls-files -z config lib bin/karafka-web CHANGELOG.md LICENSE README.md`
     .split("\x0")
-    .reject { |f| f.match(%r{^(test)/}) }
-    .reject { |f| f.include?(".github") }
-    .reject { |f| f.start_with?(".") }
     .reject { |f| f.end_with?(".map") }
 
   spec.metadata = {
