@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 # Verifies that a `karafka server` with the Web UI in an app that loads ActiveSupport's JSON core
-# extensions (as Rails does) installs the Web UI and reports, with the json gem 2.x and 3.x.
-# With json 3, `#to_json` of ActiveSupport 8.0 raises `unknown keyword: quirks_mode`.
+# extensions (as Rails does) installs the Web UI, reports and serves its pages, with the json gem
+# 2.x and 3.x. With json 3, `#to_json` of ActiveSupport 7.2.0-7.2.3 and 8.0 raises
+# `unknown keyword: quirks_mode`.
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092) and access to rubygems.org.
 
@@ -18,7 +19,11 @@ include IntegrationHelper
 # How long the server runs, in seconds. Covers a few tracking intervals after it joins the group.
 RUN_TIME = 15
 
-["~> 2.10", "~> 3.0"].each do |json_requirement|
+[
+  ["~> 8.0.0", "~> 2.10"],
+  ["~> 8.0.0", "~> 3.0"],
+  ["7.2.3", "~> 3.0"]
+].each do |active_support_requirement, json_requirement|
   dir = Dir.mktmpdir
   gemfile = File.join(dir, "Gemfile")
   boot_file = File.join(dir, "karafka.rb")
@@ -27,7 +32,7 @@ RUN_TIME = 15
   File.write(gemfile, <<~RUBY)
     source "https://rubygems.org"
 
-    gem "activesupport", "~> 8.0.0"
+    gem "activesupport", "#{active_support_requirement}"
     gem "json", "#{json_requirement}"
     gem "karafka-web", path: "#{File.expand_path("../..", __dir__)}"
   RUBY
@@ -142,5 +147,18 @@ RUN_TIME = 15
     assert(running.any?, "The server should report while running with json #{json_requirement}")
 
     assert_kind_of(Array, running.last[:process][:tags], "Process tags should be an array")
+
+    page_out, status = Open3.capture2e(
+      env,
+      "bundle", "exec", "ruby", "-e",
+      <<~RUBY
+        require ENV.fetch("KARAFKA_BOOT_FILE")
+        require "rack/mock"
+        puts Rack::MockRequest.new(Karafka::Web::App).get("/dashboard").status
+      RUBY
+    )
+
+    assert(status.success?, "Requesting the dashboard should succeed: #{page_out}")
+    assert_equal("200", page_out.lines.last.to_s.strip, "The dashboard should render")
   end
 end

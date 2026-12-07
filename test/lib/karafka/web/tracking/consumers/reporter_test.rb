@@ -140,7 +140,9 @@ describe_current do
     let(:lib_files) { Dir[Karafka::Web.gem_root.join("lib", "**", "*.{rb,erb}")] }
 
     it "expect not to use #to_json, which ActiveSupport overrides" do
-      offenders = lib_files.select { |file| File.read(file).include?(".to_json") }
+      offenders = lib_files.select do |file|
+        File.readlines(file).any? { |line| !line.match?(/\A\s*(#|<%#)/) && line.match?(/\bto_json\b/) }
+      end
 
       assert_operator(lib_files.size, :>, 100)
       assert_empty(offenders)

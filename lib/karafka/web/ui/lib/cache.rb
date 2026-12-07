@@ -43,7 +43,7 @@ module Karafka
 
               @values[key] = yield
               @hash = Digest::SHA256.hexdigest(
-                ::JSON.generate(@values.sort.to_h)
+                ::JSON.generate(digestable(@values.sort.to_h))
               )
               @timestamp = Time.now.to_f
               @values[key]
@@ -126,6 +126,23 @@ module Karafka
             return false if @timestamp > session_timestamp
 
             true
+          end
+
+          # Objects such as `Rdkafka::Metadata` are digested by their instance variables, so equal
+          # content gives the same hash in every process
+          #
+          # @param value [Object] cached value
+          # @return [Object] value built only of JSON types
+          def digestable(value)
+            case value
+            when Hash then value.transform_values { |nested| digestable(nested) }
+            when Array then value.map { |nested| digestable(nested) }
+            when String, Numeric, Symbol, true, false, nil then value
+            else
+              value.instance_variables.to_h do |name|
+                [name, digestable(value.instance_variable_get(name))]
+              end
+            end
           end
         end
       end

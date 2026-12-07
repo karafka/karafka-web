@@ -45,6 +45,36 @@ describe_current do
     end
   end
 
+  describe "#hash with objects" do
+    let(:metadata_class) do
+      Class.new do
+        def initialize(topics)
+          @topics = topics
+        end
+      end
+    end
+
+    let(:other_cache) { described_class.new(ttl_ms) }
+
+    def digest_of(cache, topics)
+      cache.fetch(:cluster_info) { metadata_class.new(topics) }
+      cache.hash
+    end
+
+    it "expect equal content to give the same hash in two caches" do
+      topics = -> { [{ topic_name: "a", leader: metadata_class.new(1) }] }
+
+      assert_equal(digest_of(cache, topics.call), digest_of(other_cache, topics.call))
+    end
+
+    it "expect different content to give a different hash" do
+      refute_equal(
+        digest_of(cache, [{ topic_name: "a", partition_count: 2 }]),
+        digest_of(other_cache, [{ topic_name: "a", partition_count: 3 }])
+      )
+    end
+  end
+
   describe "#timestamp" do
     it "returns nil initially" do
       assert_nil(cache.timestamp)
