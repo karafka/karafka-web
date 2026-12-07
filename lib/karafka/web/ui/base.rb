@@ -177,8 +177,8 @@ module Karafka
           [int_value]
         end
 
-        # Kafka group ids may hold any character, so links encode them as one path segment
-        # @note In case the segment has a malformed escape, raise and render 404
+        # Kafka group ids may hold any character, so links encode them as one path segment.
+        # A malformed escape renders 404.
         symbol_matcher :consumer_group_id, %r{([^/]+)} do |value|
           [URI.decode_uri_component(value)]
         rescue ArgumentError
