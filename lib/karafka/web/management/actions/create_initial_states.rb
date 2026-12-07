@@ -26,7 +26,7 @@ module Karafka
               ::Karafka::Web.producers.acked.produce_sync(
                 topic: Karafka::Web.config.topics.consumers.states.name,
                 key: Karafka::Web.config.topics.consumers.states.name,
-                payload: DEFAULT_STATE.to_json
+                payload: ::JSON.generate(DEFAULT_STATE)
               )
               created("consumers state")
             end
@@ -38,7 +38,7 @@ module Karafka
               ::Karafka::Web.producers.acked.produce_sync(
                 topic: Karafka::Web.config.topics.consumers.metrics.name,
                 key: Karafka::Web.config.topics.consumers.metrics.name,
-                payload: DEFAULT_METRICS.to_json
+                payload: ::JSON.generate(DEFAULT_METRICS)
               )
               created("consumers metrics")
             end

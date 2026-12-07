@@ -135,7 +135,7 @@ module Karafka
               Karafka::Web.producers.acked.produce_async(
                 topic: commands_topic,
                 partition: 0,
-                payload: ::Zlib::Deflate.deflate(payload.to_json),
+                payload: ::Zlib::Deflate.deflate(::JSON.generate(payload)),
                 headers: {
                   "zlib" => "true",
                   "type" => "request"
@@ -154,7 +154,7 @@ module Karafka
                 topic: commands_topic,
                 key: process_id,
                 partition: 0,
-                payload: ::Zlib::Deflate.deflate(payload.to_json),
+                payload: ::Zlib::Deflate.deflate(::JSON.generate(payload)),
                 headers: {
                   "zlib" => "true",
                   "type" => type

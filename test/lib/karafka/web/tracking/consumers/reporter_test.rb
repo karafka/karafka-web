@@ -82,4 +82,65 @@ describe_current do
       end
     end
   end
+
+  describe "#report!" do
+    let(:producer) { Karafka::Web.producer }
+    let(:report) { Fixtures.json("consumers_reports/current") }
+    let(:error) { Fixtures.json("errors/current") }
+    let(:tags) { Karafka::Core::Taggable::Tags.new }
+    let(:sampler) { stub(sample: nil, clear: nil, to_report: report_with(tags), errors: [error_with(tags)]) }
+    let(:dispatched) { [] }
+
+    def report_with(tags)
+      report.merge(
+        process: report[:process].merge(tags: tags),
+        jobs: report[:jobs].map { |job| job.merge(tags: tags) }
+      )
+    end
+
+    def error_with(tags)
+      error.merge(
+        process: error[:process].merge(tags: tags),
+        details: error[:details].merge(tags: tags)
+      )
+    end
+
+    before do
+      tags.add(:role, "worker")
+      tags.add(:attempt, "attempt: 2")
+      Karafka::App.stubs(:initializing?).returns(false)
+      Karafka::App.stubs(:initialized?).returns(false)
+      Karafka::Web.config.tracking.consumers.stubs(:sampler).returns(sampler)
+      Karafka::Web::Contracts::Base.any_instance.stubs(:validate!)
+      producer.stubs(:produce_many_async).with { |messages| dispatched.concat(messages).any? }
+    end
+
+    context "when Hash#to_json and Array#to_json fail as with ActiveSupport and json 3" do
+      before do
+        Hash.any_instance.stubs(:to_json).raises(ArgumentError, "unknown keyword: quirks_mode")
+        Array.any_instance.stubs(:to_json).raises(ArgumentError, "unknown keyword: quirks_mode")
+      end
+
+      it "expect to dispatch the report and the error with tags as arrays" do
+        reporter.report!
+
+        payloads = dispatched.map { |message| Zlib::Inflate.inflate(message[:payload]) }
+
+        assert_equal(2, payloads.size)
+        assert_equal(report_with(%w[worker attempt:\ 2]), JSON.parse(payloads[0], symbolize_names: true))
+        assert_equal(error_with(%w[worker attempt:\ 2]), JSON.parse(payloads[1], symbolize_names: true))
+      end
+    end
+  end
+
+  describe "JSON generation in lib" do
+    let(:lib_files) { Dir[Karafka::Web.gem_root.join("lib", "**", "*.{rb,erb}")] }
+
+    it "expect not to use #to_json, which ActiveSupport overrides" do
+      offenders = lib_files.select { |file| File.read(file).include?(".to_json") }
+
+      assert_operator(lib_files.size, :>, 100)
+      assert_empty(offenders)
+    end
+  end
 end

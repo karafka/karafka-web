@@ -43,7 +43,7 @@ module Karafka
 
               @values[key] = yield
               @hash = Digest::SHA256.hexdigest(
-                @values.sort.to_h.to_json
+                ::JSON.generate(@values.sort.to_h)
               )
               @timestamp = Time.now.to_f
               @values[key]

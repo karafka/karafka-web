@@ -66,7 +66,7 @@ module Karafka
             def dispatch(error_data)
               ::Karafka::Web.producer.produce_async(
                 topic: ::Karafka::Web.config.topics.errors.name,
-                payload: Zlib::Deflate.deflate(error_data.to_json),
+                payload: Zlib::Deflate.deflate(::JSON.generate(error_data)),
                 key: process_id,
                 headers: { "zlib" => "true" }
               )
