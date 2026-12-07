@@ -12,9 +12,6 @@ require "json"
 require "open3"
 require "securerandom"
 require "tmpdir"
-require_relative "helper"
-
-include IntegrationHelper
 
 # How long the server runs, in seconds. Covers a few tracking intervals after it joins the group.
 RUN_TIME = 15
@@ -57,7 +54,10 @@ RUN_TIME = 15
 
       routes.draw do
         topic TOPIC do
-          consumer Class.new(Karafka::BaseConsumer) { def consume = nil }
+          consumer(Class.new(Karafka::BaseConsumer) do
+            def consume
+            end
+          end)
         end
       end
     end
@@ -78,9 +78,9 @@ RUN_TIME = 15
   env = { "BUNDLE_GEMFILE" => gemfile, "KARAFKA_BOOT_FILE" => boot_file }
 
   Bundler.with_unbundled_env do
-    install_out, status = Open3.capture2e(env, "bundle", "install")
+    _, status = Open3.capture2e(env, "bundle", "install")
 
-    assert(status.success?, "The app bundle should install: #{install_out}")
+    exit(1) unless status.success?
 
     probe_out, = Open3.capture2e(
       env,
@@ -97,11 +97,9 @@ RUN_TIME = 15
       RUBY
     )
 
-    assert_equal(
-      json_requirement.start_with?("~> 3") ? "to_json fails" : "to_json works",
-      probe_out.lines.last.to_s.strip,
-      "ActiveSupport #to_json should fail only with json 3"
-    )
+    expected_probe = json_requirement.start_with?("~> 3") ? "to_json fails" : "to_json works"
+
+    exit(1) unless probe_out.lines.last.to_s.strip == expected_probe
 
     setup_script = <<~RUBY
       require ENV.fetch("KARAFKA_BOOT_FILE")
@@ -110,16 +108,15 @@ RUN_TIME = 15
     RUBY
 
     # Kafka may still be starting when this scenario runs in its own container
-    setup_out = nil
     set_up = 30.times.any? do
-      setup_out, status = Open3.capture2e(env, "bundle", "exec", "ruby", "-e", setup_script)
+      _, status = Open3.capture2e(env, "bundle", "exec", "ruby", "-e", setup_script)
       next true if status.success?
 
       sleep(2)
       false
     end
 
-    assert(set_up, "Web UI install should succeed with json #{json_requirement}: #{setup_out}")
+    exit(1) unless set_up
 
     server_log = File.join(dir, "server.log")
     pid = Process.spawn(env, "bundle", "exec", "karafka", "server", out: server_log, err: server_log)
@@ -139,14 +136,13 @@ RUN_TIME = 15
       RUBY
     )
 
-    assert(status.success?, "Reading the consumers reports should succeed: #{reports_out}")
+    exit(1) unless status.success?
 
     running = JSON.parse(reports_out.lines.last, symbolize_names: true)
       .select { |report| report[:process][:status] == "running" }
 
-    assert(running.any?, "The server should report while running with json #{json_requirement}")
-
-    assert_kind_of(Array, running.last[:process][:tags], "Process tags should be an array")
+    exit(1) if running.empty?
+    exit(1) unless running.last[:process][:tags].is_a?(Array)
 
     page_out, status = Open3.capture2e(
       env,
@@ -158,7 +154,7 @@ RUN_TIME = 15
       RUBY
     )
 
-    assert(status.success?, "Requesting the dashboard should succeed: #{page_out}")
-    assert_equal("200", page_out.lines.last.to_s.strip, "The dashboard should render")
+    exit(1) unless status.success?
+    exit(1) unless page_out.lines.last.to_s.strip == "200"
   end
 end
