@@ -49,15 +49,6 @@ module Karafka
               URI.encode_uri_component(value)
             end
 
-            # @param segment [String] path segment encoded with {#encode_path_segment}
-            # @return [String] decoded path segment
-            # @raise [Web::Errors::Ui::NotFoundError] when the segment has a malformed escape
-            def decode_path_segment(segment)
-              URI.decode_uri_component(segment)
-            rescue ArgumentError
-              raise Web::Errors::Ui::NotFoundError, segment
-            end
-
             # Helps build explorer paths. We often link offsets to proper messages, etc so this
             # allows us to short-track this
             # @param args [Array<String>] sub-paths

@@ -61,12 +61,10 @@ module Karafka
 
                 r.on(
                   "partitions",
-                  String,
+                  :consumer_group_id,
                   String,
                   :partition_id
-                ) do |encoded_consumer_group_id, topic, partition_id|
-                  consumer_group_id = decode_path_segment(encoded_consumer_group_id)
-
+                ) do |consumer_group_id, topic, partition_id|
                   r.on "pause" do
                     controller = build(Controllers::Consumers::Partitions::PausesController)
 
@@ -100,8 +98,7 @@ module Karafka
                   end
                 end
 
-                r.on "topics", String, String, "pause" do |encoded_cg_id, topic|
-                  cg_id = decode_path_segment(encoded_cg_id)
+                r.on "topics", :consumer_group_id, String, "pause" do |cg_id, topic|
                   controller = build(Controllers::Consumers::Topics::PausesController)
 
                   r.get "new" do

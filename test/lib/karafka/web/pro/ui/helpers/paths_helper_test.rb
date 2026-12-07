@@ -72,22 +72,6 @@ describe_current do
     end
   end
 
-  describe "#decode_path_segment" do
-    it "decodes what #encode_path_segment encodes" do
-      value = "a b/c?d#e%f-ż"
-
-      assert_equal(value, helper.decode_path_segment(helper.encode_path_segment(value)))
-    end
-
-    %w[%zz abc%].each do |malformed|
-      it "raises a not found error for a malformed escape (#{malformed})" do
-        assert_raises(Karafka::Web::Errors::Ui::NotFoundError) do
-          helper.decode_path_segment(malformed)
-        end
-      end
-    end
-  end
-
   describe "#explorer_path" do
     it "builds basic explorer paths" do
       result = helper.explorer_path("topics")
