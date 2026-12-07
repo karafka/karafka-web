@@ -42,9 +42,7 @@ module Karafka
               return @values[key] if @values.key?(key)
 
               @values[key] = yield
-              @hash = Digest::SHA256.hexdigest(
-                ::JSON.generate(digestable(@values.sort.to_h))
-              )
+              @hash = nil
               @timestamp = Time.now.to_f
               @values[key]
             end
@@ -88,7 +86,7 @@ module Karafka
           #
           # @return [String, nil] SHA256 hex digest or nil if never set
           def hash
-            @mutex.synchronize { @hash }
+            @mutex.synchronize { digest }
           end
 
           # Clears the cache if the provided session hash and timestamp differ
@@ -115,34 +113,29 @@ module Karafka
           # @param session_timestamp [Integer, nil]
           # @return [Boolean] true if cache should be refreshed
           def should_refresh?(session_hash, session_timestamp)
-            return true if @hash.nil? || @timestamp.nil?
+            return true if @timestamp.nil?
             return true if session_hash.nil? || session_timestamp.nil?
 
             now = (Time.now.to_f * 1_000).to_i
 
             return true if now - (@timestamp * 1_000) > @ttl_ms
 
-            return false if @hash == session_hash
+            return false if digest == session_hash
             return false if @timestamp > session_timestamp
 
             true
           end
 
-          # Objects such as `Rdkafka::Metadata` are digested by their instance variables, so equal
-          # content gives the same hash in every process
+          # Computed once per cache state, as it walks all the cached cluster metadata. Marshal
+          # digests objects such as `Rdkafka::Metadata` by content, so equal content gives the same
+          # digest in every process
           #
-          # @param value [Object] cached value
-          # @return [Object] value built only of JSON types
-          def digestable(value)
-            case value
-            when Hash then value.transform_values { |nested| digestable(nested) }
-            when Array then value.map { |nested| digestable(nested) }
-            when String, Numeric, Symbol, true, false, nil then value
-            else
-              value.instance_variables.to_h do |name|
-                [name, digestable(value.instance_variable_get(name))]
-              end
-            end
+          # @return [String, nil] SHA256 hex digest or nil if nothing is cached
+          def digest
+            return nil if @timestamp.nil?
+            return @hash if @hash
+
+            @hash = Digest::SHA256.hexdigest(Marshal.dump(@values.sort.to_h))
           end
         end
       end
