@@ -88,7 +88,9 @@ describe_current do
     let(:report) { Fixtures.json("consumers_reports/current") }
     let(:error) { Fixtures.json("errors/current") }
     let(:tags) { Karafka::Core::Taggable::Tags.new }
-    let(:sampler) { stub(sample: nil, clear: nil, to_report: report_with(tags), errors: [error_with(tags)]) }
+    let(:untagged_error) { error.merge(details: error[:details].except(:tags)) }
+    let(:errors) { [error_with(tags), untagged_error] }
+    let(:sampler) { stub(sample: nil, clear: nil, to_report: report_with(tags), errors: errors) }
     let(:dispatched) { [] }
 
     def report_with(tags)
@@ -126,9 +128,10 @@ describe_current do
 
         payloads = dispatched.map { |message| Zlib::Inflate.inflate(message[:payload]) }
 
-        assert_equal(2, payloads.size)
+        assert_equal(3, payloads.size)
         assert_equal(report_with(%w[worker attempt:\ 2]), JSON.parse(payloads[0], symbolize_names: true))
         assert_equal(error_with(%w[worker attempt:\ 2]), JSON.parse(payloads[1], symbolize_names: true))
+        assert_equal(untagged_error, JSON.parse(payloads[2], symbolize_names: true))
       end
     end
   end
