@@ -38,9 +38,9 @@ module Karafka
             tool(
               "karafka_routing",
               <<~TEXT.tr("\n", " ").strip,
-                Routing of the application, as on the Web UI Routing page: consumer groups with
-                their routed topics, each with its route id, subscription group id, pattern type,
-                multiplexing, whether it is active and whether any running consumer process
+                Routing of the application, as on the Web UI Routing page: consumer groups and
+                share groups with their routed topics, each with its route id, subscription group
+                id, type (pattern type, or share for a share group topic), multiplexing, whether it is active and whether any running consumer process
                 reports it as assigned. Use karafka_routing_topic with the route id to read the
                 settings of one routed topic.
               TEXT
@@ -55,16 +55,17 @@ module Karafka
 
               assigned = Ui::Lib::Routing.assigned_topics
 
-              consumer_groups = Ui::Lib::Routing.consumer_groups.map do |consumer_group|
+              groups = Ui::Lib::Routing.groups.map do |group|
                 {
-                  id: consumer_group.id,
-                  topics: consumer_group.topics.map do |topic|
-                    serialize(topic, assigned[consumer_group.id.to_s].include?(topic.name))
+                  id: group.id,
+                  type: group.group_type,
+                  topics: group.topics.map do |topic|
+                    serialize(topic, assigned[group.id.to_s].include?(topic.name))
                   end
                 }
               end
 
-              { consumer_groups: consumer_groups }
+              { groups: groups }
             end
 
             # @param topic [Karafka::Routing::Topic]
@@ -79,7 +80,7 @@ module Karafka
                 id: topic.id,
                 name: topic.name,
                 subscription_group: subscription_group.id,
-                type: topic.patterns.type,
+                type: Ui::Lib::Routing.type(topic),
                 multiplexing: multiplexed ? { min: multiplexing.min, max: multiplexing.max } : nil,
                 assigned: assigned,
                 active: topic.active?

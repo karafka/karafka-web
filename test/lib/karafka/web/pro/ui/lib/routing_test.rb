@@ -53,6 +53,14 @@ describe_current do
     end
   end
 
+  describe "#groups" do
+    it "covers the consumer groups and the share groups" do
+      assert_same(Karafka::App.routes, described_class.groups)
+      assert(described_class.groups.any?(&:share_group?))
+      assert_includes(described_class.groups.map(&:id), routed_group)
+    end
+  end
+
   describe "#consumer_groups" do
     it "skips the share groups" do
       assert(described_class.consumer_groups.all?(&:consumer_group?))
@@ -67,8 +75,15 @@ describe_current do
     end
 
     it { assert_same(route, described_class.find_topic(route.id)) }
-    it { assert_nil(described_class.find_topic(share_route.id)) }
+    it { assert_same(share_route, described_class.find_topic(share_route.id)) }
     it { assert_nil(described_class.find_topic("na")) }
+  end
+
+  describe "#type" do
+    let(:share_route) { Karafka::Routing::Router.find_by(name: share_topic) }
+
+    it { assert_equal(:regular, described_class.type(Karafka::Routing::Router.find_by(name: routed_topic))) }
+    it { assert_equal(:share, described_class.type(share_route)) }
   end
 
   describe "#assigned_topics" do

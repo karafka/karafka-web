@@ -59,7 +59,8 @@ describe_current do
       refute(result[:isError])
       assert_equal(topic_id, structured[:id])
       assert_equal(routed_topic, structured[:name])
-      assert_equal(routed_group, structured[:consumer_group])
+      assert_equal(routed_group, structured[:group])
+      assert_equal(:consumer, structured[:group_type])
       assert_equal(Karafka::Routing::Router.find_by(name: routed_topic).subscription_group.id, structured[:subscription_group])
       assert_equal("7", settings["max_messages"])
       assert_equal("127.0.0.1:9092", settings["kafka.bootstrap.servers"])
@@ -79,11 +80,13 @@ describe_current do
 
   context "when the routing also has a share group" do
     let(:share_topic) { "#{routed_topic}-share" }
+    let(:share_group_id) { "it-share-#{SecureRandom.uuid}" }
 
     before do
+      share_id = share_group_id
       share_name = share_topic
       draw_routes do
-        share_group "it-share-#{SecureRandom.uuid}" do
+        share_group share_id do
           topic share_name do
             consumer Karafka::ShareConsumer
           end
@@ -97,13 +100,14 @@ describe_current do
     end
 
     context "when asked for the share group topic" do
-      let(:topic_id) do
-        Karafka::App.routes.share_groups.flat_map { |sg| sg.topics.to_a }.find { |topic| topic.name == share_topic }.id
-      end
+      let(:topic_id) { Karafka::Routing::Router.find_by(name: share_topic).id }
 
-      it "answers as for a route that does not exist" do
-        assert(result[:isError])
-        assert_includes(result.dig(:content, 0, :text), "No routed topic with id")
+      it "returns its settings as the Web UI Routing details page does" do
+        refute(result[:isError])
+        assert_equal(share_topic, structured[:name])
+        assert_equal(share_group_id, structured[:group])
+        assert_equal(:share, structured[:group_type])
+        refute_empty(structured.fetch(:settings))
       end
     end
   end

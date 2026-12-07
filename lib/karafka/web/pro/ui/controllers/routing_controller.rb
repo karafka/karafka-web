@@ -52,7 +52,7 @@ module Karafka
             def index
               detect_patterns_routes
 
-              @routes = Karafka::App.routes
+              @routes = Lib::Routing.groups
               @routes.each do |consumer_group|
                 sort(consumer_group.topics)
               end
@@ -68,7 +68,7 @@ module Karafka
             def show(topic_id)
               detect_patterns_routes
 
-              @topic = Karafka::Routing::Router.find_by(id: topic_id)
+              @topic = Lib::Routing.find_topic(topic_id)
 
               @topic || not_found!(topic_id)
 

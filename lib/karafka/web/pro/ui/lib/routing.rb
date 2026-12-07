@@ -33,22 +33,33 @@ module Karafka
     module Pro
       module Ui
         module Lib
-          # Reads the application routing the way the Web UI presents it. Covers consumer groups
-          # only, as share groups have no Pro routing features
+          # Reads the application routing the way the Web UI presents it: consumer groups and
+          # share groups
           class Routing
             class << self
-              # @return [Array<Karafka::Routing::ConsumerGroup>] routed consumer groups
+              # @return [Karafka::Routing::Builder] routed consumer groups and share groups
+              def groups
+                ::Karafka::App.routes
+              end
+
+              # @return [Array<Karafka::Routing::ConsumerGroup>] routed consumer groups, without the
+              #   share groups that have no Pro routing features
               def consumer_groups
-                ::Karafka::App.routes.consumer_groups
+                groups.consumer_groups
               end
 
               # @param topic_id [String] route id of the topic
-              # @return [Karafka::Routing::Topic, nil] consumer group topic with this route id or
-              #   nil when there is none
+              # @return [Karafka::Routing::Topic, nil] routed topic with this route id or nil when
+              #   there is none
               def find_topic(topic_id)
-                consumer_groups
-                  .flat_map { |consumer_group| consumer_group.topics.to_a }
-                  .find { |topic| topic.id == topic_id }
+                ::Karafka::Routing::Router.find_by(id: topic_id)
+              end
+
+              # @param topic [Karafka::Routing::Topic] routed topic
+              # @return [Symbol] group type of a share group topic, pattern type of a consumer
+              #   group topic
+              def type(topic)
+                topic.group.share_group? ? topic.group_type : topic.patterns.type
               end
 
               # @return [Hash{String => Set<String>}] names of the topics that the active processes

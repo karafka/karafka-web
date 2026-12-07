@@ -49,8 +49,8 @@ module Karafka
               "karafka_routing_topic",
               <<~TEXT.tr("\n", " ").strip,
                 Settings of one routed topic, as on the Web UI Routing topic details page: its
-                consumer group, subscription group id and every routing setting as a flat name and
-                value list, with values as the Web UI renders them. It includes the kafka settings
+                consumer group or share group, subscription group id and every routing setting as
+                a flat name and value list, with values as the Web UI renders them. It includes the kafka settings
                 of its subscription group and the multiplexing settings. Values of sasl and ssl
                 settings are masked. Use karafka_routing to find the route id.
               TEXT
@@ -82,7 +82,8 @@ module Karafka
               {
                 id: topic.id,
                 name: topic.name,
-                consumer_group: topic.consumer_group.id,
+                group: topic.group.id,
+                group_type: topic.group_type,
                 subscription_group: topic.subscription_group.id,
                 settings: settings(topic)
               }
