@@ -107,6 +107,25 @@ describe_current do
 
       assert_match(/\A\h{64}\z/, cache.hash)
     end
+
+    it "expect to dump the values once per cache state" do
+      cache.fetch(:foo) { "bar" }
+      Marshal.expects(:dump).once.returns("state")
+
+      digest = cache.hash
+
+      assert_equal(digest, cache.hash)
+      assert_nil(cache.clear_if_needed(digest, cache.timestamp))
+    end
+
+    it "expect to dump the values again after a fetch" do
+      cache.fetch(:foo) { "bar" }
+      Marshal.expects(:dump).twice.returns("first", "second")
+      digest = cache.hash
+      cache.fetch(:baz) { "qux" }
+
+      refute_equal(digest, cache.hash)
+    end
   end
 
   describe "#clear" do
