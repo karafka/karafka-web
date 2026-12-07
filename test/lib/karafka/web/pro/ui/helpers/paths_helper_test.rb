@@ -48,27 +48,16 @@ describe_current do
   let(:env) { { "SCRIPT_NAME" => "/web-ui" } }
   let(:current_action_name) { :show }
 
-  describe "#encode_path_segment" do
-    it "returns a plain value itself" do
-      value = "app_6.x-y"
-
-      assert_same(value, helper.encode_path_segment(value))
+  describe "#health_path" do
+    it "builds health paths" do
+      assert_equal("/web-ui/health/topics", helper.health_path("topics"))
     end
 
-    {
-      "a%b" => "a%25b",
-      "a b" => "a%20b",
-      "a/b" => "a%2Fb",
-      "a?b" => "a%3Fb",
-      "a#b" => "a%23b",
-      "a~b" => "a%7Eb",
-      "a&b" => "a%26b",
-      "a+b" => "a%2Bb",
-      "ażb" => "a%C5%BCb"
-    }.each do |value, encoded|
-      it "encodes #{value} as one path segment" do
-        assert_equal(encoded, helper.encode_path_segment(value))
-      end
+    it "encodes each segment" do
+      assert_equal(
+        "/web-ui/health/topics/a%20b%2Fc/orders/lags",
+        helper.health_path("topics", "a b/c", "orders", :lags)
+      )
     end
   end
 

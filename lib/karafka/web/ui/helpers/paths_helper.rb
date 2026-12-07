@@ -6,6 +6,14 @@ module Karafka
       module Helpers
         # Helper for web ui paths builders
         module PathsHelper
+          # Characters a path segment may hold as they are (RFC 3986 `pchar` without `%`)
+          PLAIN_PATH_SEGMENT = %r{\A[A-Za-z0-9\-._~!$&'()*+,;=:@]*\z}
+
+          # Byte that has to be percent-encoded in a path segment
+          UNSAFE_PATH_BYTE = %r{[^A-Za-z0-9\-._~!$&'()*+,;=:@]}n
+
+          private_constant :PLAIN_PATH_SEGMENT, :UNSAFE_PATH_BYTE
+
           # Method that can be used to have conditions in breadcrumbs, etc based on the action
           # we're in
           #
@@ -61,11 +69,24 @@ module Karafka
             root_path("assets/#{Karafka::Web::VERSION}/#{local_path}")
           end
 
+          # @param value [String, Integer] value to put in a path, like a consumer group id. Kafka
+          #   group ids may hold any character, so the value is encoded as a single path segment.
+          # @return [String, Integer] value with unsafe characters percent-encoded
+          def encode_path_segment(value)
+            return value unless value.is_a?(String)
+            return value if PLAIN_PATH_SEGMENT.match?(value)
+
+            value.b.gsub(UNSAFE_PATH_BYTE) { |byte| format("%%%02X", byte.ord) }
+          end
+
           # Helps build consumers paths
           #
+          # @param segments [Array<String, Integer>] path segments, each encoded as one segment
           # @return [String] consumers scope path
-          def consumers_path(*)
-            root_path("consumers", *)
+          def consumers_path(*segments)
+            segments.map! { |segment| encode_path_segment(segment) }
+
+            root_path("consumers", *segments)
           end
         end
       end

@@ -76,7 +76,7 @@ module Karafka
             #   or `cluster_lags`)
             # @return [String] path to the per-topic health lens
             def health_topic_path(consumer_group_id, topic_name, lens = "overview")
-              root_path("health", "topics", encode_path_segment(consumer_group_id), topic_name, lens)
+              health_path("topics", consumer_group_id, topic_name, lens)
             end
 
             # @param group_id [String] consumer group id
@@ -84,21 +84,14 @@ module Karafka
             # @return [String] path to the cluster consumer group page. Kafka group ids may hold
             #   any character, so the id is encoded as a single path segment.
             def health_consumer_group_path(group_id, page = "overview")
-              root_path("health", "consumer_groups", encode_path_segment(group_id), page)
+              health_path("consumer_groups", group_id, page)
             end
 
             # @param group_id [String] consumer group id
             # @param topic_name [String] name of the topic
             # @return [String] path to the deletion of the consumer group offsets for the topic
             def health_consumer_group_offsets_deletion_path(group_id, topic_name)
-              root_path(
-                "health",
-                "consumer_groups",
-                encode_path_segment(group_id),
-                "topics",
-                topic_name,
-                "delete"
-              )
+              health_path("consumer_groups", group_id, "topics", topic_name, "delete")
             end
 
             # @param group_id [String] consumer group id

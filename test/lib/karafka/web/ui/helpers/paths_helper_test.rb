@@ -315,6 +315,46 @@ describe_current do
 
       assert_equal("/web-ui/consumers/consumer-group", result)
     end
+
+    it "encodes each segment" do
+      result = helper.consumers_path("partitions", "a b/c?d#e", "orders", 0, "pause", "new")
+
+      assert_equal("/web-ui/consumers/partitions/a%20b%2Fc%3Fd%23e/orders/0/pause/new", result)
+    end
+
+    it "keeps a consumer process id as it is" do
+      result = helper.consumers_path("shinra:1:4e8f7174ae53", "details")
+
+      assert_equal("/web-ui/consumers/shinra:1:4e8f7174ae53/details", result)
+    end
+  end
+
+  describe "#encode_path_segment" do
+    it "returns a plain value itself" do
+      value = "app_6.x-y~:@!$&'()*+,;="
+
+      assert_same(value, helper.encode_path_segment(value))
+    end
+
+    it "returns a non-string value itself" do
+      assert_same(:lags, helper.encode_path_segment(:lags))
+    end
+
+    {
+      "a%b" => "a%25b",
+      "a b" => "a%20b",
+      "a/b" => "a%2Fb",
+      "a?b" => "a%3Fb",
+      "a#b" => "a%23b",
+      "a\"b" => "a%22b",
+      "a<b" => "a%3Cb",
+      "ażb" => "a%C5%BCb",
+      "ażb".b => "a%C5%BCb"
+    }.each do |value, encoded|
+      it "encodes #{value.inspect} as one path segment" do
+        assert_equal(encoded, helper.encode_path_segment(value))
+      end
+    end
   end
 
   describe "edge cases and integration" do

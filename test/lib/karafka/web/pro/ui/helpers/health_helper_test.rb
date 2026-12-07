@@ -30,6 +30,7 @@
 
 describe_current do
   include described_class
+  include Karafka::Web::Ui::Helpers::PathsHelper
   include Karafka::Web::Pro::Ui::Helpers::PathsHelper
 
   # `health_group_topics_path` builds on PathsHelper#root_path (mixed into the app at runtime)
