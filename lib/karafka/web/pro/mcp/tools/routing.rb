@@ -40,9 +40,9 @@ module Karafka
               <<~TEXT.tr("\n", " ").strip,
                 Routing of the application, as on the Web UI Routing page: consumer groups and
                 share groups with their routed topics, each with its route id, subscription group
-                id, type (pattern type, or share for a share group topic), multiplexing, whether it is active and whether any running consumer process
-                reports it as assigned. Use karafka_routing_topic with the route id to read the
-                settings of one routed topic.
+                id, type (pattern type, or share for a share group topic), multiplexing, whether
+                it is active and whether any running consumer process reports it as assigned. Use
+                karafka_routing_topic with the route id to read the settings of one routed topic.
               TEXT
               contract: Contracts::NoArguments.new
             )
