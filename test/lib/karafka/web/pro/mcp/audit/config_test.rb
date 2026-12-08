@@ -60,6 +60,13 @@ describe_current do
     )
   end
 
+  it "expect to be declared with the Web UI topics on enable" do
+    declared = Karafka::App.declaratives.repository.find(TOPICS[5])
+
+    refute_nil(declared)
+    refute(declared.active?)
+  end
+
   context "when the Web UI topics are created and the MCP audit topic exists" do
     let(:mcp_audit_topic) { create_topic }
 

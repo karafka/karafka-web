@@ -46,22 +46,6 @@ module IntegrationHelper
     exit 1
   end
 
-  # Asserts that a collection or a string does not include an item, exits with error if it does
-  #
-  # @param collection [#include?] the collection or string to check
-  # @param item [Object] the item that must not be included
-  # @param message [String] error message to display if assertion fails
-  def refute_includes(collection, item, message)
-    return unless collection.include?(item)
-
-    puts <<~ERROR
-      FAILED: #{message}
-        Expected not to include: #{item}
-        Got: #{collection}
-    ERROR
-    exit 1
-  end
-
   # Asserts that a value is of a specific type, exits with error if not
   #
   # @param value [Object] the value to check

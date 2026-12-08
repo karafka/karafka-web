@@ -61,6 +61,6 @@ puts install_out unless installed
 
 assert(installed, "Web UI install should succeed")
 assert_includes(install_out, "it-mcp-audit-errors-#{suffix}", "Install should create the Web UI topics")
-refute_includes(install_out, "mcp_audit", "Install without Pro should not create the MCP audit topic")
+exit(1) if install_out.include?("mcp_audit")
 
 puts "MCP audit topic integration test passed"
