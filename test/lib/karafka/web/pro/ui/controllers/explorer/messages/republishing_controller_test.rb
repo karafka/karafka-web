@@ -97,7 +97,10 @@ describe_current do
       let(:key) { SecureRandom.uuid }
 
       before do
-        Karafka::Web.config.ui.policies.messages.stubs(:key?).returns(false)
+        Karafka::Web.config.ui.policies.messages
+          .stubs(:key?)
+          .with { |message| message.topic == topic && message.offset.zero? }
+          .returns(false)
 
         produce(topic, rand.to_s, key: key)
         get "explorer/messages/#{topic}/0/0/forward"
@@ -285,7 +288,10 @@ describe_current do
       let(:key) { SecureRandom.uuid }
 
       before do
-        Karafka::Web.config.ui.policies.messages.stubs(:key?).returns(false)
+        Karafka::Web.config.ui.policies.messages
+          .stubs(:key?)
+          .with { |message| message.topic == topic && message.offset.zero? }
+          .returns(false)
 
         produce(topic, rand.to_s, key: key)
         post(
