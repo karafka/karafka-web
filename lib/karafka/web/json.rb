@@ -23,13 +23,12 @@ module Karafka
           ::JSON.pretty_generate(object)
         end
 
-        # @param source [String] JSON to parse
-        # @param options [Hash] `::JSON.parse` options
-        # @option options [Boolean] :symbolize_names should keys be symbols
-        # @option options [Boolean] :allow_duplicate_key should duplicated keys be accepted
+        # Takes the same arguments as `::JSON.parse`. They are forwarded with `...` because
+        # collecting them as `**options` allocates a Hash per call (once per parsed message)
+        #
         # @return [Object] parsed data
-        def parse(source, **options)
-          ::JSON.parse(source, **options)
+        def parse(...)
+          ::JSON.parse(...)
         end
       end
     end
