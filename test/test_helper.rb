@@ -241,6 +241,12 @@ Minitest::Spec.class_eval do
       Karafka::Web.config.commanding.active = true
       Karafka::Web.config.ui.topics.management.active = true
     end
+
+    # The default producer uses `acks: 0`, so a read right after a flush can miss MCP records
+    if Karafka.pro? && described_class.to_s.start_with?("Karafka::Web::Pro::Mcp")
+      acked = Karafka::Web.producers.acked
+      Karafka::Web.producers.stubs(:default).returns(acked)
+    end
   end
 
   # Restore them as some tests modify those and validate controller responses.
