@@ -24,7 +24,7 @@
 - [Enhancement] Tighten compaction on the `karafka_consumers_states` and `karafka_consumers_metrics` topics so superseded versions are removed sooner.
 - [Enhancement] Skip the consumer commanding partition and topic checks in each fetch loop when no command is pending, avoiding a full assignment scan per loop (Pro).
 - [Enhancement] Evict outdated per-job tracking samples without scanning the whole 60 s window, so each processed job holds the tracking lock for a constant time.
-- [Enhancement] Lower GC pressure and the time each report holds the tracking lock when tracking worker utilization. Each job's processing time now leaves the 60 s window up to one second earlier, so the reported utilization may be slightly lower (about 1.7% under steady load).
+- [Enhancement] Lower the overhead of tracking worker utilization. Each job's processing time now leaves the 60 s window up to one second earlier, so the reported utilization may be slightly lower (about 1.7% under steady load).
 - [Enhancement] Link the Health lag counters worst-first: the Dashboard "Total lag" opens the Health topics sorted by lag, and each topic's "Max lag" shows the hot partition id and opens its partitions sorted by lag (Pro).
 - [Enhancement] Show an informational Status page check when the Web UI reports through an idempotent or transactional `Karafka.producer` shared with the application, with a link to configuring a custom Web UI producer.
 - [Enhancement] Speed up Web UI sorting on large data, most of all when sorting on an attribute the rows do not have.
@@ -36,6 +36,7 @@
 - [Change] Move the Pro Dead Letter Queue Topics view from `/dlq` to `/dead_letter_queues`. Old `/dlq` links redirect to the new path. Label its navigation item `DLQ`.
 - [Change] Rename the `config.ui.dlq_patterns` setting to `config.ui.dead_letter_queue_patterns`. `config.ui.dlq_patterns` stays as an alias.
 - [Maintenance] Update the vendored `AirDatepicker` CSS to `3.6.0` to match the JS.
+- [Maintenance] Stop the release when gem signing fails, instead of publishing the gem without a Sigstore attestation.
 - [Fix] Stop `karafka server` with the Web UI from crashing at boot, and Web UI pages from failing, with `unknown keyword: quirks_mode` on Rails 7.2.0-7.2.3 or 8.0 with the json gem 3.
 - [Fix] Stop the first page visit after each full page load from stalling for 2 seconds while Turbo waited for a code highlighting stylesheet to load.
 - [Fix] Apply the stored or system theme before the page renders instead of after it loads, so pages no longer flash in the light theme first.

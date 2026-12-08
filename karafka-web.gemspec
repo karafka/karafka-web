@@ -29,11 +29,8 @@ Gem::Specification.new do |spec|
   spec.executables = %w[karafka-web]
   spec.require_paths = %w[lib]
 
-  spec.files = `git ls-files -z`
+  spec.files = `git ls-files -z config lib bin/karafka-web CHANGELOG.md LICENSE README.md`
     .split("\x0")
-    .reject { |f| f.match(%r{^(test)/}) }
-    .reject { |f| f.include?(".github") }
-    .reject { |f| f.start_with?(".") }
     .reject { |f| f.end_with?(".map") }
 
   spec.metadata = {
