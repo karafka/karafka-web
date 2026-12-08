@@ -38,28 +38,37 @@ module Karafka
         private
 
         # @param hash [Hash] tracking report, error or any other hash
-        # @return [Hash] hash with process, details and jobs tags as arrays
+        # @return [Hash] hash with process, details and jobs tags as arrays, or the same hash
+        #   when none of them holds tags
         def untag_tracking(hash)
           process = hash[:process]
           details = hash[:details]
           jobs = hash[:jobs]
 
-          return hash unless process.is_a?(Hash) || details.is_a?(Hash) || jobs.is_a?(Array)
+          process_tagged = tagged?(process)
+          details_tagged = tagged?(details)
+          jobs_tagged = jobs.is_a?(Array) && jobs.any? { |job| tagged?(job) }
+
+          return hash unless process_tagged || details_tagged || jobs_tagged
 
           untagged = {}
-          untagged[:process] = untag(process) if process.is_a?(Hash)
-          untagged[:details] = untag(details) if details.is_a?(Hash)
-          untagged[:jobs] = jobs.map { |job| job.is_a?(Hash) ? untag(job) : job } if jobs.is_a?(Array)
+          untagged[:process] = untag(process) if process_tagged
+          untagged[:details] = untag(details) if details_tagged
+          untagged[:jobs] = jobs.map { |job| tagged?(job) ? untag(job) : job } if jobs_tagged
 
           hash.merge(untagged)
         end
 
-        # @param hash [Hash] hash that may hold tags under the `:tags` key
+        # @param value [Object] value that may be a hash with tags under the `:tags` key
+        # @return [Boolean] does the value hold tags
+        def tagged?(value)
+          value.is_a?(Hash) && value[:tags].is_a?(::Karafka::Core::Taggable::Tags)
+        end
+
+        # @param hash [Hash] hash with tags under the `:tags` key
         # @return [Hash] hash with tags as an array
         def untag(hash)
-          tags = hash[:tags]
-
-          tags.is_a?(::Karafka::Core::Taggable::Tags) ? hash.merge(tags: tags.to_a) : hash
+          hash.merge(tags: hash[:tags].to_a)
         end
       end
     end
