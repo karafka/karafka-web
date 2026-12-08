@@ -34,6 +34,7 @@ module Karafka
         #   result.success?       #=> true or false
         #   result.status         #=> :success, :info, :warning, :failure, or :halted
         #   result.details        #=> { ... } or []
+        #   result.halted_by      #=> name of the failed check when halted, nil otherwise
         class Status
           # Registry of all check classes in execution order.
           #
@@ -79,6 +80,7 @@ module Karafka
           # Executes a check and handles dependency halting.
           #
           # If a check has a dependency and that dependency failed, the check is halted.
+          # A halted step names the failed check that caused the halt, also through halted checks.
           #
           # @param name [Symbol] the check name
           # @return [Step] the check result
@@ -90,7 +92,13 @@ module Karafka
               dependency_result = send(dependency)
 
               # If dependency failed, halt this check
-              return Step.new(:halted, check_class.halted_details) unless dependency_result.success?
+              unless dependency_result.success?
+                return Step.new(
+                  :halted,
+                  check_class.halted_details,
+                  dependency_result.halted_by || dependency
+                )
+              end
             end
 
             # Execute the actual check
