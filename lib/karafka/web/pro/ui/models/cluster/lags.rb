@@ -46,9 +46,7 @@ module Karafka
                   # We need to remap raw results so they comply with our sorting flows
                   mapped_lags = {}
 
-                  ::Karafka::Admin.read_lags_with_offsets(
-                    active_topics_only: Web.config.ui.visibility.active_topics_cluster_lags_only
-                  ).each do |consumer_group, topics|
+                  read_lags_with_offsets.each do |consumer_group, topics|
                     mapped_lags[consumer_group] ||= {}
 
                     topics.each do |topic_name, partitions_details|
@@ -78,6 +76,27 @@ module Karafka
                 end
 
                 private
+
+                # @return [Hash] raw cluster lags with offsets of the routed consumer groups. Unless
+                #   limited to active topics, they also cover the topics outside the routing for
+                #   which those consumer groups have committed offsets
+                def read_lags_with_offsets
+                  if Web.config.ui.visibility.active_topics_cluster_lags_only
+                    return ::Karafka::Admin.read_lags_with_offsets
+                  end
+
+                  routed_topics = ::Karafka::App.routes.consumer_groups.to_h do |consumer_group|
+                    [consumer_group.id, consumer_group.topics.map(&:name)]
+                  end
+
+                  committed = ::Karafka::Admin.read_committed_offsets(routed_topics.keys)
+
+                  ::Karafka::Admin.read_lags_with_offsets(
+                    routed_topics.to_h do |consumer_group, topics|
+                      [consumer_group, topics | committed.fetch(consumer_group, {}).keys]
+                    end
+                  )
+                end
 
                 # Sorts the lags structure (`cg => topic_name => partitions`) so consumer groups and
                 # their topics are in alphabetical order and each topic's partitions are in

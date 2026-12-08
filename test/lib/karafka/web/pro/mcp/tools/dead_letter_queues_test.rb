@@ -69,7 +69,7 @@ describe_current do
 
     before do
       dlq_topic
-      Karafka::Web.config.ui.stubs(:dlq_patterns).returns([/-dlq\z/])
+      Karafka::Web.config.ui.stubs(:dead_letter_queue_patterns).returns([/-dlq\z/])
     end
 
     it { assert_includes(names, dlq_topic) }

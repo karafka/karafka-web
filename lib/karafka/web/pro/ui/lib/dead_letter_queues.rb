@@ -37,7 +37,7 @@ module Karafka
           class DeadLetterQueues
             class << self
               # @return [Array<Ui::Models::Cluster::Topic>] cluster topics that the routing uses as
-              #   dead letter queues or that match `ui.dlq_patterns`, sorted by name
+              #   dead letter queues or that match `ui.dead_letter_queue_patterns`, sorted by name
               def topics
                 patterns = Routing
                   .consumer_groups
@@ -47,7 +47,7 @@ module Karafka
                   .compact
                   .select(&:itself)
 
-                patterns += ::Karafka::Web.config.ui.dlq_patterns
+                patterns += ::Karafka::Web.config.ui.dead_letter_queue_patterns
 
                 Models::Cluster::Topic
                   .all

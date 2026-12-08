@@ -45,7 +45,7 @@ RUBY
 
 env = { "KARAFKA_BOOT_FILE" => boot_file }
 
-# Kafka may still be starting when this scenario runs in its own container
+# Kafka may still be starting when this scenario runs
 install_out = nil
 installed = 30.times.any? do
   install_out, status = Open3.capture2e(

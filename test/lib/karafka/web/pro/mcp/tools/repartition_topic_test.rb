@@ -40,6 +40,7 @@ describe_current do
   before do
     Karafka::Web.config.topics.mcp_audit.name = audit_topic
     Karafka::Web.config.mcp.changing_tools = [described_class.name]
+    Karafka::Web.config.ui.topics.management.active = true
     failing.stubs(:produce_sync).raises(WaterDrop::Errors::ProduceError)
   end
 

@@ -117,9 +117,13 @@ describe_current do
     end
 
     it "reads the watermarks of the other partitions in one batch" do
+      first_partitions = (0..(per_page / 2)).to_a
       other_partitions = ((per_page / 2) + 1..per_page).to_a
 
-      Karafka::Admin.stubs(:read_watermark_offsets).with(errors_topic, anything).returns([0, 1])
+      Karafka::Admin
+        .stubs(:read_watermark_offsets)
+        .with({ errors_topic => first_partitions })
+        .returns(errors_topic => first_partitions.to_h { |partition| [partition, [0, 1]] })
       Karafka::Admin
         .expects(:read_watermark_offsets)
         .with({ errors_topic => other_partitions })
