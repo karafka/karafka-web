@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require "erb"
+require "ripper"
+
 describe_current do
   let(:reporter) { described_class.new }
 
@@ -152,7 +155,10 @@ describe_current do
       json_proxy = Karafka::Web.gem_root.join("lib", "karafka", "web", "json.rb").to_s
 
       offenders = (lib_files - [json_proxy]).select do |file|
-        File.readlines(file).any? { |line| !line.match?(/\A\s*(#|<%#)/) && line.match?(/\bJSON(\.|::)/) }
+        source = File.read(file)
+        source = ERB.new(source).src if file.end_with?(".erb")
+
+        Ripper.lex(source).any? { |(_, type, token)| type == :on_const && token == "JSON" }
       end
 
       assert_includes(lib_files, json_proxy)

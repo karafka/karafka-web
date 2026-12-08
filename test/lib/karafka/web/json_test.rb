@@ -9,6 +9,53 @@ describe_current do
     end
   end
 
+  describe ".generate with tracking tags" do
+    let(:tags) { Karafka::Core::Taggable::Tags.new }
+    let(:tagged) { { tags: tags, id: 1 } }
+
+    before do
+      tags.add(:role, "worker")
+      tags.add(:attempt, "attempt: 2")
+    end
+
+    it "expect to generate process, details and jobs tags as arrays" do
+      payload = { process: tagged, details: tagged, jobs: [tagged, { id: 2 }], other: 1 }
+      untagged = { tags: ["worker", "attempt: 2"], id: 1 }
+
+      assert_equal(
+        { process: untagged, details: untagged, jobs: [untagged, { id: 2 }], other: 1 },
+        described_class.parse(described_class.generate(payload), symbolize_names: true)
+      )
+    end
+
+    it "expect not to call Tags#to_json" do
+      tags.expects(:to_json).never
+
+      described_class.generate(process: tagged, details: tagged, jobs: [tagged])
+    end
+
+    it "expect not to change the hash it got" do
+      payload = { process: tagged }
+
+      described_class.generate(payload)
+
+      assert_same(tags, payload[:process][:tags])
+    end
+
+    it "expect to keep tags that are not Tags as they are" do
+      payload = { process: { tags: "a" }, details: { tags: %w[b] }, jobs: ["c"] }
+
+      assert_equal('{"process":{"tags":"a"},"details":{"tags":["b"]},"jobs":["c"]}', described_class.generate(payload))
+    end
+
+    it "expect not to convert tags outside of the process, details and jobs keys" do
+      payload = { tags: tags }
+      tags.expects(:to_json).returns('"t"')
+
+      assert_equal('{"tags":"t"}', described_class.generate(payload))
+    end
+  end
+
   describe ".pretty_generate" do
     it "expect to generate the same JSON as ::JSON.pretty_generate" do
       assert_equal(::JSON.pretty_generate(data), described_class.pretty_generate(data))
@@ -22,6 +69,10 @@ describe_current do
 
     it "expect to parse JSON without options" do
       assert_equal({ "a" => 1 }, described_class.parse('{"a":1}'))
+    end
+
+    it "expect ParserError to be the json gem one" do
+      assert_same(::JSON::ParserError, described_class::ParserError)
     end
 
     it "expect to raise its ParserError on invalid JSON" do
