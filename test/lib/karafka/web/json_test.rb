@@ -31,7 +31,7 @@ describe_current do
     it "expect not to call Tags#to_json" do
       tags.expects(:to_json).never
 
-      described_class.generate(process: tagged, details: tagged, jobs: [tagged])
+      described_class.generate(process: tagged, details: tagged, jobs: [{ id: 2 }, tagged])
     end
 
     it "expect not to change the hash it got" do
