@@ -68,7 +68,7 @@ module Karafka
               messages = [
                 {
                   topic: ::Karafka::Web.config.topics.consumers.reports.name,
-                  payload: Zlib::Deflate.deflate(::JSON.generate(untag_report(report))),
+                  payload: Zlib::Deflate.deflate(Web::Json.generate(untag_report(report))),
                   key: process_id,
                   partition: 0,
                   headers: { "zlib" => "true" }
@@ -81,7 +81,7 @@ module Karafka
 
                 {
                   topic: Karafka::Web.config.topics.errors.name,
-                  payload: Zlib::Deflate.deflate(::JSON.generate(untag_error(error))),
+                  payload: Zlib::Deflate.deflate(Web::Json.generate(untag_error(error))),
                   # Always dispatch errors from the same process to the same partition
                   key: process_id,
                   headers: { "zlib" => "true" }

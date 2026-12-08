@@ -26,7 +26,7 @@ module Karafka
           message.raw_payload
         end
 
-        ::JSON.parse(
+        Web::Json.parse(
           raw_payload,
           symbolize_names: true,
           # We allow duplicates keys because of a fixed bug that was causing duplicated process

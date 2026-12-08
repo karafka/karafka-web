@@ -34,7 +34,7 @@
   <% else %>
     <%# A one-bar chart adds nothing, so only plot when there is more than one broker to compare %>
     <% if @distribution.size > 1 %>
-      <% data = ::JSON.generate({ 'Leader partitions': @distribution.map { [_1.broker_id, _1.leader_count] } }) %>
+      <% data = ::Karafka::Web::Json.generate({ 'Leader partitions': @distribution.map { [_1.broker_id, _1.leader_count] } }) %>
       <div class="mb-5">
         <%== partial 'shared/charts/bar', locals: { data: data, id: 'broker-distribution' } %>
       </div>

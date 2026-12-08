@@ -147,5 +147,16 @@ describe_current do
       assert_operator(lib_files.size, :>, 100)
       assert_empty(offenders)
     end
+
+    it "expect not to reference ::JSON outside of Karafka::Web::Json" do
+      json_proxy = Karafka::Web.gem_root.join("lib", "karafka", "web", "json.rb").to_s
+
+      offenders = (lib_files - [json_proxy]).select do |file|
+        File.readlines(file).any? { |line| !line.match?(/\A\s*(#|<%#)/) && line.match?(/\bJSON(\.|::)/) }
+      end
+
+      assert_includes(lib_files, json_proxy)
+      assert_empty(offenders)
+    end
   end
 end

@@ -31,13 +31,13 @@ module Karafka
                   [element[0], element[1] * scale_factor]
                 end
 
-                ::JSON.generate({ received: received, sent: sent })
+                Web::Json.generate({ received: received, sent: sent })
               end
 
               # @param args [Array<String>] names of aggregated we want to show
               # @return [String] JSON with data about all the charts we were interested in
               def with(*args)
-                ::JSON.generate(args.to_h { |name| [name.to_sym, public_send(name)] })
+                Web::Json.generate(args.to_h { |name| [name.to_sym, public_send(name)] })
               end
 
               # @return [Array<Array<Symbol, Integer>>] active listeners statistics

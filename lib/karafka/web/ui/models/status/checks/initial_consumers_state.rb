@@ -32,7 +32,7 @@ module Karafka
                 begin
                   context.current_state ||= Models::ConsumersState.current
                   status = context.current_state ? :success : :failure
-                rescue JSON::ParserError
+                rescue Web::Json::ParserError
                   status = :failure
                   details[:issue_type] = :deserialization
                 end

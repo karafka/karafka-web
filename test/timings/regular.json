@@ -86,6 +86,7 @@
   "test/lib/karafka/web/inflector_test.rb": 0.021,
   "test/lib/karafka/web/links_validator_test.rb": 0.06,
   "test/lib/karafka/web/deserializer_test.rb": 0.021,
+  "test/lib/karafka/web/json_test.rb": 0.02,
   "test/lib/karafka/web/ui/lib/paginations/offset_based_test.rb": 0.021,
   "test/lib/karafka/web/producer_test.rb": 0.02,
   "test/lib/karafka/web/producers_test.rb": 0.02,

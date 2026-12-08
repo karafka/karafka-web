@@ -44,7 +44,7 @@ module Karafka
 
                 # We name it with a space because someone may have a topic called "total" and we
                 # want to avoid collisions
-                ::JSON.generate(per_topic.merge("total sum" => total.to_a))
+                Web::Json.generate(per_topic.merge("total sum" => total.to_a))
               end
 
               # @return [String] JSON with per-topic, highest LSO freeze duration. Useful for
@@ -69,7 +69,7 @@ module Karafka
                 topics.each_value(&:compact!)
                 topics.each_value { |metrics| metrics.transform_values!(&:max) }
                 topics.transform_values! { |values| values.to_a.sort_by!(&:first) }
-                ::JSON.generate(topics)
+                Web::Json.generate(topics)
               end
 
               # @return [String] JSON with producers pace that represents high-watermarks sum for
@@ -105,7 +105,7 @@ module Karafka
                 end
 
                 topics.each_value(&:compact!)
-                ::JSON.generate(topics)
+                Web::Json.generate(topics)
               end
             end
           end

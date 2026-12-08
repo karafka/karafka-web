@@ -138,7 +138,7 @@ module Karafka
                   @safe_headers = Web::Pro::Ui::Lib::SafeRunner.new { @message.headers }.tap(&:call)
                   @safe_payload = Web::Pro::Ui::Lib::SafeRunner.new { @message.payload }.tap(&:call)
                   @safe_pretty_payload = Web::Pro::Ui::Lib::SafeRunner.new do
-                    JSON.pretty_generate(@safe_payload.result)
+                    Web::Json.pretty_generate(@safe_payload.result)
                   end.tap(&:call)
                 end
 

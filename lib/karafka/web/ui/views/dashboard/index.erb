@@ -80,7 +80,7 @@
 
     <div id="data-transfers" class="hidden">
       <%== partial 'dashboard/feature_pro' %>
-      <% data = ::JSON.generate({ bytes_received: set.call(4, 10..15), bytes_sent: set.call(2, 0..5) }) %>
+      <% data = ::Karafka::Web::Json.generate({ bytes_received: set.call(4, 10..15), bytes_sent: set.call(2, 0..5) }) %>
       <%== partial 'shared/charts/line', locals: { data: data, id: 'data-transfers', blurred: true } %>
     </div>
   </div>

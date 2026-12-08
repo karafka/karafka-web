@@ -73,7 +73,7 @@ module Karafka
                   # Payload may deserialize correctly but still not be serializable back to JSON,
                   # for example when it contains non-UTF-8 byte sequences. In such cases there is
                   # no JSON representation that could be exported
-                  payload_json = Lib::SafeRunner.new { ::JSON.generate(message.payload) }.tap(&:call)
+                  payload_json = Lib::SafeRunner.new { Web::Json.generate(message.payload) }.tap(&:call)
 
                   not_found!(topic_id) unless payload_json.success?
 
