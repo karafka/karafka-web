@@ -81,7 +81,7 @@ end
 
 current_state = -> { Karafka::Web::Processing::Consumers::State.current! }
 
-wait_for = lambda do |description, &condition|
+wait_for = lambda do |&condition|
   Timeout.timeout(120) { sleep(0.5) until condition.call }
 rescue Timeout::Error
   exit(1)
@@ -89,7 +89,7 @@ end
 
 first_pid = start_server.call
 
-wait_for.call("the first state flush") { !current_state.call[:processes].empty? }
+wait_for.call { !current_state.call[:processes].empty? }
 
 # These reports are aggregated but not marked as consumed before the shutdown
 10.times { |i| Karafka.producer.produce_sync(topic: TOPIC, payload: i.to_s) }
@@ -108,7 +108,7 @@ exit(1) unless committed <= stopped_offset
 
 second_pid = start_server.call
 
-wait_for.call("the state flush of the restarted server") do
+wait_for.call do
   (current_state.call[:processes].keys - stopped_state[:processes].keys).any?
 end
 
