@@ -14,9 +14,6 @@ require "open3"
 require "securerandom"
 require "tmpdir"
 require "timeout"
-require_relative "helper"
-
-include IntegrationHelper
 
 NODES = 2
 
@@ -99,9 +96,8 @@ RUBY
 env = { "KARAFKA_BOOT_FILE" => boot_file }
 
 # Kafka may still be starting when this scenario runs in its own container
-install_out = nil
 installed = 30.times.any? do
-  install_out, status = Open3.capture2e(
+  _output, status = Open3.capture2e(
     env,
     "bundle", "exec", "ruby", "-e",
     'require ENV.fetch("KARAFKA_BOOT_FILE"); Karafka::Web::Installer.new.install'
@@ -112,9 +108,7 @@ installed = 30.times.any? do
   false
 end
 
-puts install_out unless installed
-
-assert(installed, "Web UI install should succeed")
+exit(1) unless installed
 
 swarm_log = File.join(dir, "swarm.log")
 pid = Process.spawn(env, "bundle", "exec", "karafka", "swarm", out: swarm_log, err: swarm_log)
@@ -124,9 +118,7 @@ begin
     sleep(0.5) until Dir.children(results_dir).size >= NODES
   end
 rescue Timeout::Error
-  puts File.read(swarm_log)
-
-  assert(false, "Every swarm node should report its Web UI producer")
+  exit(1)
 ensure
   Process.kill("TERM", pid)
   Process.wait(pid)
@@ -136,13 +128,11 @@ reports = Dir.children(results_dir).map do |node_pid|
   JSON.parse(File.read(File.join(results_dir, node_pid)), symbolize_names: true)
 end
 
-assert_equal(NODES, reports.size, "Every swarm node should report")
+exit(1) unless reports.size == NODES
 
 reports.each do |report|
-  assert(report[:app_idempotent], "The node app producer should stay idempotent")
-  assert(report[:dedicated], "The node should keep the dedicated Web UI producer")
-  assert(report[:web_non_idempotent], "The node Web UI producer should not be idempotent")
-  assert(report[:delivered], "The dedicated Web UI producer should deliver from the node")
+  exit(1) unless report[:app_idempotent]
+  exit(1) unless report[:dedicated]
+  exit(1) unless report[:web_non_idempotent]
+  exit(1) unless report[:delivered]
 end
-
-puts "Swarm dedicated Web UI producer: OK"

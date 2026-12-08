@@ -12,9 +12,6 @@ require "securerandom"
 require "tmpdir"
 require "timeout"
 require "zlib"
-require_relative "helper"
-
-include IntegrationHelper
 
 dir = Dir.mktmpdir
 boot_file = File.join(dir, "karafka.rb")
@@ -70,7 +67,7 @@ rescue Rdkafka::RdkafkaError, Rdkafka::AbstractHandle::WaitTimeoutError
   false
 end
 
-assert(installed, "Web UI install should succeed")
+exit(1) unless installed
 
 reports_topic = Karafka::Web.config.topics.consumers.reports.name
 log = File.join(dir, "server.log")
@@ -84,17 +81,15 @@ end
 
 current_state = -> { Karafka::Web::Processing::Consumers::State.current! }
 
-wait_for = lambda do |description, &condition|
+wait_for = lambda do |&condition|
   Timeout.timeout(120) { sleep(0.5) until condition.call }
 rescue Timeout::Error
-  puts File.read(log)
-
-  assert(false, "Timed out waiting for #{description}")
+  exit(1)
 end
 
 first_pid = start_server.call
 
-wait_for.call("the first state flush") { !current_state.call[:processes].empty? }
+wait_for.call { !current_state.call[:processes].empty? }
 
 # These reports are aggregated but not marked as consumed before the shutdown
 10.times { |i| Karafka.producer.produce_sync(topic: TOPIC, payload: i.to_s) }
@@ -109,11 +104,11 @@ committed = Karafka::Admin
   .read_lags_with_offsets({ Karafka::Web.config.group_id => [reports_topic] })
   .dig(Karafka::Web.config.group_id, reports_topic, 0, :offset)
 
-assert(committed <= stopped_offset, "The restarted server should consume reports again")
+exit(1) unless committed <= stopped_offset
 
 second_pid = start_server.call
 
-wait_for.call("the state flush of the restarted server") do
+wait_for.call do
   (current_state.call[:processes].keys - stopped_state[:processes].keys).any?
 end
 
@@ -129,10 +124,4 @@ new_reports = Karafka::Admin
 expected = stopped_state[:stats][:messages] +
   new_reports.sum { |report| report[:stats][:total][:messages] }
 
-assert_equal(
-  expected,
-  restarted_state[:stats][:messages],
-  "Replayed reports should not be counted again"
-)
-
-puts "State replay after restart: OK"
+exit(1) unless restarted_state[:stats][:messages] == expected
