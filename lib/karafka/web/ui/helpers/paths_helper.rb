@@ -6,7 +6,8 @@ module Karafka
       module Helpers
         # Helper for web ui paths builders
         module PathsHelper
-          # Characters a path segment may hold as they are (RFC 3986 `pchar` without `%`)
+          # Characters a path segment may hold as they are: RFC 3986 `pchar` without `%` and `&`.
+          # Some views put paths in `href` without HTML escaping, where `&amp;` would become `&`.
           PLAIN_PATH_SEGMENT = %r{\A[A-Za-z0-9\-._~!$'()*+,;=:@]*\z}
 
           # Path made only of `pchar` characters and segment separators
