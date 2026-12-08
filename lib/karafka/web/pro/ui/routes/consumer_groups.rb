@@ -42,44 +42,38 @@ module Karafka
                 # encoded as one path segment.
                 controller = build(Controllers::ConsumerGroups::ConsumerGroupsController)
 
-                r.on String do |group_id|
-                  decoded_group_id = begin
-                    URI.decode_uri_component(group_id)
-                  rescue ArgumentError
-                    raise Web::Errors::Ui::NotFoundError, group_id
-                  end
-
+                r.on :consumer_group_id do |group_id|
                   r.get "overview" do
-                    controller.overview(decoded_group_id)
+                    controller.overview(group_id)
                   end
 
                   r.get "members" do
-                    controller.members(decoded_group_id)
+                    controller.members(group_id)
                   end
 
                   r.get "topics" do
-                    controller.topics(decoded_group_id)
+                    controller.topics(group_id)
                   end
 
                   r.on "topics", String do |topic_name|
                     offsets_controller = build(Controllers::ConsumerGroups::OffsetsController)
 
                     r.get "delete" do
-                      offsets_controller.edit(decoded_group_id, topic_name)
+                      offsets_controller.edit(group_id, topic_name)
                     end
 
                     r.delete "delete" do
-                      offsets_controller.delete(decoded_group_id, topic_name)
+                      offsets_controller.delete(group_id, topic_name)
                     end
                   end
 
                   r.get "offsets" do
-                    controller.offsets(decoded_group_id)
+                    controller.offsets(group_id)
                   end
 
                   # A bare consumer group path defaults to its overview. Unknown pages are 404s.
                   r.is do
-                    r.redirect consumer_group_path(decoded_group_id)
+                    r.redirect consumer_group_path(group_id)
                   end
                 end
 

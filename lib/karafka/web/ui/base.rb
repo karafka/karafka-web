@@ -177,6 +177,18 @@ module Karafka
           [int_value]
         end
 
+        # Kafka group ids may hold any character, so links encode them as one path segment.
+        # A malformed escape or invalid UTF-8 renders 404.
+        symbol_matcher :consumer_group_id, %r{([^/]+)} do |value|
+          decoded = URI.decode_uri_component(value)
+
+          raise Errors::Ui::NotFoundError, value unless decoded.valid_encoding?
+
+          [decoded]
+        rescue ArgumentError
+          raise Errors::Ui::NotFoundError, value
+        end
+
         # Allows us to build current path with additional params + it merges existing params into
         # the query data. Query data takes priority over request params.
         # query_data - query params we want to add to the current path

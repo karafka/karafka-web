@@ -49,7 +49,7 @@ module Karafka
                 # Per-topic drill-down. The per-partition lenses (overview/lags/offsets/changes and
                 # cluster_lags) live here, scoped to a single topic, instead of the old top-level
                 # all-topics views which became unusable with many topics/partitions.
-                r.on "topics", String, String do |consumer_group_id, topic_name|
+                r.on "topics", :consumer_group_id, String do |consumer_group_id, topic_name|
                   partitions_controller = build(Controllers::Health::PartitionsController)
 
                   r.get "overview" do
@@ -74,7 +74,7 @@ module Karafka
 
                   # A bare topic path defaults to the overview lens
                   r.get do
-                    r.redirect root_path("health", "topics", consumer_group_id, topic_name, "overview")
+                    r.redirect health_topic_path(consumer_group_id, topic_name)
                   end
                 end
 
@@ -82,7 +82,7 @@ module Karafka
                 # topics list scoped to that group rather than 404-ing. `health_group_topics_path`
                 # URL-encodes the group value (it comes from the URL path) so it cannot inject extra
                 # query params.
-                r.get "topics", String do |consumer_group_id|
+                r.get "topics", :consumer_group_id do |consumer_group_id|
                   r.redirect health_group_topics_path(consumer_group_id)
                 end
 

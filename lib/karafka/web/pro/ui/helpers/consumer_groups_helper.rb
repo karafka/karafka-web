@@ -41,20 +41,14 @@ module Karafka
             # @return [String] path to the consumer group page. Kafka group ids may hold
             #   any character, so the id is encoded as a single path segment.
             def consumer_group_path(group_id, page = "overview")
-              root_path("consumer_groups", URI.encode_uri_component(group_id), page)
+              consumer_groups_path(group_id, page)
             end
 
             # @param group_id [String] consumer group id
             # @param topic_name [String] name of the topic
             # @return [String] path to the deletion of the consumer group offsets for the topic
             def consumer_group_offsets_deletion_path(group_id, topic_name)
-              root_path(
-                "consumer_groups",
-                URI.encode_uri_component(group_id),
-                "topics",
-                topic_name,
-                "delete"
-              )
+              consumer_groups_path(group_id, "topics", topic_name, "delete")
             end
 
             # @param group_id [String] consumer group id

@@ -48,6 +48,36 @@ describe_current do
   let(:env) { { "SCRIPT_NAME" => "/web-ui" } }
   let(:current_action_name) { :show }
 
+  describe "#health_path" do
+    it "builds the health root path" do
+      assert_equal("/web-ui/health", helper.health_path)
+    end
+
+    it "builds health paths" do
+      assert_equal("/web-ui/health/topics", helper.health_path("topics"))
+    end
+
+    it "encodes each segment" do
+      assert_equal(
+        "/web-ui/health/topics/a%20b%2Fc/orders/lags",
+        helper.health_path("topics", "a b/c", "orders", :lags)
+      )
+    end
+  end
+
+  describe "#consumer_groups_path" do
+    it "builds the consumer groups root path" do
+      assert_equal("/web-ui/consumer_groups", helper.consumer_groups_path)
+    end
+
+    it "encodes each segment" do
+      assert_equal(
+        "/web-ui/consumer_groups/a%20b%2Fc/topics/orders/delete",
+        helper.consumer_groups_path("a b/c", "topics", "orders", :delete)
+      )
+    end
+  end
+
   describe "#explorer_path" do
     it "builds basic explorer paths" do
       result = helper.explorer_path("topics")

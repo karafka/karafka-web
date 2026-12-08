@@ -30,10 +30,12 @@
 
 describe_current do
   include described_class
+  include Karafka::Web::Ui::Helpers::PathsHelper
+  include Karafka::Web::Pro::Ui::Helpers::PathsHelper
 
-  # Paths build on PathsHelper#root_path (mixed into the app at runtime)
-  def root_path(*args)
-    "/karafka/#{args.join("/")}"
+  # The path builders read the mount point from the Rack env (set by the app at runtime)
+  def env
+    { "SCRIPT_NAME" => "/karafka" }
   end
 
   describe "#consumer_group_path" do
