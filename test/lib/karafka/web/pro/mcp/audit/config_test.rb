@@ -80,18 +80,19 @@ describe_current do
   end
 
   context "when the Web UI topics are created and the MCP audit topic does not exist" do
-    it "expect to create it with the delete cleanup policy" do
+    it "expect to create it with its configured topic config" do
       capture_io { create }
 
       assert_includes(topics.call, mcp_audit_topic)
 
-      cleanup = Karafka::Admin::Configs
+      configs = Karafka::Admin::Configs
         .describe(Karafka::Admin::Configs::Resource.new(type: :topic, name: mcp_audit_topic))
         .first
         .configs
-        .find { |config| config.name == "cleanup.policy" }
+        .to_h { |config| [config.name, config.value] }
 
-      assert_equal("delete", cleanup.value)
+      assert_equal("delete", configs.fetch("cleanup.policy"))
+      assert_equal("31536000000", configs.fetch("retention.ms"))
     end
   end
 
