@@ -19,11 +19,11 @@ describe_current do
     end
 
     it "expect to generate process, details and jobs tags as arrays" do
-      payload = { process: tagged, details: tagged, jobs: [tagged, { id: 2 }], other: 1 }
+      payload = { process: tagged, details: tagged, jobs: [{ id: 2 }, tagged], other: 1 }
       untagged = { tags: ["worker", "attempt: 2"], id: 1 }
 
       assert_equal(
-        { process: untagged, details: untagged, jobs: [untagged, { id: 2 }], other: 1 },
+        { process: untagged, details: untagged, jobs: [{ id: 2 }, untagged], other: 1 },
         described_class.parse(described_class.generate(payload), symbolize_names: true)
       )
     end
