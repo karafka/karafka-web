@@ -9,9 +9,6 @@ require "bundler/setup"
 require "open3"
 require "securerandom"
 require "tmpdir"
-require_relative "helper"
-
-include IntegrationHelper
 
 dir = Dir.mktmpdir
 boot_file = File.join(dir, "karafka.rb")
@@ -57,10 +54,6 @@ installed = 30.times.any? do
   false
 end
 
-puts install_out unless installed
-
-assert(installed, "Web UI install should succeed")
-assert_includes(install_out, "it-mcp-audit-errors-#{suffix}", "Install should create the Web UI topics")
+exit(1) unless installed
+exit(1) unless install_out.include?("it-mcp-audit-errors-#{suffix}")
 exit(1) if install_out.include?("mcp_audit")
-
-puts "MCP audit topic integration test passed"
