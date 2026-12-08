@@ -88,10 +88,14 @@
       <div class="flex items-center w-full mb-6">
         <label class="w-1/4 text-base-content/70">Source Raw Key:</label>
         <div class="w-3/4">
-          <% if @message.raw_key %>
-            <code class="bg-base-200 px-2 py-1 rounded-sm"><%= @message.raw_key %></code>
+          <% if @visibility_filter.key?(@message) %>
+            <% if @message.raw_key %>
+              <code class="bg-base-200 px-2 py-1 rounded-sm"><%= @message.raw_key %></code>
+            <% else %>
+              None
+            <% end %>
           <% else %>
-            None
+            <span class="text-muted">[Filtered]</span>
           <% end %>
         </div>
       </div>

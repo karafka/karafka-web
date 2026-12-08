@@ -61,7 +61,7 @@ module Karafka
 
                 r.on(
                   "partitions",
-                  String,
+                  :consumer_group_id,
                   String,
                   :partition_id
                 ) do |consumer_group_id, topic, partition_id|
@@ -98,7 +98,7 @@ module Karafka
                   end
                 end
 
-                r.on "topics", String, String, "pause" do |cg_id, topic|
+                r.on "topics", :consumer_group_id, String, "pause" do |cg_id, topic|
                   controller = build(Controllers::Consumers::Topics::PausesController)
 
                   r.get "new" do
@@ -129,7 +129,7 @@ module Karafka
                     controller.pending(process_id)
                   end
 
-                  r.redirect consumers_path(process_id, "jobs/running")
+                  r.redirect consumers_path(process_id, "jobs", "running")
                 end
 
                 r.get "controls" do
