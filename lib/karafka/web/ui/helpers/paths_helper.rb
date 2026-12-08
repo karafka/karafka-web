@@ -7,13 +7,13 @@ module Karafka
         # Helper for web ui paths builders
         module PathsHelper
           # Characters a path segment may hold as they are (RFC 3986 `pchar` without `%`)
-          PLAIN_PATH_SEGMENT = %r{\A[A-Za-z0-9\-._~!$&'()*+,;=:@]*\z}
+          PLAIN_PATH_SEGMENT = %r{\A[A-Za-z0-9\-._~!$'()*+,;=:@]*\z}
 
           # Path made only of `pchar` characters and segment separators
-          PLAIN_PATH = %r{\A[A-Za-z0-9\-._~!$&'()*+,;=:@/]*\z}
+          PLAIN_PATH = %r{\A[A-Za-z0-9\-._~!$'()*+,;=:@/]*\z}
 
           # Byte that has to be percent-encoded in a path segment
-          UNSAFE_PATH_BYTE = %r{[^A-Za-z0-9\-._~!$&'()*+,;=:@]}n
+          UNSAFE_PATH_BYTE = %r{[^A-Za-z0-9\-._~!$'()*+,;=:@]}n
 
           private_constant :PLAIN_PATH_SEGMENT, :PLAIN_PATH, :UNSAFE_PATH_BYTE
 

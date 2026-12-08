@@ -141,6 +141,29 @@ describe_current do
         end
       end
 
+      context "when the consumer group id holds an HTML entity" do
+        let(:group_id) { "a&amp;b" }
+        let(:encoded_group_id) { "a%26amp;b" }
+
+        it "expect the pause link and form to reach that group" do
+          action_path = "/consumers/partitions/#{encoded_group_id}/default/0/pause"
+
+          get "#{topic_path}/overview"
+
+          assert_body(%(href="#{action_path}/new"))
+
+          get "#{action_path}/new"
+
+          assert_ok
+          assert_body(%(action="#{action_path}"))
+
+          post(action_path, duration: 60)
+
+          assert_equal(302, response.status)
+          assert_includes(flash[:success], Rack::Utils.escape_html(group_id))
+        end
+      end
+
       context "when the partition is paused" do
         before { produce_group_report(poll_state: "paused") }
 
@@ -183,10 +206,11 @@ describe_current do
     end
   end
 
-  %w[%zz abc%].each do |malformed|
+  %w[%zz abc% %FF].each do |malformed|
     context "when the consumer group id is a malformed escape (#{malformed})" do
       it do
         [
+          "/health/topics/#{malformed}/default",
           "/health/topics/#{malformed}/default/overview",
           "/consumers/topics/#{malformed}/default/pause/new",
           "/consumers/partitions/#{malformed}/default/0/pause/new",

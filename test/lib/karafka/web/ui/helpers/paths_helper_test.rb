@@ -341,11 +341,27 @@ describe_current do
     it "encodes each segment of a path with unsafe characters" do
       assert_equal("a%20b/c%3Fd/e", helper.encode_path_segments(["a b", "c?d", "e"]))
     end
+
+    {
+      "a%b" => "a%25b",
+      "a b" => "a%20b",
+      "a?b" => "a%3Fb",
+      "a#b" => "a%23b",
+      "a\"b" => "a%22b",
+      "a<b" => "a%3Cb",
+      "a\\b" => "a%5Cb",
+      "a&b" => "a%26b",
+      "ażb" => "a%C5%BCb"
+    }.each do |value, encoded|
+      it "encodes #{value.inspect} in a path without slashes" do
+        assert_equal("partitions/#{encoded}/orders", helper.encode_path_segments(["partitions", value, "orders"]))
+      end
+    end
   end
 
   describe "#encode_path_segment" do
     it "returns a plain value itself" do
-      value = "app_6.x-y~:@!$&'()*+,;="
+      value = "app_6.x-y~:@!$'()*+,;="
 
       assert_same(value, helper.encode_path_segment(value))
     end
@@ -362,6 +378,7 @@ describe_current do
       "a#b" => "a%23b",
       "a\"b" => "a%22b",
       "a<b" => "a%3Cb",
+      "a&b" => "a%26b",
       "ażb" => "a%C5%BCb",
       "ażb".b => "a%C5%BCb"
     }.each do |value, encoded|

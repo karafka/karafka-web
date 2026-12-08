@@ -96,7 +96,7 @@ describe_current do
       end
     end
 
-    %w[%zz abc%].each do |malformed|
+    %w[%zz abc% %FF].each do |malformed|
       context "when the consumer group path is a malformed escape (#{malformed})" do
         it do
           env = Rack::MockRequest.env_for("http://example.org/")
