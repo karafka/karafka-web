@@ -10,7 +10,6 @@ require "bundler/setup"
 require "karafka/web"
 require "rack/mock"
 
-# The scenario is meaningful only under a C locale (LANG=C LC_ALL=C)
 exit(1) unless Encoding.default_external == Encoding::US_ASCII
 
 template_opts = Karafka::Web::Ui::App.opts[:render][:template_opts]
