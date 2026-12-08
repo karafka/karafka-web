@@ -233,7 +233,7 @@ Minitest::Spec.class_eval do
     Karafka::Web.config.topics.consumers.reports.name = TOPICS[2]
     Karafka::Web.config.topics.consumers.commands.name = TOPICS[3]
     Karafka::Web.config.topics.errors.name = TOPICS[4]
-    Karafka::Web.config.topics.mcp_audit.name = TOPICS[5]
+    Karafka::Web.config.topics.mcp_audit.name = TOPICS[5] if Karafka.pro?
 
     # Enable all features in case they were disabled for the controllers tests
     if Karafka.pro? && described_class &&
@@ -280,7 +280,7 @@ Minitest::Spec.class_eval do
     Karafka::Web.config.topics.consumers.reports.name = TOPICS[2]
     Karafka::Web.config.topics.consumers.commands.name = TOPICS[3]
     Karafka::Web.config.topics.errors.name = TOPICS[4]
-    Karafka::Web.config.topics.mcp_audit.name = TOPICS[5]
+    Karafka::Web.config.topics.mcp_audit.name = TOPICS[5] if Karafka.pro?
 
     # Last, as it fails the spec, which must not skip the cleanup above
     BreadcrumbsValidator.instance.validate!(self, breadcrumbs_page) if breadcrumbs_page
@@ -298,7 +298,7 @@ Karafka::Web.setup do |config|
   config.topics.consumers.reports.name = TOPICS[2]
   config.topics.consumers.commands.name = TOPICS[3]
   config.topics.errors.name = TOPICS[4]
-  config.topics.mcp_audit.name = TOPICS[5]
+  config.topics.mcp_audit.name = TOPICS[5] if Karafka.pro?
 
   # Disable so it is not auto-subscribed under the hood of tests
   config.commanding.active = false if Karafka.pro?

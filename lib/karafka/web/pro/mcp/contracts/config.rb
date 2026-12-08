@@ -42,6 +42,18 @@ module Karafka
               ).fetch("en").fetch("validations").fetch("config")
             end
 
+            nested(:topics) do
+              nested(:mcp_audit) do
+                required(:name) do |val|
+                  val.is_a?(String) && ::Karafka::Contracts::TOPIC_REGEXP.match?(val)
+                end
+
+                required(:config) do |val|
+                  val.is_a?(Hash) && !val.empty? && val.keys.all?(Symbol)
+                end
+              end
+            end
+
             nested(:mcp) do
               required(:web_ui_path) do |val|
                 val.is_a?(String) && (val.empty? || val.match?(%r{\A/.*[^/]\z}))

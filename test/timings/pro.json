@@ -21,6 +21,7 @@
   "test/lib/karafka/web/pro/mcp/presets_test.rb": 3.706,
   "test/lib/karafka/web/pro/mcp/server_test.rb": 14.103,
   "test/lib/karafka/web/pro/mcp/audit_test.rb": 7.92,
+  "test/lib/karafka/web/pro/mcp/audit/config_test.rb": 3.0,
   "test/lib/karafka/web/pro/mcp/guard_test.rb": 0.071,
   "test/lib/karafka/web/pro/mcp/contracts/config_test.rb": 0.072,
   "test/lib/karafka/web/pro/mcp/tools/contracts/errors/show_test.rb": 0.036,
