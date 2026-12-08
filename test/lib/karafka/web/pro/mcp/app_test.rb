@@ -133,7 +133,11 @@ describe_current do
     let(:call) { { name: "karafka_overview", arguments: {} } }
     let(:agent) { { "HTTP_USER_AGENT" => "claude-code/2.0", "REMOTE_ADDR" => "10.1.1.1" } }
 
-    before { Karafka::Web.config.topics.mcp_audit.name = audit_topic }
+    before do
+      Karafka::Web.config.topics.mcp_audit.name = audit_topic
+      acked = Karafka::Web.producers.acked
+      Karafka::Web.producers.stubs(:default).returns(acked)
+    end
 
     after { Karafka::Web.config.mcp.audit.actor = nil }
 

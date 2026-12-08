@@ -296,6 +296,8 @@ describe_current do
 
     before do
       Karafka::Web.config.topics.mcp_audit.name = audit_topic
+      acked = Karafka::Web.producers.acked
+      Karafka::Web.producers.stubs(:default).returns(acked)
       failing.stubs(:produce_sync).raises(WaterDrop::Errors::ProduceError)
       failing.stubs(:produce_async).raises(WaterDrop::Errors::ProduceError)
     end

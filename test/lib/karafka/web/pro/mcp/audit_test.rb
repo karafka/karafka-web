@@ -43,7 +43,11 @@ describe_current do
   end
   let(:record) { records.last }
 
-  before { Karafka::Web.config.topics.mcp_audit.name = audit_topic }
+  before do
+    Karafka::Web.config.topics.mcp_audit.name = audit_topic
+    acked = Karafka::Web.producers.acked
+    Karafka::Web.producers.stubs(:default).returns(acked)
+  end
 
   after { Karafka::Web.config.mcp.audit.actor = nil }
 
