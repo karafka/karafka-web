@@ -63,6 +63,15 @@ describe_current do
       )
     end
 
+    it "expect to turn tags into arrays when only the details hold Tags" do
+      tags.expects(:to_json).never
+
+      assert_equal(
+        '{"process":{"id":1},"details":{"tags":["worker","attempt: 2"],"id":1}}',
+        Karafka::Web::Json.generate(untagger.untag(process: { id: 1 }, details: tagged))
+      )
+    end
+
     it "expect to return the same hash when its process, details and jobs hold no Tags" do
       payload = { process: { id: 1 }, details: { tags: %w[a] }, jobs: [{ id: 2 }] }
       payload.expects(:merge).never
