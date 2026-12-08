@@ -45,6 +45,8 @@ module Karafka
           details = hash[:details]
           jobs = hash[:jobs]
 
+          return hash if process.nil? && details.nil? && jobs.nil?
+
           process_tagged = tagged?(process)
           details_tagged = tagged?(details)
           jobs_tagged = jobs.is_a?(Array) && jobs.any? { |job| tagged?(job) }
