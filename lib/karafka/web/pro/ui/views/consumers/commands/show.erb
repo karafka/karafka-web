@@ -21,7 +21,7 @@
 <% command = @command_message.payload %>
 
 <div class="col-span-12">
-  <% if command[:schema_version] == @schema_version %>
+  <% if command[:schema_version] == @schema_version && %w[request acceptance result].include?(command[:type]) %>
     <% view_title "#{command[:command][:name]} #{command[:type]} #{@command_message.key}" %>
 
     <%== partial 'consumers/consumers/tabs' %>

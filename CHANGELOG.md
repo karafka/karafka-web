@@ -97,6 +97,7 @@
 - [Fix] Show Health cluster lags of topics outside the Web UI routing that a routed consumer group has committed offsets for when `ui.visibility.active_topics_cluster_lags_only` is `false`. Requires karafka `2.6.2`.
 - [Fix] Escape command fields in the commands metadata views.
 - [Fix] Show the source key on the Explorer republish page as `[Filtered]` when the messages policy `#key?` denies it, as on the message page (Pro).
+- [Fix] Show the incompatible command page instead of an error when a commands topic message has an unknown type (Pro).
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).

@@ -360,6 +360,31 @@ describe_current do
       end
     end
 
+    [
+      "unknown",
+      "../details/request",
+      "",
+      nil
+    ].each do |type|
+      context "when visiting a command with #{type.inspect} type" do
+        before do
+          topics_config.consumers.commands.name = commands_topic
+          data = Fixtures.consumers_commands_json("consumers/v1.2.0_quiet", symbolize_names: false)
+          data["type"] = type
+          produce(commands_topic, data.to_json)
+          get "consumers/commands/0"
+        end
+
+        it do
+          assert_ok
+          assert_body(breadcrumbs)
+          refute_body("<td>Type</td>")
+          refute_body('<code class="json"')
+          assert_body(incompatible_message)
+        end
+      end
+    end
+
     context "when visiting trace result that is not with a compatible schema" do
       before do
         topics_config.consumers.commands.name = commands_topic
