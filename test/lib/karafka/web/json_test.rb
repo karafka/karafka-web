@@ -42,6 +42,15 @@ describe_current do
       assert_same(tags, payload[:process][:tags])
     end
 
+    it "expect to generate tags as arrays when only a job holds Tags" do
+      tags.expects(:to_json).never
+
+      assert_equal(
+        '{"process":{"id":1},"jobs":[{"id":2},{"tags":["worker","attempt: 2"],"id":1}]}',
+        described_class.generate(process: { id: 1 }, jobs: [{ id: 2 }, tagged])
+      )
+    end
+
     it "expect not to copy a hash whose process, details and jobs hold no Tags" do
       payload = { process: { id: 1 }, details: { tags: %w[a] }, jobs: [{ id: 2 }] }
       payload.expects(:merge).never
