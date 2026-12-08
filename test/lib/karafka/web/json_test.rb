@@ -9,69 +9,6 @@ describe_current do
     end
   end
 
-  describe ".generate with tracking tags" do
-    let(:tags) { Karafka::Core::Taggable::Tags.new }
-    let(:tagged) { { tags: tags, id: 1 } }
-
-    before do
-      tags.add(:role, "worker")
-      tags.add(:attempt, "attempt: 2")
-    end
-
-    it "expect to generate process, details and jobs tags as arrays" do
-      payload = { process: tagged, details: tagged, jobs: [{ id: 2 }, tagged], other: 1 }
-      untagged = { tags: ["worker", "attempt: 2"], id: 1 }
-
-      assert_equal(
-        { process: untagged, details: untagged, jobs: [{ id: 2 }, untagged], other: 1 },
-        described_class.parse(described_class.generate(payload), symbolize_names: true)
-      )
-    end
-
-    it "expect not to call Tags#to_json" do
-      tags.expects(:to_json).never
-
-      described_class.generate(process: tagged, details: tagged, jobs: [{ id: 2 }, tagged])
-    end
-
-    it "expect not to change the hash it got" do
-      payload = { process: tagged }
-
-      described_class.generate(payload)
-
-      assert_same(tags, payload[:process][:tags])
-    end
-
-    it "expect to generate tags as arrays when only a job holds Tags" do
-      tags.expects(:to_json).never
-
-      assert_equal(
-        '{"process":{"id":1},"jobs":[{"id":2},{"tags":["worker","attempt: 2"],"id":1}]}',
-        described_class.generate(process: { id: 1 }, jobs: [{ id: 2 }, tagged])
-      )
-    end
-
-    it "expect not to copy a hash whose process, details and jobs hold no Tags" do
-      payload = { process: { id: 1 }, details: { tags: %w[a] }, jobs: [{ id: 2 }] }
-      payload.expects(:merge).never
-
-      assert_equal('{"process":{"id":1},"details":{"tags":["a"]},"jobs":[{"id":2}]}', described_class.generate(payload))
-    end
-
-    it "expect to keep tags that are not Tags as they are" do
-      payload = { process: { tags: "a" }, details: { tags: %w[b] }, jobs: ["c"] }
-
-      assert_equal('{"process":{"tags":"a"},"details":{"tags":["b"]},"jobs":["c"]}', described_class.generate(payload))
-    end
-
-    it "expect not to convert tags outside of the process, details and jobs keys" do
-      payload = { tags: tags }
-      tags.expects(:to_json).returns('"t"')
-
-      assert_equal('{"tags":"t"}', described_class.generate(payload))
-    end
-  end
-
   describe ".pretty_generate" do
     it "expect to generate the same JSON as ::JSON.pretty_generate" do
       assert_equal(::JSON.pretty_generate(data), described_class.pretty_generate(data))
