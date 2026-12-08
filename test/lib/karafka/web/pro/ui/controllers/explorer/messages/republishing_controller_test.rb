@@ -77,6 +77,39 @@ describe_current do
         assert_body("message-republish-form")
       end
     end
+
+    context "when message has a key" do
+      let(:key) { SecureRandom.uuid }
+
+      before do
+        produce(topic, rand.to_s, key: key)
+        get "explorer/messages/#{topic}/0/0/forward"
+      end
+
+      it "shows the source key" do
+        assert_ok
+        assert_body(key)
+        refute_body("[Filtered]")
+      end
+    end
+
+    context "when message has a key but key visibility is off" do
+      let(:key) { SecureRandom.uuid }
+
+      before do
+        Karafka::Web.config.ui.policies.messages.stubs(:key?).returns(false)
+
+        produce(topic, rand.to_s, key: key)
+        get "explorer/messages/#{topic}/0/0/forward"
+      end
+
+      it "hides the source key" do
+        assert_ok
+        assert_body("message-republish-form")
+        assert_body("[Filtered]")
+        refute_body(key)
+      end
+    end
   end
 
   describe "#republish" do
@@ -245,6 +278,28 @@ describe_current do
         assert_ok
         assert_body("message-republish-form")
         assert_body("non-empty string")
+      end
+    end
+
+    context "when the form is re-rendered and key visibility is off" do
+      let(:key) { SecureRandom.uuid }
+
+      before do
+        Karafka::Web.config.ui.policies.messages.stubs(:key?).returns(false)
+
+        produce(topic, rand.to_s, key: key)
+        post(
+          "explorer/messages/#{topic}/0/0/republish",
+          target_topic: "",
+          include_source_headers: "off"
+        )
+      end
+
+      it "hides the source key" do
+        assert_ok
+        assert_body("non-empty string")
+        assert_body("[Filtered]")
+        refute_body(key)
       end
     end
 
