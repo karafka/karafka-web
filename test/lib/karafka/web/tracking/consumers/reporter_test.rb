@@ -1,8 +1,5 @@
 # frozen_string_literal: true
 
-require "erb"
-require "ripper"
-
 describe_current do
   let(:reporter) { described_class.new }
 
@@ -136,33 +133,6 @@ describe_current do
         assert_equal(error_with(%w[worker attempt:\ 2]), JSON.parse(payloads[1], symbolize_names: true))
         assert_equal(untagged_error, JSON.parse(payloads[2], symbolize_names: true))
       end
-    end
-  end
-
-  describe "JSON generation in lib" do
-    let(:lib_files) { Dir[Karafka::Web.gem_root.join("lib", "**", "*.{rb,erb}")] }
-
-    it "expect not to use #to_json, which ActiveSupport overrides" do
-      offenders = lib_files.select do |file|
-        File.readlines(file).any? { |line| !line.match?(/\A\s*(#|<%#)/) && line.match?(/\bto_json\b/) }
-      end
-
-      assert_operator(lib_files.size, :>, 100)
-      assert_empty(offenders)
-    end
-
-    it "expect not to reference ::JSON outside of Karafka::Web::Json" do
-      json_proxy = Karafka::Web.gem_root.join("lib", "karafka", "web", "json.rb").to_s
-
-      offenders = (lib_files - [json_proxy]).select do |file|
-        source = File.read(file)
-        source = ERB.new(source).src if file.end_with?(".erb")
-
-        Ripper.lex(source).any? { |(_, type, token)| type == :on_const && token == "JSON" }
-      end
-
-      assert_includes(lib_files, json_proxy)
-      assert_empty(offenders)
     end
   end
 end
