@@ -8,9 +8,6 @@ require "bundler/setup"
 require "karafka/web"
 require "rack/mock"
 require "securerandom"
-require_relative "helper"
-
-include IntegrationHelper
 
 Karafka::Web.setup do |config|
   config.ui.sessions.secret = SecureRandom.hex(64)
@@ -28,7 +25,7 @@ end
 
 status, html = fetch("/support")
 
-assert_equal(200, status, "GET /support should render")
+exit(1) unless status == 200
 
 labels = [
   "Dashboard",
@@ -43,16 +40,12 @@ positions = labels.map do |label|
     html.index(%(<li class="sidebar-nav-section">#{label}</li>))
 end
 
-assert(positions.none?(&:nil?), "Every nav item and section should render: #{positions.inspect}")
-assert_equal(positions.sort, positions, "Nav items and sections should render in order")
-gated = !html.include?('href="/consumer_groups"')
-
-assert(gated, "Groups should be a gated item in OSS")
+exit(1) if positions.any?(&:nil?)
+exit(1) unless positions.sort == positions
+exit(1) if html.include?('href="/consumer_groups"')
 
 %w[/consumer_groups /consumer_groups/my-group/overview].each do |path|
   status, = fetch(path)
 
-  assert_equal(402, status, "GET #{path} should show the Pro info page in OSS")
+  exit(1) unless status == 402
 end
-
-puts "Navigation sections: OK"
