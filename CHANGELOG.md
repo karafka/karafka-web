@@ -97,8 +97,11 @@
 - [Fix] Do not crash the Routing, DLQ and Explorer message (show and export) pages (Pro) when the routing defines a share group. The Routing page lists share group topics with a `share` type badge.
 - [Fix] Do not count consumer reports again in the Web UI totals (messages, errors, retries, etc.) when the Web UI consumer consumes them again after a restart or rebalance that happened after the state was stored.
 - [Fix] Reject an empty value in the topic configuration form with a form error instead of sending it to the broker (Pro) (#1241).
+- [Fix] Encode the consumer group id in the topic and partition pause, resume and offset links (Pro), so a group id with `/`, `?`, `#`, a space or other special characters no longer breaks them.
 - [Fix] Escape the content of Web UI badges, the error process ID on the Errors pages and the error, process and job tags, which rendered as raw HTML.
 - [Fix] Show Health cluster lags of topics outside the Web UI routing that a routed consumer group has committed offsets for when `ui.visibility.active_topics_cluster_lags_only` is `false`. Requires karafka `2.6.2`.
+- [Fix] Escape command fields in the commands metadata views.
+- [Fix] Show the source key on the Explorer republish page as `[Filtered]` when the messages policy `#key?` denies it, as on the message page (Pro).
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).
