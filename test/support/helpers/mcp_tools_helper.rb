@@ -15,13 +15,7 @@ module McpToolsHelper
         let(:rpc_error) { payload.fetch("error") }
         let(:listed) { rpc("tools/list").dig("result", "tools").map { |tool| tool["name"] } }
         let(:failing) { stub }
-        let(:records) do
-          Karafka.producer.client.flush
-
-          Karafka::Admin
-            .read_topic(audit_topic, 0, 100)
-            .map { |message| JSON.parse(message.raw_payload) }
-        end
+        let(:records) { audit_records }
       end
     end
   end
@@ -34,5 +28,27 @@ module McpToolsHelper
     request[:params] = params if params
 
     JSON.parse(server.call(request.to_json)[2].join)
+  end
+
+  # Polls the audit topic until the call result record is visible. The result is written with
+  # `produce_async` on the `acks: 0` producer, so a flush does not mean the broker stored it
+  #
+  # @param timeout [Numeric] maximum time to wait in seconds
+  # @return [Array<Hash>] parsed audit records
+  def audit_records(timeout: 10)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+
+    Karafka.producer.client.flush
+
+    loop do
+      read = Karafka::Admin
+        .read_topic(audit_topic, 0, 100)
+        .map { |message| JSON.parse(message.raw_payload) }
+
+      return read if read.any? { |record| record["type"] == "result" }
+      return read if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+      sleep(0.1)
+    end
   end
 end
