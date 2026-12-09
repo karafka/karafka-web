@@ -10,6 +10,9 @@ require "securerandom"
 require "rack/mock"
 require "karafka"
 require "karafka/web"
+require_relative "helper"
+
+include IntegrationHelper
 
 suffix = SecureRandom.hex(6)
 
@@ -34,10 +37,16 @@ Karafka::Web.enable!
 
 response = Rack::MockRequest.new(Karafka::Web::App).get("/status")
 
-exit(1) unless response.status == 200
+assert_equal(200, response.status, "GET /status response status\n#{response.body[0, 2_000]}")
 
 body = response.body
 reason = "Not checked: <strong>Web UI topics presence</strong> must pass first."
 
-exit(1) unless body.scan(reason).size == 12
-exit(1) unless body.scan(">Halted</span>").size == 12
+# Each check on the page with its alert type (secondary when halted, success for a passed check
+# shown as a plain alert), so a failure shows which checks were not halted and how they ended
+checks = body.scan(%r{class="alert(?:-box)? alert(?:-box)?-(\w+)".*?<span>\s*(.*?)\s*</span>}m)
+  .map { |type, title| "#{title}: #{type}" }
+  .join("\n")
+
+assert_equal(12, body.scan(reason).size, "Checks halted by the topics check\n#{checks}")
+assert_equal(12, body.scan(">Halted</span>").size, "Checks with the Halted label\n#{checks}")
