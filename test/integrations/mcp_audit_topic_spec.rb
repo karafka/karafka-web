@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Verifies that the Web UI install creates the MCP audit topic with its configured name, the
-# `delete` cleanup policy and the long default retention, next to the other Web UI topics.
+# Verifies that the Web UI install without Pro creates the Web UI topics but not the MCP audit
+# topic, as its settings exist only in Pro.
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092).
 
@@ -9,14 +9,10 @@ require "bundler/setup"
 require "open3"
 require "securerandom"
 require "tmpdir"
-require_relative "helper"
-
-include IntegrationHelper
 
 dir = Dir.mktmpdir
 boot_file = File.join(dir, "karafka.rb")
 suffix = SecureRandom.hex(6)
-audit_topic = "it-mcp-audit-#{suffix}"
 
 File.write(boot_file, <<~RUBY)
   # frozen_string_literal: true
@@ -39,7 +35,6 @@ File.write(boot_file, <<~RUBY)
     config.topics.consumers.states.name = "it-mcp-audit-states-#{suffix}"
     config.topics.consumers.metrics.name = "it-mcp-audit-metrics-#{suffix}"
     config.topics.consumers.commands.name = "it-mcp-audit-commands-#{suffix}"
-    config.topics.mcp_audit.name = "#{audit_topic}"
   end
 RUBY
 
@@ -59,33 +54,6 @@ installed = 30.times.any? do
   false
 end
 
-puts install_out unless installed
-
-assert(installed, "Web UI install should succeed")
-assert_includes(install_out, audit_topic, "Install should report the MCP audit topic")
-
-configs_out, status = Open3.capture2e(
-  env,
-  "bundle", "exec", "ruby", "-e",
-  <<~RUBY
-    require ENV.fetch("KARAFKA_BOOT_FILE")
-
-    resource = Karafka::Admin::Configs::Resource.new(type: :topic, name: "#{audit_topic}")
-    configs = Karafka::Admin::Configs.describe(resource).first.configs
-
-    %w[cleanup.policy retention.ms].each do |name|
-      puts "\#{name}=\#{configs.find { |config| config.name == name }.value}"
-    end
-  RUBY
-)
-
-puts configs_out unless status.success?
-
-assert(status.success?, "The MCP audit topic configs should be readable")
-assert_includes(configs_out, "cleanup.policy=delete", "The MCP audit topic should use delete")
-assert_includes(
-  configs_out, "retention.ms=#{365 * 24 * 60 * 60 * 1_000}",
-  "The MCP audit topic should keep records for a year"
-)
-
-puts "MCP audit topic integration test passed"
+exit(1) unless installed
+exit(1) unless install_out.include?("it-mcp-audit-errors-#{suffix}")
+exit(1) if install_out.include?("mcp_audit")

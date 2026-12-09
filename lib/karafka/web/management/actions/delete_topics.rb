@@ -8,8 +8,8 @@ module Karafka
         class DeleteTopics < Base
           # Removes the Web-UI topics
           #
-          # @param mcp_audit [Boolean] should the MCP audit topic be removed as well. Reset keeps
-          #   it, so the incident trail survives a state reset
+          # @param mcp_audit [Boolean] should the Pro MCP audit topic be removed as well. Reset
+          #   keeps it, so the incident trail survives a state reset
           def call(mcp_audit: true)
             topics = [
               ::Karafka::Web.config.topics.consumers.states.name,
@@ -19,7 +19,7 @@ module Karafka
               ::Karafka::Web.config.topics.errors.name
             ]
 
-            topics << ::Karafka::Web.config.topics.mcp_audit.name if mcp_audit
+            topics << ::Karafka::Web.config.topics.mcp_audit.name if mcp_audit && ::Karafka.pro?
 
             topics.each do |topic_name|
               if existing_topics_names.include?(topic_name.to_s)

@@ -67,6 +67,11 @@ module Karafka
               setting(:mcp, default: Mcp::Config.config)
             end
 
+            # Expand the topics config with the MCP audit log topic
+            config.topics.instance_eval do
+              setting(:mcp_audit, default: Mcp::Audit::Config.config)
+            end
+
             # Expand UI config with extra search capabilities settings
             config.ui.instance_eval do
               setting(:branding, default: Ui::Lib::Branding::Config.config)

@@ -32,6 +32,7 @@ describe_current do
   let(:contract) { described_class.new }
   let(:params) do
     {
+      topics: { mcp_audit: { name: "mcp-audit-topic", config: { "cleanup.policy": "delete" } } },
       mcp: {
         changing_tools: [],
         web_ui_path: "",
@@ -123,6 +124,24 @@ describe_current do
 
   context "when fail_closed_reads is not a boolean" do
     before { params[:mcp][:audit][:fail_closed_reads] = "yes" }
+
+    it { refute(contract.call(params).success?) }
+  end
+
+  context "when mcp audit topic does not match the regexp" do
+    before { params[:topics][:mcp_audit][:name] = "invalid topic!" }
+
+    it { refute(contract.call(params).success?) }
+  end
+
+  context "when mcp audit topic config is empty" do
+    before { params[:topics][:mcp_audit][:config] = {} }
+
+    it { refute(contract.call(params).success?) }
+  end
+
+  context "when mcp audit topic config has non-symbol keys" do
+    before { params[:topics][:mcp_audit][:config] = { "cleanup.policy" => "delete" } }
 
     it { refute(contract.call(params).success?) }
   end
