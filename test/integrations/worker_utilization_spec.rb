@@ -10,6 +10,9 @@ require "json"
 require "open3"
 require "securerandom"
 require "tmpdir"
+require_relative "helper"
+
+include IntegrationHelper
 
 # How long the server runs, in seconds. Covers a few tracking intervals after it joins the group.
 RUN_TIME = 25
@@ -69,15 +72,18 @@ setup_script = <<~RUBY
 RUBY
 
 # Kafka may still be starting when this scenario runs in its own container
+setup_out = nil
 set_up = 30.times.any? do
-  _output, status = Open3.capture2e(env, "bundle", "exec", "ruby", "-e", setup_script)
+  setup_out, status = Open3.capture2e(env, "bundle", "exec", "ruby", "-e", setup_script)
   next true if status.success?
 
   sleep(2)
   false
 end
 
-exit(1) unless set_up
+puts setup_out unless set_up
+
+assert(set_up, "Web UI install and topic setup should succeed")
 
 server_log = File.join(dir, "server.log")
 pid = Process.spawn(env, "bundle", "exec", "karafka", "server", out: server_log, err: server_log)
@@ -96,14 +102,20 @@ reports_out, status = Open3.capture2e(
   RUBY
 )
 
-exit(1) unless status.success?
+assert(status.success?, "Reading the consumers reports should succeed: #{reports_out}")
 
 running = JSON.parse(reports_out.lines.last, symbolize_names: true)
   .select { |report| report[:process][:status] == "running" }
 
-exit(1) if running.empty?
+if running.empty?
+  puts File.read(server_log)
+
+  assert(false, "The server should report while running")
+end
 
 utilization = running.last[:stats][:utilization]
 
 # The worker is busy from the group join until the end, minus boot and rebalance time
-exit(1) unless utilization.between?(30, 100)
+assert_in_range(utilization, 30, 100, "The busy worker utilization should be reported")
+
+puts "Worker utilization (#{utilization}%): OK"

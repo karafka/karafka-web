@@ -4,48 +4,51 @@
 
 require "bundler/setup"
 require "karafka/web"
+require_relative "helper"
+
+include IntegrationHelper
 
 shell = Karafka::Web::Tracking::MemoizedShell.new
 container_metrics = Karafka::Web::Tracking::Consumers::Sampler::Metrics::Container.new(shell)
 
 active = Karafka::Web::Tracking::Consumers::Sampler::Metrics::Container.active?
 
-exit(1) unless active
+assert(active, "Should detect containerized environment")
 
 has_v2 = File.exist?("/sys/fs/cgroup/cgroup.controllers")
 has_v1 = File.exist?("/sys/fs/cgroup/memory/memory.limit_in_bytes")
 
-exit(1) unless has_v2 || has_v1
+assert(has_v2 || has_v1, "Should find cgroup v1 or v2 files")
 
 memory_limit = Karafka::Web::Tracking::Consumers::Sampler::Metrics::Container.memory_limit
 
-exit(1) unless memory_limit
-exit(1) unless memory_limit.between?(514_000, 534_000)
+assert(memory_limit, "Should detect memory limit")
+assert_in_range(memory_limit, 514_000, 534_000, "Memory limit should be ~512MB")
 
 memory_size = container_metrics.memory_size
 
-exit(1) unless memory_size < 600_000
-exit(1) unless memory_size > 400_000
+assert(memory_size < 600_000, "Should use container limit, not host memory")
+assert(memory_size > 400_000, "Memory size should be more than 400MB")
 
 memory_usage = container_metrics.memory_usage
 
-exit(1) unless memory_usage > 0
-exit(1) unless memory_usage.is_a?(Integer)
+assert(memory_usage > 0, "Memory usage should be positive")
+assert_type(memory_usage, Integer, "Memory usage should be an integer")
 
 cpus = container_metrics.cpus
 
-exit(1) unless cpus > 0
-exit(1) unless cpus.is_a?(Integer)
+assert(cpus > 0, "CPU count should be positive")
+assert_type(cpus, Integer, "CPU count should be an integer")
 
 memory_threads_ps = container_metrics.memory_threads_ps
 
-exit(1) unless memory_threads_ps
-exit(1) unless memory_threads_ps.is_a?(Array)
+assert(memory_threads_ps, "Should get process data")
+assert_type(memory_threads_ps, Array, "Process data should be an array")
 
 memory_total = container_metrics.memory_total_usage(memory_threads_ps)
 
-exit(1) unless memory_total > 0
+assert(memory_total > 0, "Total memory usage should be positive")
 
 threads = container_metrics.threads(memory_threads_ps)
 
-exit(1) unless threads > 0
+assert(threads > 0, "Thread count should be positive")
