@@ -31,8 +31,7 @@ module McpToolsHelper
   end
 
   # Polls the audit topic until it has records. Rejections and read-only tool results are
-  # written with `produce_async` on the `acks: 0` producer, so they can reach the topic after the
-  # call returns
+  # written with `produce_async`, so they can reach the topic after the call returns
   #
   # @param timeout [Numeric] maximum time to wait in seconds
   # @return [Array<Hash>] parsed audit records
