@@ -2,13 +2,16 @@
 
 require "bundler/setup"
 require "karafka/web"
+require_relative "helper"
+
+include IntegrationHelper
 
 shell = Karafka::Web::Tracking::MemoizedShell.new
 container_metrics = Karafka::Web::Tracking::Consumers::Sampler::Metrics::Container.new(shell)
 
 active = Karafka::Web::Tracking::Consumers::Sampler::Metrics::Container.active?
 
-exit(1) unless active
+assert(active, "Should detect containerized environment")
 
 memory_limit = Karafka::Web::Tracking::Consumers::Sampler::Metrics::Container.memory_limit
 if !memory_limit.nil? && memory_limit < 100_000_000
@@ -18,12 +21,12 @@ end
 
 memory_size = container_metrics.memory_size
 
-exit(1) unless memory_size > 2_000_000
+assert(memory_size > 2_000_000, "Should use host memory when no container limit")
 
 memory_usage = container_metrics.memory_usage
 
-exit(1) unless memory_usage > 0
+assert(memory_usage > 0, "Memory usage should be positive")
 
 cpus = container_metrics.cpus
 
-exit(1) unless cpus > 0
+assert(cpus > 0, "CPU count should be positive")

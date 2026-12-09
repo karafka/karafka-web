@@ -10,6 +10,9 @@ require "bundler/setup"
 require "securerandom"
 require "karafka"
 require "karafka/web"
+require_relative "helper"
+
+include IntegrationHelper
 
 class KarafkaApp < Karafka::App
   setup do |config|
@@ -28,13 +31,19 @@ end
 started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
 ["a" * 513, "a" * 250, "a b", ".."].each do |topic_name|
-  exit(1) unless not_found? { Karafka::Web::Ui::Lib::Admin.topic_info(topic_name) }
+  assert(
+    not_found? { Karafka::Web::Ui::Lib::Admin.topic_info(topic_name) },
+    "Topic #{topic_name[0, 20].inspect} (#{topic_name.size} chars) should not be found"
+  )
 
-  watermarks = Karafka::Web::Ui::Models::Cluster::WatermarkOffsets
-
-  exit(1) unless not_found? { watermarks.find(topic_name, 0) }
+  assert(
+    not_found? { Karafka::Web::Ui::Models::Cluster::WatermarkOffsets.find(topic_name, 0) },
+    "Watermark offsets of #{topic_name[0, 20].inspect} should not be found"
+  )
 end
 
 elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at
 
-exit(1) unless elapsed < 1
+assert(elapsed < 1, "Invalid topic names should be rejected without cluster calls (#{elapsed}s)")
+
+puts "Invalid topic name: OK"
