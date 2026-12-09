@@ -68,23 +68,29 @@ describe_current do
   end
 
   describe "TYPES" do
-    let(:types) { [] }
+    let(:messages) { [] }
     let(:acked_producer) { stub }
 
     before do
       Karafka::Web.producers.stubs(:acked).returns(acked_producer)
 
       [acked_producer, Karafka::Web.producer].each do |producer|
-        producer.stubs(:produce_async).with { |message| types << message[:headers]["type"] }
+        producer.stubs(:produce_async).with { |message| messages << message }
       end
-    end
 
-    it "lists the type of every dispatched message" do
       described_class.request("quiet")
       described_class.acceptance("pause", "process123")
       described_class.result("pause", "process123", {})
+    end
+
+    it "lists the payload type of every dispatched message" do
+      types = messages.map { |message| JSON.parse(Zlib::Inflate.inflate(message[:payload]))["type"] }
 
       assert_equal(described_class::TYPES, types)
+    end
+
+    it "lists the type header of every dispatched message" do
+      assert_equal(described_class::TYPES, messages.map { |message| message[:headers]["type"] })
     end
   end
 end
