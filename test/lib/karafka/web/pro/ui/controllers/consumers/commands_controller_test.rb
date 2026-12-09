@@ -369,7 +369,9 @@ describe_current do
       context "when visiting a command with #{type.inspect} type" do
         before do
           topics_config.consumers.commands.name = commands_topic
-          data = Fixtures.consumers_commands_json("consumers/v1.2.0_quiet", symbolize_names: false)
+          data = Fixtures.consumers_commands_json(
+            "consumers/v1.2.0_trace_result", symbolize_names: false
+          )
           data["type"] = type
           produce(commands_topic, data.to_json)
           get "consumers/commands/0"
