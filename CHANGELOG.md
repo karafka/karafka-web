@@ -100,6 +100,7 @@
 - [Fix] Show the source key on the Explorer republish page as `[Filtered]` when the messages policy `#key?` denies it, as on the message page (Pro).
 - [Fix] Do not link a partition of -1 or its offsets to the Explorer in the Pro error details (#1459).
 - [Fix] Show the `Halted` label again on Status page checks that did not run, and name the failed check they wait for.
+- [Fix] Show the incompatible command page instead of an error when a commands topic message has an unknown type (Pro).
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).
