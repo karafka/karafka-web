@@ -9,20 +9,27 @@
 require "bundler/setup"
 require "karafka/web"
 require "rack/mock"
+require_relative "helper"
 
-exit(1) unless Encoding.default_external == Encoding::US_ASCII
+include IntegrationHelper
+
+assert_equal(
+  Encoding::US_ASCII,
+  Encoding.default_external,
+  "Run this scenario under a C locale (LANG=C LC_ALL=C)"
+)
 
 template_opts = Karafka::Web::Ui::App.opts[:render][:template_opts]
 
-exit(1) unless template_opts[:default_encoding] == Encoding::UTF_8
+assert_equal(Encoding::UTF_8, template_opts[:default_encoding], "Templates should be read as UTF-8")
 
 # Pro views too: the Pro app inherits these options from the shared base, and Pro itself needs
 # a license to load
 Dir[Karafka::Web.gem_root.join("lib/karafka/web/**/views/**/*.erb")].each do |path|
   template = Tilt.new(path, template_opts)
 
-  exit(1) unless template.data.encoding == Encoding::UTF_8
-  exit(1) unless template.data.valid_encoding?
+  assert_equal(Encoding::UTF_8, template.data.encoding, "#{path} should be read as UTF-8")
+  assert(template.data.valid_encoding?, "#{path} should be valid UTF-8")
 end
 
 # The only view with non-ASCII characters today, rendered through the whole app
@@ -34,5 +41,9 @@ status, _headers, body = Karafka::Web::Ui::App.call(Rack::MockRequest.env_for("/
 html = +""
 body.each { |chunk| html << chunk }
 
-exit(1) unless status == 200
-exit(1) unless html.force_encoding(Encoding::UTF_8).include?("Next ›")
+assert_equal(200, status, "GET /ux should render under a C locale")
+pagination_rendered = html.force_encoding(Encoding::UTF_8).include?("Next ›")
+
+assert(pagination_rendered, "GET /ux should render the pagination")
+
+puts "C locale templates: OK"

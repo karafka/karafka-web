@@ -6,22 +6,36 @@
 require "bundler/setup"
 require "karafka/web"
 require "securerandom"
+require_relative "helper"
+
+include IntegrationHelper
 
 Karafka::Web.setup do |config|
   config.ui.sessions.secret = SecureRandom.hex(64)
   config.ui.dlq_patterns << /legacy_errors/
 end
 
-patterns = Karafka::Web.config.ui.dead_letter_queue_patterns
-
-exit(1) unless patterns == [/(dlq)|(dead_letter)/i, /legacy_errors/]
+assert_equal(
+  [/(dlq)|(dead_letter)/i, /legacy_errors/],
+  Karafka::Web.config.ui.dead_letter_queue_patterns,
+  "dlq_patterns << should extend dead_letter_queue_patterns"
+)
 
 Karafka::Web.setup do |config|
   config.ui.dlq_patterns = [/legacy_only/]
 end
 
-exit(1) unless Karafka::Web.config.ui.dead_letter_queue_patterns == [/legacy_only/]
-exit(1) unless Karafka::Web.config.to_h[:ui][:dead_letter_queue_patterns] == [/legacy_only/]
+assert_equal(
+  [/legacy_only/],
+  Karafka::Web.config.ui.dead_letter_queue_patterns,
+  "dlq_patterns= should set dead_letter_queue_patterns"
+)
+
+assert_equal(
+  [/legacy_only/],
+  Karafka::Web.config.to_h[:ui][:dead_letter_queue_patterns],
+  "The validated config should hold the patterns set through dlq_patterns"
+)
 
 Karafka::Web::Contracts::Config.new.validate!(Karafka::Web.config.to_h)
 
@@ -34,5 +48,10 @@ rescue Karafka::Web::Errors::ContractError => e
   e
 end
 
-exit(1) unless error
-exit(1) unless error.message.include?("ui.dead_letter_queue_patterns")
+assert(error, "Invalid patterns set through dlq_patterns should fail the validation")
+
+named = error.message.include?("ui.dead_letter_queue_patterns")
+
+assert(named, "The validation error should name the new setting")
+
+puts "DLQ patterns alias: OK"
