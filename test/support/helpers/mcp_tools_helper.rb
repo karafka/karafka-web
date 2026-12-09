@@ -30,22 +30,21 @@ module McpToolsHelper
     JSON.parse(server.call(request.to_json)[2].join)
   end
 
-  # Polls the audit topic until the call result record is visible. The result is written with
-  # `produce_async` on the `acks: 0` producer, so a flush does not mean the broker stored it
+  # Polls the audit topic until it has records. Rejections and read-only tool results are
+  # written with `produce_async` on the `acks: 0` producer, so they can reach the topic after the
+  # call returns
   #
   # @param timeout [Numeric] maximum time to wait in seconds
   # @return [Array<Hash>] parsed audit records
   def audit_records(timeout: 10)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
 
-    Karafka.producer.client.flush
-
     loop do
       read = Karafka::Admin
         .read_topic(audit_topic, 0, 100)
         .map { |message| JSON.parse(message.raw_payload) }
 
-      return read if read.any? { |record| record["type"] == "result" }
+      return read unless read.empty?
       return read if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
 
       sleep(0.1)
