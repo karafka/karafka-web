@@ -19,9 +19,10 @@
 <%# Contact: contact@karafka.io %>
 
 <% command = @command_message.payload %>
+<% known_type = ::Karafka::Web::Pro::Commanding::Dispatcher::TYPES.include?(command[:type]) %>
 
 <div class="col-span-12">
-  <% if command[:schema_version] == @schema_version && %w[request acceptance result].include?(command[:type]) %>
+  <% if command[:schema_version] == @schema_version && known_type %>
     <% view_title "#{command[:command][:name]} #{command[:type]} #{@command_message.key}" %>
 
     <%== partial 'consumers/consumers/tabs' %>
