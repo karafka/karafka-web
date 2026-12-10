@@ -10,7 +10,8 @@ module Karafka
             #
             # This identifies topics that are configured in the routing but don't
             # actually exist in Kafka. Pattern-based topics are excluded from this
-            # check since they may not exist yet.
+            # check since they may not exist yet. The Web UI's own consumer group is
+            # excluded too, because the topics check covers those topics.
             #
             # @note This is a warning-only check - missing topics don't block
             #   the dependency chain but should be addressed.
@@ -38,6 +39,9 @@ module Karafka
 
                 missing = ::Karafka::App
                   .routes
+                  # The Web UI topics are ours, not the user's routing. Telling the user to
+                  # create them by hand would hide the real fix: install or migrate.
+                  .reject { |group| group.name == ::Karafka::Web.config.group_id }
                   .flat_map(&:topics)
                   .flat_map { |topics| topics.map(&:itself) }
                   .select(&:active?)

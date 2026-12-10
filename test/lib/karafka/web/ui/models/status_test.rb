@@ -789,7 +789,15 @@ describe_current do
         let(:non_existing_topic) { generate_topic_name }
 
         before do
-          Karafka::App.routes.first.topics.first.stubs(:name).returns(non_existing_topic)
+          topic_name = non_existing_topic
+
+          Karafka::App.routes.draw do
+            consumer_group "user_group" do
+              topic topic_name do
+                consumer Class.new(Karafka::BaseConsumer)
+              end
+            end
+          end
         end
 
         it "expect to warn about the missing topic" do
@@ -801,19 +809,29 @@ describe_current do
       end
     end
 
-    context "when a Web UI topic is missing" do
+    context "when the Web UI topics are missing" do
       let(:non_existing_topic) { generate_topic_name }
+      let(:missing_web_topic) { generate_topic_name }
 
       before do
-        Karafka::Web.config.topics.errors.name = generate_topic_name
-        Karafka::App.routes.first.topics.first.stubs(:name).returns(non_existing_topic)
+        Karafka::Web.config.topics.consumers.reports.name = generate_topic_name
+        Karafka::App.routes.first.topics.first.stubs(:name).returns(missing_web_topic)
+
+        topic_name = non_existing_topic
+
+        Karafka::App.routes.draw do
+          consumer_group "user_group" do
+            topic topic_name do
+              consumer Class.new(Karafka::BaseConsumer)
+            end
+          end
+        end
       end
 
-      it "expect to warn about the missing routed topic without the Web UI topics" do
-        assert(result.success?)
-        assert_equal("warning", result.to_s)
-        assert_includes(result.details, non_existing_topic)
+      it "expect to report the user topic only, because the topics check covers ours" do
         assert_equal("failure", status.topics.to_s)
+        assert_equal("warning", result.to_s)
+        assert_equal([non_existing_topic], result.details)
       end
     end
 
@@ -851,7 +869,15 @@ describe_current do
         let(:non_existing_topic) { generate_topic_name }
 
         before do
-          Karafka::App.routes.first.topics.first.stubs(:name).returns(non_existing_topic)
+          topic_name = non_existing_topic
+
+          Karafka::App.routes.draw do
+            consumer_group "user_group" do
+              topic topic_name do
+                consumer Class.new(Karafka::BaseConsumer)
+              end
+            end
+          end
         end
 
         it "expect to warn" do
