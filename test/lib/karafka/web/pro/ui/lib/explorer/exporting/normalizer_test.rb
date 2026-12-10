@@ -42,24 +42,14 @@ describe_current do
     thread.value
   end
 
-  # @param levels [Integer] how many arrays the chain has, the innermost one included
-  # @param inner [Object] what the innermost array holds
-  # @return [Array] arrays nested `levels` deep
   def array_chain(levels, inner)
     (levels - 1).times.reduce(inner) { |chain, _| [chain] }
   end
 
-  # @param levels [Integer] how many hashes the chain has, the innermost one included
-  # @param inner [Hash] what the innermost hash holds
-  # @return [Hash] hashes nested `levels` deep, each under `:n`
   def hash_chain(levels, inner)
     (levels - 1).times.reduce(inner) { |chain, _| { n: chain } }
   end
 
-  # @param chain [Object] a chain built by the two above
-  # @param levels [Integer] how many containers to walk down
-  # @param key [Integer, Symbol] the key every container of the chain holds the next under
-  # @return [Object] the container or the value at that depth
   def down(chain, levels, key)
     levels.times.reduce(chain) { |current, _| current[key] }
   end
@@ -142,9 +132,6 @@ describe_current do
       end
 
       it "walks each of them once and reuses the converted value" do
-        # Without the identity memo each occurrence is walked on its own, so the converted
-        # values are different objects. This is the fast proof that the memo is there: on a
-        # payload that refers to itself the missing memo is not a wrong result but 2^100 calls
         assert_equal(
           {
             first_hash: { at: "1970-01-01T00:00:00.000Z" },
@@ -200,9 +187,6 @@ describe_current do
       end
 
       it "converts the Time and leaves the cycle itself alone" do
-        # The top hash is a copy because its Time changed. The back-references are still the
-        # original hash: the walk sees it is already being walked and stops there, instead of
-        # copying it once per level down to the nesting limit
         converted = walk(payload)
 
         # Identity goes through a boolean, because `assert_same` builds its message by
@@ -260,9 +244,6 @@ describe_current do
       let(:payload) { array_chain(100, [Time.at(0).utc, Float::NAN]) }
 
       it "converts inside the last array and the export generates" do
-        # 100 levels is the most `JSON.generate` takes, so the walk has to reach the last
-        # container: a limit one level too low leaves the Time and the NaN unconverted, and
-        # the export of a payload that JSON itself accepts would fail
         assert_equal(
           "#{"[" * 100}\"1970-01-01T00:00:00.000Z\",null#{"]" * 100}",
           ::JSON.generate(result)
@@ -283,8 +264,6 @@ describe_current do
       let(:payload) { array_chain(101, [Time.at(0).utc]) }
 
       it "stops at the limit and lets JSON generation report it" do
-        # The array at the limit is returned as it is. Walking past it would copy it and
-        # convert inside it, and `JSON.generate` rejects that nesting either way
         assert_same(down(payload, 100, 0), down(result, 100, 0))
         assert_instance_of(::Time, down(result, 101, 0))
         assert_raises(::JSON::NestingError) { ::JSON.generate(result) }

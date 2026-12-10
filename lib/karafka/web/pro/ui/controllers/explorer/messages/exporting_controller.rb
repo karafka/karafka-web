@@ -70,12 +70,11 @@ module Karafka
                   # Check if exports are allowed
                   deny! unless visibility_filter.export?(message)
 
-                  # Time and non-finite floats are normalized before generation so the export is the
-                  # same with and without Rails and never fails on them. Payload may still deserialize
-                  # correctly but not be serializable back to JSON, for example when it contains
-                  # non-UTF-8 byte sequences. In such cases there is no JSON representation to export
+                  # Payload may still deserialize correctly but not be serializable back to JSON,
+                  # for example when it contains non-UTF-8 byte sequences. In such cases there is no
+                  # JSON representation to export
                   payload_json = Lib::SafeRunner.new do
-                    payload = Lib::Explorer::Exporting::Serializer.call(message.payload)
+                    payload = Lib::Explorer::Exporting::Normalizer.call(message.payload)
                     Web::Json.generate(payload)
                   end.tap(&:call)
 

@@ -89,11 +89,11 @@ describe_current do
     end
 
     context "when message exists" do
-      # Export deserializes the payload (default JSON deserializer) and re-serializes it with
-      # `#to_json`. A bare numeric payload like `rand.to_s` is not a JSON serialization fixed
-      # point: Ruby's `Float#to_s` and the json gem's float encoder occasionally disagree (e.g.
-      # scientific notation or precision), so `assert_equal(payload, response.body)` was flaky
-      # for roughly 1-in-2000 random values. A JSON string literal round-trips identically.
+      # The export deserializes the payload (default JSON deserializer) and generates it again
+      # with `Web::Json.generate`. A bare numeric payload like `rand.to_s` is not a JSON
+      # serialization fixed point: Ruby's `Float#to_s` and the json gem's float encoder
+      # occasionally disagree on notation and precision, so comparing the response body to the
+      # produced payload was flaky. A JSON string literal round-trips identically.
       let(:payload) { rand.to_s.to_json }
       let(:expected_file_name) { "#{topic}_0_0_payload.json" }
       let(:expected_disposition) { "attachment; filename=\"#{expected_file_name}\"" }
@@ -256,7 +256,7 @@ describe_current do
     context "when message payload is JSON with non-UTF-8 encoded string values" do
       before do
         # JSON.parse accepts this payload but the resulting hash contains strings with invalid
-        # UTF-8 bytes, so serializing it back with #to_json raises JSON::GeneratorError. There
+        # UTF-8 bytes, so `Web::Json.generate` raises `JSON::GeneratorError` on them. There
         # is no JSON representation that could be exported, hence 404
         produce(topic, Fixtures.binfile("payloads/invalid_utf8.bin"))
         get "explorer/messages/#{topic}/0/0/export"

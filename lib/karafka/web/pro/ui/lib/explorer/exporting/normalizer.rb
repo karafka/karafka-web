@@ -52,10 +52,10 @@ module Karafka
               #
               # @note Every hash and array of the payload is walked once, so the cost is linear in
               #   the payload size even when it repeats or contains itself.
-              module Serializer
+              module Normalizer
                 # Nesting limit of the json gem. Past it we stop walking, which keeps the recursion
                 # shallower than the stack for a very deep payload and lets `Web::Json.generate`
-                # raise `JSON::NestingError` on it, giving 404 like before instead of a
+                # raise `JSON::NestingError` on it, so the export gives 404 instead of a
                 # `SystemStackError` escaping `SafeRunner` as 500
                 MAX_DEPTH = 100
 
@@ -98,7 +98,7 @@ module Karafka
 
                     # A walk that comes back here before we are done means the payload contains
                     # itself. It gets the hash unchanged, so nothing is copied and
-                    # `Web::Json.generate` raises `JSON::NestingError` on it as it did before us
+                    # `Web::Json.generate` raises `JSON::NestingError` on it
                     seen[hash] = hash
 
                     copy = nil
