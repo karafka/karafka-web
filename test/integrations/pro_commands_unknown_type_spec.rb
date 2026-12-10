@@ -2,7 +2,7 @@
 
 # Verifies that the Pro commands index lists a commands topic message whose type the current
 # version does not know as an incompatible row instead of failing with 500. A request-shaped
-# message of an unknown type has no process details, and reading them used to crash the row.
+# message of an unknown type has no process details, and the response row reads them.
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092) and a Pro license in
 # `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it prints a skip notice and passes, because
@@ -24,8 +24,8 @@ module Karafka
       ENV.fetch("KARAFKA_PRO_LICENSE_TOKEN")
     end
 
-    # Only the token is verified. The version is required to exist, like in the test suite, where
-    # CI does not set it either.
+    # Karafka needs both methods but verifies only the token, so a fallback covers environments
+    # that set no version
     def self.version
       ENV.fetch("KARAFKA_PRO_LICENSE_VERSION", "0")
     end
@@ -65,7 +65,7 @@ Karafka::Admin.create_topic(commands_topic, 1, 1)
 schema_version = Karafka::Web::Pro::Commanding::Dispatcher::SCHEMA_VERSION
 dispatched_at = Time.now.to_f
 
-# A result of a known type, so we know the page still renders the commands we understand
+# A message of a known type, so the page has a row it is expected to render
 Karafka.producer.produce_sync(
   topic: commands_topic,
   key: "550e8400-e29b-41d4-a716-446655440005",
