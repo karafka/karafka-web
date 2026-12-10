@@ -74,6 +74,10 @@ describe_current do
         # Alert boxes should still be present
         assert_body("Components info")
         assert_body("alert-box-info")
+
+        assert_body("Halted")
+        assert_body("Not checked: <strong>Web UI topics presence</strong> must pass first.")
+        refute_body("Not checked: <strong>Partitions count</strong>")
       end
     end
 

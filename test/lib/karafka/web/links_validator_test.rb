@@ -91,4 +91,37 @@ describe LinksValidator do
       end
     end
   end
+
+  context "when links point to pages of a members spec consumer group" do
+    let(:group_id) { "member-#{SecureRandom.uuid}" }
+    let(:response) { stub(content_type: "text/html", body: body) }
+    let(:body) do
+      %w[overview members topics offsets]
+        .map { |tab| %(<a href="/consumer_groups/#{group_id}/#{tab}">x</a>) }
+        .join
+    end
+
+    let(:page_context) { mock }
+
+    before do
+      page_context.stubs(:described_class).returns(Karafka::Web::Ui::Controllers::BaseController)
+      validator.context = page_context
+    end
+
+    it "does not visit them" do
+      page_context.expects(:get).never
+      validator.validate_all!(response)
+    end
+
+    context "when links point to pages of another consumer group" do
+      let(:path) { "/consumer_groups/stable-#{SecureRandom.uuid}/overview" }
+      let(:body) { %(<a href="#{path}">x</a>) }
+
+      it "visits them" do
+        page_context.expects(:get).with(path).once
+        page_context.stubs(:last_response).returns(stub(status: 200))
+        validator.validate_all!(response)
+      end
+    end
+  end
 end

@@ -1,3 +1,8 @@
 <div class="mb-3">
-  <%== alert_secondary title %>
+  <% alert_box_secondary(title) do %>
+    <p>
+      <%== badge_secondary 'Halted' %>
+      Not checked: <strong><%= halted_by %></strong> must pass first.
+    </p>
+  <% end %>
 </div>

@@ -25,6 +25,10 @@ class LinksValidator
     # Consumer groups from the reports fixtures and the routing that never committed offsets, so
     # the cluster does not have them and their cluster consumer group pages 404
     %r{\A/consumer_groups/(example_app6_[a-z_]+|karafka_web)/},
+    # Consumer groups of the Health specs members that never commit offsets. Kafka deletes such a
+    # group on its periodic cleanup once it is empty, so its pages can 404 when crawled after the
+    # member left
+    %r{\A/consumer_groups/member-[a-f0-9-]+/},
     # Consumer group id with characters that need encoding, from the Health specs reports, that
     # the cluster does not have
     %r{\A/consumer_groups/my%20group%2Fa%3Fb%23c-}
