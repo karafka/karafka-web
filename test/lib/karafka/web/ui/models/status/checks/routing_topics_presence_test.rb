@@ -7,7 +7,7 @@ describe_current do
 
   describe "DSL configuration" do
     it { refute(described_class.independent?) }
-    it { assert_equal(:consumers_reports_schema_state, described_class.dependency) }
+    it { assert_equal(:connection, described_class.dependency) }
     it { assert_equal([], described_class.halted_details) }
   end
 

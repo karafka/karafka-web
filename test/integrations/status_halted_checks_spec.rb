@@ -48,5 +48,5 @@ checks = body.scan(%r{class="alert(?:-box)? alert(?:-box)?-(\w+)".*?<span>\s*(.*
   .map { |type, title| "#{title}: #{type}" }
   .join("\n")
 
-assert_equal(12, body.scan(reason).size, "Checks halted by the topics check\n#{checks}")
-assert_equal(12, body.scan(">Halted</span>").size, "Checks with the Halted label\n#{checks}")
+assert_equal(11, body.scan(reason).size, "Checks halted by the topics check\n#{checks}")
+assert_equal(11, body.scan(">Halted</span>").size, "Checks with the Halted label\n#{checks}")

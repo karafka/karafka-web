@@ -14,8 +14,12 @@ module Karafka
             #
             # @note This is a warning-only check - missing topics don't block
             #   the dependency chain but should be addressed.
+            #
+            # @note Depends only on the connection because it needs only the cluster metadata.
+            #   A routed topic missing from Kafka is often why nothing reports, so this must
+            #   still run when the consumers reporting chain halts.
             class RoutingTopicsPresence < Base
-              depends_on :consumers_reports_schema_state
+              depends_on :connection
 
               class << self
                 # @return [Array] empty array for halted state
