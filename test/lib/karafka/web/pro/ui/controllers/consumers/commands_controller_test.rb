@@ -139,7 +139,7 @@ describe_current do
         assert_body('<span class="badge badge-success">result</span>')
         assert_body("process_id:shinra:397793:6fa3f39acf46")
         assert_body("/commands/1")
-        refute_body("<b>name</b>")
+        refute_body("&lt;b&gt;name&lt;/b&gt;")
       end
     end
 

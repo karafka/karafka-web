@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
 # Verifies that the Pro commands index lists a commands topic message whose type the current
-# version does not know as an incompatible row instead of failing with 500. A request-shaped
-# message of an unknown type has no process details, and the response row reads them.
+# version does not know as an incompatible row instead of failing with 500.
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092) and a Pro license in
 # `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it prints a skip notice and passes, because
@@ -20,14 +19,16 @@ end
 # Karafka picks Pro up while it loads, so the license has to be set before we require it
 module Karafka
   License = Module.new do
-    def self.token
-      ENV.fetch("KARAFKA_PRO_LICENSE_TOKEN")
-    end
+    class << self
+      def token
+        ENV.fetch("KARAFKA_PRO_LICENSE_TOKEN")
+      end
 
-    # Karafka needs both methods but verifies only the token, so a fallback covers environments
-    # that set no version
-    def self.version
-      ENV.fetch("KARAFKA_PRO_LICENSE_VERSION", "0")
+      # Karafka needs both methods but verifies only the token, so a fallback covers environments
+      # that set no version
+      def version
+        ENV.fetch("KARAFKA_PRO_LICENSE_VERSION", "0")
+      end
     end
   end
 end
@@ -80,7 +81,6 @@ Karafka.producer.produce_sync(
   }.to_json
 )
 
-# A request-shaped message of a type we do not know. It has no process details.
 Karafka.producer.produce_sync(
   topic: commands_topic,
   key: "550e8400-e29b-41d4-a716-446655440006",
@@ -97,7 +97,6 @@ Karafka.producer.produce_sync(
 response = Rack::MockRequest.new(Karafka::Web::Pro::Ui::App).get("/consumers/commands")
 
 assert_equal(200, response.status, "GET /consumers/commands response status\n#{response.body[0, 2_000]}")
-# Each row we expect, so a failure shows which one the page is missing
 assert_equal(
   1,
   response.body.scan("Incompatible command schema.").size,
