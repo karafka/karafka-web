@@ -75,7 +75,8 @@ module Karafka
                   def convert(value, depth, seen)
                     case value
                     when ::Time, ::DateTime
-                      # ActiveSupport patches `Time.===`, so this also matches `TimeWithZone`
+                      # `active_support/core_ext/time/calculations` patches `Time.===`, so with it
+                      # loaded this also matches `ActiveSupport::TimeWithZone`
                       value.iso8601(3)
                     when ::Float
                       (value.nan? || value.infinite?) ? nil : value

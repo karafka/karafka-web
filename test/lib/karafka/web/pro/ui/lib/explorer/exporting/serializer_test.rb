@@ -42,6 +42,28 @@ describe_current do
     thread.value
   end
 
+  # @param levels [Integer] how many arrays the chain has, the innermost one included
+  # @param inner [Object] what the innermost array holds
+  # @return [Array] arrays nested `levels` deep
+  def array_chain(levels, inner)
+    (levels - 1).times.reduce(inner) { |chain, _| [chain] }
+  end
+
+  # @param levels [Integer] how many hashes the chain has, the innermost one included
+  # @param inner [Hash] what the innermost hash holds
+  # @return [Hash] hashes nested `levels` deep, each under `:n`
+  def hash_chain(levels, inner)
+    (levels - 1).times.reduce(inner) { |chain, _| { n: chain } }
+  end
+
+  # @param chain [Object] a chain built by the two above
+  # @param levels [Integer] how many containers to walk down
+  # @param key [Integer, Symbol] the key every container of the chain holds the next under
+  # @return [Object] the container or the value at that depth
+  def down(chain, levels, key)
+    levels.times.reduce(chain) { |current, _| current[key] }
+  end
+
   describe "#call" do
     context "when the payload is a Time" do
       let(:payload) { Time.at(1_234_567_890).utc }
@@ -219,18 +241,62 @@ describe_current do
     end
 
     context "when the payload is nested deeper than the stack can walk" do
-      let(:payload) do
-        hash = current = {}
-
-        20_000.times do
-          current["n"] = {}
-          current = current["n"]
-        end
-
-        hash
-      end
+      let(:payload) { hash_chain(20_000, { done: true }) }
 
       it "stops at the nesting limit instead of a SystemStackError, so JSON generation reports it" do
+        assert_raises(::JSON::NestingError) { ::JSON.generate(result) }
+      end
+    end
+
+    context "when the payload is an array chain nested deeper than the stack can walk" do
+      let(:payload) { array_chain(20_000, [Time.at(0).utc]) }
+
+      it "stops at the nesting limit instead of a SystemStackError, so JSON generation reports it" do
+        assert_raises(::JSON::NestingError) { ::JSON.generate(result) }
+      end
+    end
+
+    context "when the payload is nested to the json gem nesting limit" do
+      let(:payload) { array_chain(100, [Time.at(0).utc, Float::NAN]) }
+
+      it "converts inside the last array and the export generates" do
+        # 100 levels is the most `JSON.generate` takes, so the walk has to reach the last
+        # container: a limit one level too low leaves the Time and the NaN unconverted, and
+        # the export of a payload that JSON itself accepts would fail
+        assert_equal(
+          "#{"[" * 100}\"1970-01-01T00:00:00.000Z\",null#{"]" * 100}",
+          ::JSON.generate(result)
+        )
+      end
+    end
+
+    context "when a hash payload is nested to the json gem nesting limit" do
+      let(:payload) { hash_chain(100, { at: Time.at(0).utc, value: Float::NAN }) }
+
+      it "converts inside the last hash and the export generates" do
+        assert_equal({ at: "1970-01-01T00:00:00.000Z", value: nil }, down(result, 99, :n))
+        assert_equal(100, ::JSON.generate(result).count("{"))
+      end
+    end
+
+    context "when the payload is nested past the json gem nesting limit" do
+      let(:payload) { array_chain(101, [Time.at(0).utc]) }
+
+      it "stops at the limit and lets JSON generation report it" do
+        # The array at the limit is returned as it is. Walking past it would copy it and
+        # convert inside it, and `JSON.generate` rejects that nesting either way
+        assert_same(down(payload, 100, 0), down(result, 100, 0))
+        assert_instance_of(::Time, down(result, 101, 0))
+        assert_raises(::JSON::NestingError) { ::JSON.generate(result) }
+      end
+    end
+
+    context "when a hash payload is nested past the json gem nesting limit" do
+      let(:payload) { hash_chain(101, { at: Time.at(0).utc }) }
+
+      it "stops at the limit and lets JSON generation report it" do
+        assert_same(down(payload, 100, :n), down(result, 100, :n))
+        assert_instance_of(::Time, down(result, 100, :n)[:at])
         assert_raises(::JSON::NestingError) { ::JSON.generate(result) }
       end
     end
