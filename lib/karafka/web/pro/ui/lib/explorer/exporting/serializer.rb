@@ -49,25 +49,30 @@ module Karafka
               #
               # @note Only branches that hold such a value are copied; the rest of the payload is
               #   returned as-is.
+              #
+              # @note Every hash and array of the payload is walked once, so the cost is linear in
+              #   the payload size even when it repeats or contains itself.
               module Serializer
-                # Nesting limit of the json gem. Past it we stop walking and let
-                # `Web::Json.generate` raise `JSON::NestingError`, so a cyclic or very deep payload
-                # gives 404 like before instead of a `SystemStackError` escaping `SafeRunner` as 500
+                # Nesting limit of the json gem. Past it we stop walking, which keeps the recursion
+                # shallower than the stack for a very deep payload and lets `Web::Json.generate`
+                # raise `JSON::NestingError` on it, giving 404 like before instead of a
+                # `SystemStackError` escaping `SafeRunner` as 500
                 MAX_DEPTH = 100
 
                 class << self
                   # @param payload [Object] deserialized message payload
                   # @return [Object] payload with times as ISO 8601 and non-finite floats as nil
                   def call(payload)
-                    convert(payload, 0)
+                    convert(payload, 0, {}.compare_by_identity)
                   end
 
                   private
 
                   # @param value [Object] any value from the payload
                   # @param depth [Integer] nesting level of the value
+                  # @param seen [Hash] containers already walked, compared by identity
                   # @return [Object] the value in its JSON-export form
-                  def convert(value, depth)
+                  def convert(value, depth, seen)
                     case value
                     when ::Time, ::DateTime
                       # ActiveSupport patches `Time.===`, so this also matches `TimeWithZone`
@@ -75,9 +80,9 @@ module Karafka
                     when ::Float
                       (value.nan? || value.infinite?) ? nil : value
                     when ::Hash
-                      (depth >= MAX_DEPTH) ? value : convert_hash(value, depth)
+                      (depth >= MAX_DEPTH) ? value : convert_hash(value, depth, seen)
                     when ::Array
-                      (depth >= MAX_DEPTH) ? value : convert_array(value, depth)
+                      (depth >= MAX_DEPTH) ? value : convert_array(value, depth, seen)
                     else
                       value
                     end
@@ -85,36 +90,50 @@ module Karafka
 
                   # @param hash [Hash] payload hash
                   # @param depth [Integer] nesting level of the hash
+                  # @param seen [Hash] containers already walked, compared by identity
                   # @return [Hash] hash with converted values, or the same hash when none changed
-                  def convert_hash(hash, depth)
+                  def convert_hash(hash, depth, seen)
+                    return seen[hash] if seen.key?(hash)
+
+                    # A walk that comes back here before we are done means the payload contains
+                    # itself. It gets the hash unchanged, so nothing is copied and
+                    # `Web::Json.generate` raises `JSON::NestingError` on it as it did before us
+                    seen[hash] = hash
+
                     copy = nil
 
                     hash.each do |key, value|
-                      converted = convert(value, depth + 1)
+                      converted = convert(value, depth + 1, seen)
                       next if converted.equal?(value)
 
                       copy ||= hash.dup
                       copy[key] = converted
                     end
 
-                    copy || hash
+                    seen[hash] = copy || hash
                   end
 
                   # @param array [Array] payload array
                   # @param depth [Integer] nesting level of the array
+                  # @param seen [Hash] containers already walked, compared by identity
                   # @return [Array] array with converted values, or the same array when none changed
-                  def convert_array(array, depth)
+                  def convert_array(array, depth, seen)
+                    return seen[array] if seen.key?(array)
+
+                    # Same as in `#convert_hash`
+                    seen[array] = array
+
                     copy = nil
 
                     array.each_with_index do |value, index|
-                      converted = convert(value, depth + 1)
+                      converted = convert(value, depth + 1, seen)
                       next if converted.equal?(value)
 
                       copy ||= array.dup
                       copy[index] = converted
                     end
 
-                    copy || array
+                    seen[array] = copy || array
                   end
                 end
               end

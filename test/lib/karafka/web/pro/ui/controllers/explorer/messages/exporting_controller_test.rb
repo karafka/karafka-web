@@ -219,7 +219,10 @@ describe_current do
             active(false)
             deserializer(
               lambda do |_message|
-                {}.tap { |hash| hash["self"] = hash }
+                {}.tap do |hash|
+                  hash["a"] = hash
+                  hash["b"] = hash
+                end
               end
             )
           end

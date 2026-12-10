@@ -31,6 +31,17 @@
 describe_current do
   let(:result) { described_class.call(payload) }
 
+  # A payload that contains itself is where a missing memo shows up as work rather than as a
+  # wrong value: without it the walk is 2^100 calls. So it runs in a thread the spec can give
+  # up on, which turns that regression into a failure instead of a hung suite
+  def walk(payload)
+    thread = Thread.new { described_class.call(payload) }
+
+    assert(thread.join(5), "the walk did not stop at once")
+
+    thread.value
+  end
+
   describe "#call" do
     context "when the payload is a Time" do
       let(:payload) { Time.at(1_234_567_890).utc }
@@ -96,16 +107,49 @@ describe_current do
       end
     end
 
+    context "when the same container is reachable from two places" do
+      let(:shared_hash) { { at: Time.at(0).utc } }
+      let(:shared_array) { [Time.at(0).utc] }
+      let(:payload) do
+        {
+          first_hash: shared_hash,
+          second_hash: shared_hash,
+          first_array: shared_array,
+          second_array: shared_array
+        }
+      end
+
+      it "walks each of them once and reuses the converted value" do
+        # Without the identity memo each occurrence is walked on its own, so the converted
+        # values are different objects. This is the fast proof that the memo is there: on a
+        # payload that refers to itself the missing memo is not a wrong result but 2^100 calls
+        assert_equal(
+          {
+            first_hash: { at: "1970-01-01T00:00:00.000Z" },
+            second_hash: { at: "1970-01-01T00:00:00.000Z" },
+            first_array: ["1970-01-01T00:00:00.000Z"],
+            second_array: ["1970-01-01T00:00:00.000Z"]
+          },
+          result
+        )
+        assert_same(result[:first_hash], result[:second_hash])
+        assert_same(result[:first_array], result[:second_array])
+      end
+    end
+
     context "when the payload is cyclic" do
       let(:payload) do
         hash = {}
-        hash["self"] = hash
+        hash["a"] = hash
+        hash["b"] = hash
         hash
       end
 
-      it "stops at the nesting limit instead of raising, so JSON generation reports it" do
-        assert_same(payload, result)
-        assert_raises(::JSON::NestingError) { ::JSON.generate(result) }
+      it "stops at once instead of raising, so JSON generation reports it" do
+        converted = walk(payload)
+
+        assert_same(payload, converted)
+        assert_raises(::JSON::NestingError) { ::JSON.generate(converted) }
       end
     end
 
@@ -113,11 +157,80 @@ describe_current do
       let(:payload) do
         array = []
         array << array
+        array << array
         array
       end
 
-      it "stops at the nesting limit instead of raising, so JSON generation reports it" do
-        assert_same(payload, result)
+      it "stops at once instead of raising, so JSON generation reports it" do
+        converted = walk(payload)
+
+        assert_same(payload, converted)
+        assert_raises(::JSON::NestingError) { ::JSON.generate(converted) }
+      end
+    end
+
+    context "when a cyclic payload also holds a Time" do
+      let(:payload) do
+        hash = { "at" => Time.at(0).utc }
+        hash["a"] = hash
+        hash["b"] = hash
+        hash
+      end
+
+      it "converts the Time and leaves the cycle itself alone" do
+        # The top hash is a copy because its Time changed. The back-references are still the
+        # original hash: the walk sees it is already being walked and stops there, instead of
+        # copying it once per level down to the nesting limit
+        converted = walk(payload)
+
+        # Identity goes through a boolean, because `assert_same` builds its message by
+        # inspecting both sides and inspecting a cyclic payload walks it
+        first_is_payload = converted["a"].equal?(payload)
+        second_is_payload = converted["b"].equal?(payload)
+
+        refute_same(payload, converted)
+        assert_equal("1970-01-01T00:00:00.000Z", converted["at"])
+        assert(first_is_payload, "the first back-reference should be the payload")
+        assert(second_is_payload, "the second back-reference should be the payload")
+        assert_raises(::JSON::NestingError) { ::JSON.generate(converted) }
+      end
+    end
+
+    context "when a cyclic array also holds a Time" do
+      let(:payload) do
+        array = [Time.at(0).utc]
+        array << array
+        array << array
+        array
+      end
+
+      it "converts the Time and leaves the cycle itself alone" do
+        converted = walk(payload)
+
+        first_is_payload = converted[1].equal?(payload)
+        second_is_payload = converted[2].equal?(payload)
+
+        refute_same(payload, converted)
+        assert_equal("1970-01-01T00:00:00.000Z", converted[0])
+        assert(first_is_payload, "the first back-reference should be the payload")
+        assert(second_is_payload, "the second back-reference should be the payload")
+        assert_raises(::JSON::NestingError) { ::JSON.generate(converted) }
+      end
+    end
+
+    context "when the payload is nested deeper than the stack can walk" do
+      let(:payload) do
+        hash = current = {}
+
+        20_000.times do
+          current["n"] = {}
+          current = current["n"]
+        end
+
+        hash
+      end
+
+      it "stops at the nesting limit instead of a SystemStackError, so JSON generation reports it" do
         assert_raises(::JSON::NestingError) { ::JSON.generate(result) }
       end
     end
