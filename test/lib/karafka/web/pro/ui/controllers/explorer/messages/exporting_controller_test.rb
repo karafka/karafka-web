@@ -162,6 +162,52 @@ describe_current do
       end
     end
 
+    context "when a custom deserializer returns a Time" do
+      let(:payload) { rand.to_s }
+
+      before do
+        topic_name = topic
+
+        draw_routes do
+          pattern(/#{topic_name}/) do
+            active(false)
+            deserializer(->(_message) { { at: Time.at(0).utc } })
+          end
+        end
+
+        produce(topic, payload)
+        get "explorer/messages/#{topic}/0/0/export"
+      end
+
+      it "exports the Time as ISO 8601 with milliseconds" do
+        assert_ok
+        assert_equal('{"at":"1970-01-01T00:00:00.000Z"}', response.body)
+      end
+    end
+
+    context "when a custom deserializer returns a non-finite float" do
+      let(:payload) { rand.to_s }
+
+      before do
+        topic_name = topic
+
+        draw_routes do
+          pattern(/#{topic_name}/) do
+            active(false)
+            deserializer(->(_message) { { value: Float::NAN } })
+          end
+        end
+
+        produce(topic, payload)
+        get "explorer/messages/#{topic}/0/0/export"
+      end
+
+      it "maps it to null instead of failing with 404" do
+        assert_ok
+        assert_equal('{"value":null}', response.body)
+      end
+    end
+
     context "when message exists but exports are off" do
       let(:payload) { rand.to_s }
 
