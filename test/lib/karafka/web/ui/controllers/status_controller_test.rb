@@ -78,6 +78,7 @@ describe_current do
         assert_body("Halted")
         assert_body("Not checked: <strong>Web UI topics presence</strong> must pass first.")
         refute_body("Not checked: <strong>Partitions count</strong>")
+        assert_body("bundle exec karafka-web migrate")
       end
     end
 
