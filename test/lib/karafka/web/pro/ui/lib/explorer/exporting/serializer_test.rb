@@ -64,6 +64,14 @@ describe_current do
       end
     end
 
+    context "when an array holds a value to convert after unchanged elements" do
+      let(:payload) { [1, Time.at(0).utc, "x"] }
+
+      it "keeps the unchanged elements and converts only the target" do
+        assert_equal([1, "1970-01-01T00:00:00.000Z", "x"], result)
+      end
+    end
+
     context "when the payload holds a Time in a nested hash and array" do
       let(:payload) { { rows: [{ at: Time.at(0).utc }] } }
 
@@ -85,6 +93,32 @@ describe_current do
 
       it "maps both to nil" do
         assert_equal([nil, nil], result)
+      end
+    end
+
+    context "when the payload is cyclic" do
+      let(:payload) do
+        hash = {}
+        hash["self"] = hash
+        hash
+      end
+
+      it "stops at the nesting limit instead of raising, so JSON generation reports it" do
+        assert_same(payload, result)
+        assert_raises(::JSON::NestingError) { ::JSON.generate(result) }
+      end
+    end
+
+    context "when the payload is a cyclic array" do
+      let(:payload) do
+        array = []
+        array << array
+        array
+      end
+
+      it "stops at the nesting limit instead of raising, so JSON generation reports it" do
+        assert_same(payload, result)
+        assert_raises(::JSON::NestingError) { ::JSON.generate(result) }
       end
     end
 

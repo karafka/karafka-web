@@ -156,5 +156,29 @@ RUN_TIME = 15
 
     exit(1) unless status.success?
     exit(1) unless page_out.lines.last.to_s.strip == "200"
+
+    # The export serializer must give the same JSON with ActiveSupport loaded as without it.
+    # It is a Pro class and the scenario has no Pro license, so require its file directly.
+    _, status = Open3.capture2e(
+      env,
+      "bundle", "exec", "ruby", "-e",
+      <<~RUBY
+        require ENV.fetch("KARAFKA_BOOT_FILE")
+        require "active_support/time"
+        require File.join(Gem.loaded_specs["karafka-web"].full_gem_path, "lib/karafka/web/pro/ui/lib/explorer/exporting/serializer.rb")
+        serializer = Karafka::Web::Pro::Ui::Lib::Explorer::Exporting::Serializer
+        Time.zone = "Warsaw"
+        payload = {
+          time: Time.at(0).utc,
+          time_with_zone: Time.zone.parse("1970-01-01 00:00:00"),
+          date_time: DateTime.new(2009, 2, 13, 23, 31, 30),
+          nan: Float::NAN
+        }
+        expected = '{"time":"1970-01-01T00:00:00.000Z","time_with_zone":"1970-01-01T00:00:00.000+01:00","date_time":"2009-02-13T23:31:30.000+00:00","nan":null}'
+        exit(Karafka::Web::Json.generate(serializer.call(payload)) == expected ? 0 : 1)
+      RUBY
+    )
+
+    exit(1) unless status.success?
   end
 end

@@ -50,76 +50,71 @@ module Karafka
               # @note Only branches that hold such a value are copied; the rest of the payload is
               #   returned as-is.
               module Serializer
+                # Nesting limit of the json gem. Past it we stop walking and let
+                # `Web::Json.generate` raise `JSON::NestingError`, so a cyclic or very deep payload
+                # gives 404 like before instead of a `SystemStackError` escaping `SafeRunner` as 500
+                MAX_DEPTH = 100
+
                 class << self
                   # @param payload [Object] deserialized message payload
                   # @return [Object] payload with times as ISO 8601 and non-finite floats as nil
                   def call(payload)
-                    convert(payload)
+                    convert(payload, 0)
                   end
 
                   private
 
                   # @param value [Object] any value from the payload
+                  # @param depth [Integer] nesting level of the value
                   # @return [Object] the value in its JSON-export form
-                  def convert(value)
+                  def convert(value, depth)
                     case value
                     when ::Time, ::DateTime
+                      # ActiveSupport patches `Time.===`, so this also matches `TimeWithZone`
                       value.iso8601(3)
                     when ::Float
                       (value.nan? || value.infinite?) ? nil : value
                     when ::Hash
-                      convert_hash(value)
+                      (depth >= MAX_DEPTH) ? value : convert_hash(value, depth)
                     when ::Array
-                      convert_array(value)
+                      (depth >= MAX_DEPTH) ? value : convert_array(value, depth)
                     else
-                      time_with_zone?(value) ? value.iso8601(3) : value
+                      value
                     end
                   end
 
                   # @param hash [Hash] payload hash
+                  # @param depth [Integer] nesting level of the hash
                   # @return [Hash] hash with converted values, or the same hash when none changed
-                  def convert_hash(hash)
+                  def convert_hash(hash, depth)
                     copy = nil
 
                     hash.each do |key, value|
-                      converted = convert(value)
+                      converted = convert(value, depth + 1)
+                      next if converted.equal?(value)
 
-                      if converted.equal?(value)
-                        copy[key] = value if copy
-                      else
-                        copy ||= hash.dup
-                        copy[key] = converted
-                      end
+                      copy ||= hash.dup
+                      copy[key] = converted
                     end
 
                     copy || hash
                   end
 
                   # @param array [Array] payload array
+                  # @param depth [Integer] nesting level of the array
                   # @return [Array] array with converted values, or the same array when none changed
-                  def convert_array(array)
+                  def convert_array(array, depth)
                     copy = nil
 
                     array.each_with_index do |value, index|
-                      converted = convert(value)
+                      converted = convert(value, depth + 1)
+                      next if converted.equal?(value)
 
-                      if converted.equal?(value)
-                        copy[index] = value if copy
-                      else
-                        copy ||= array.dup
-                        copy[index] = converted
-                      end
+                      copy ||= array.dup
+                      copy[index] = converted
                     end
 
                     copy || array
-                  end
-
-                  # ActiveSupport is optional, so its time wrapper is only matched when it is loaded
-                  #
-                  # @param value [Object] any value from the payload
-                  # @return [Boolean] is it an `ActiveSupport::TimeWithZone`
-                  def time_with_zone?(value)
-                    defined?(::ActiveSupport::TimeWithZone) && value.is_a?(::ActiveSupport::TimeWithZone)
                   end
                 end
               end

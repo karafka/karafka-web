@@ -208,6 +208,32 @@ describe_current do
       end
     end
 
+    context "when a custom deserializer returns a cyclic payload" do
+      let(:payload) { rand.to_s }
+
+      before do
+        topic_name = topic
+
+        draw_routes do
+          pattern(/#{topic_name}/) do
+            active(false)
+            deserializer(
+              lambda do |_message|
+                {}.tap { |hash| hash["self"] = hash }
+              end
+            )
+          end
+        end
+
+        produce(topic, payload)
+        get "explorer/messages/#{topic}/0/0/export"
+      end
+
+      it "returns 404, not 500" do
+        assert_equal(404, response.status)
+      end
+    end
+
     context "when message exists but exports are off" do
       let(:payload) { rand.to_s }
 
