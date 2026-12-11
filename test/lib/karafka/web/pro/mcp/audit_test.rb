@@ -92,7 +92,7 @@ describe_current do
     end
   end
 
-  context "producer selection" do
+  context "when the producers are distinct doubles" do
     # The shared setup aliases default to acked, so stub the producers facade to distinct doubles
     # to tell which producer a write goes to.
     let(:default_producer) { stub }
