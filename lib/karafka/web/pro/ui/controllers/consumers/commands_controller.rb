@@ -40,7 +40,6 @@ module Karafka
               def index
                 features.commanding!
 
-                @schema_version = Commanding::Dispatcher::SCHEMA_VERSION
                 @watermark_offsets = Web::Ui::Models::Cluster::WatermarkOffsets.find(commands_topic, 0)
 
                 previous_offset, @command_messages, next_offset = current_partition_data
@@ -66,7 +65,6 @@ module Karafka
               def show(offset)
                 features.commanding!
 
-                @schema_version = Commanding::Dispatcher::SCHEMA_VERSION
                 @command_message = Models::Message.find(
                   commands_topic,
                   0,

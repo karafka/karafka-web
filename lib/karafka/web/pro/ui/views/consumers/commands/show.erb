@@ -18,11 +18,10 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<% command = @command_message.payload %>
-<% known_type = ::Karafka::Web::Pro::Commanding::Dispatcher::TYPES.include?(command[:type]) %>
+<% command = displayable_command(@command_message) %>
 
 <div class="col-span-12">
-  <% if command[:schema_version] == @schema_version && known_type %>
+  <% if command %>
     <% view_title "#{command[:command][:name]} #{command[:type]} #{@command_message.key}" %>
 
     <%== partial 'consumers/consumers/tabs' %>
