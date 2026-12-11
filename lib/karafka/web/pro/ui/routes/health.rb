@@ -90,50 +90,6 @@ module Karafka
                   topics_controller.index
                 end
 
-                # Consumer groups as the cluster sees them, including the ones the Web UI does not
-                # manage or receive reports from. Group ids may hold any character, so they are
-                # encoded as one path segment.
-                consumer_groups_controller = build(Controllers::Health::ConsumerGroupsController)
-
-                r.get "consumer_groups" do
-                  consumer_groups_controller.index
-                end
-
-                r.on "consumer_groups", :consumer_group_id do |group_id|
-                  r.get "overview" do
-                    consumer_groups_controller.overview(group_id)
-                  end
-
-                  r.get "members" do
-                    consumer_groups_controller.members(group_id)
-                  end
-
-                  r.get "topics" do
-                    consumer_groups_controller.topics(group_id)
-                  end
-
-                  r.on "topics", String do |topic_name|
-                    offsets_controller = build(Controllers::Health::OffsetsController)
-
-                    r.get "delete" do
-                      offsets_controller.edit(group_id, topic_name)
-                    end
-
-                    r.delete "delete" do
-                      offsets_controller.delete(group_id, topic_name)
-                    end
-                  end
-
-                  r.get "offsets" do
-                    consumer_groups_controller.offsets(group_id)
-                  end
-
-                  # A bare consumer group path defaults to its overview. Unknown pages are 404s.
-                  r.is do
-                    r.redirect health_consumer_group_path(group_id)
-                  end
-                end
-
                 r.get do
                   r.redirect root_path("health/topics")
                 end

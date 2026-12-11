@@ -33,7 +33,7 @@ module Karafka
     module Pro
       module Ui
         module Controllers
-          module Health
+          module ConsumerGroups
             # Committed offsets of a consumer group for a topic. Kafka keeps them after the
             # consumer group stops consuming the topic, so the topic keeps showing up in the
             # consumer group topics and lags with an ever-growing lag. Deleting them removes the
@@ -73,7 +73,7 @@ module Karafka
                 end
 
                 redirect(
-                  "health/consumer_groups/#{URI.encode_uri_component(consumer_group_id)}/topics",
+                  "consumer_groups/#{URI.encode_uri_component(consumer_group_id)}/topics",
                   success: format_flash(
                     "Offsets of consumer group ? for topic ? have been deleted",
                     consumer_group_id,

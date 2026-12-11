@@ -65,6 +65,19 @@ describe_current do
     end
   end
 
+  describe "#consumer_groups_path" do
+    it "builds the consumer groups root path" do
+      assert_equal("/web-ui/consumer_groups", helper.consumer_groups_path)
+    end
+
+    it "encodes each segment" do
+      assert_equal(
+        "/web-ui/consumer_groups/a%20b%2Fc/topics/orders/delete",
+        helper.consumer_groups_path("a b/c", "topics", "orders", :delete)
+      )
+    end
+  end
+
   describe "#explorer_path" do
     it "builds basic explorer paths" do
       result = helper.explorer_path("topics")
