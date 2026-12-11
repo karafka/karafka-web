@@ -31,6 +31,7 @@
 module Karafka
   module Web
     module Pro
+      # Shared log of changes made to the Karafka setup (e.g. by MCP tools)
       module Trails
         # Settings of the trails topic, the shared log of changes (e.g. MCP tool calls). Pro
         # injects them as `topics.trails`, so OSS has no such topic
