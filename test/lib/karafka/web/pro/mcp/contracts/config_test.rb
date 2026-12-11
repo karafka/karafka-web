@@ -33,7 +33,12 @@ describe_current do
   let(:params) do
     {
       topics: { mcp_audit: { name: "mcp-audit-topic", config: { "cleanup.policy": "delete" } } },
-      mcp: { changing_tools: [], web_ui_path: "", audit: { actor: nil, fail_closed_reads: false } }
+      mcp: {
+        changing_tools: [],
+        web_ui_path: "",
+        audit: { actor: nil, fail_closed_reads: false },
+        messages: { active: false }
+      }
     }
   end
 
@@ -137,6 +142,12 @@ describe_current do
 
   context "when mcp audit topic config has non-symbol keys" do
     before { params[:topics][:mcp_audit][:config] = { "cleanup.policy" => "delete" } }
+
+    it { refute(contract.call(params).success?) }
+  end
+
+  context "when messages active is not a boolean" do
+    before { params[:mcp][:messages][:active] = "yes" }
 
     it { refute(contract.call(params).success?) }
   end
