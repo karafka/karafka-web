@@ -43,6 +43,10 @@ module Karafka
                   controller.replication
                 end
 
+                r.get "acls" do
+                  controller.acls
+                end
+
                 r.on "distribution" do
                   # Drill-down: the partitions assigned to a single broker
                   r.get String do |broker_id|

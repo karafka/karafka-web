@@ -583,4 +583,136 @@ describe_current do
       end
     end
   end
+  describe "#acls" do
+    # Real value objects, the same shape `Admin::Acl.all` returns
+    let(:rule) do
+      lambda do |**overrides|
+        defaults = {
+          resource_type: :topic,
+          resource_name: "topic-a",
+          resource_pattern_type: :literal,
+          principal: "User:alice",
+          host: "*",
+          operation: :read,
+          permission_type: :allow
+        }
+
+        Karafka::Admin::Acl.new(**defaults.merge(overrides))
+      end
+    end
+
+    let(:rules) do
+      [
+        rule.call(resource_name: "topic-a", operation: :read),
+        rule.call(
+          resource_type: :consumer_group,
+          resource_name: "group-a",
+          operation: :write,
+          permission_type: :deny
+        )
+      ]
+    end
+
+    before { Karafka::Admin::Acl.stubs(:all).returns(rules) }
+
+    context "when the cluster has ACL rules" do
+      before { get "cluster/acls" }
+
+      it do
+        assert_ok
+        assert_body(breadcrumbs)
+        assert_body("topic-a")
+        assert_body("group-a")
+        assert_body("User:alice")
+        assert_body("badge-success")
+        assert_body("badge-error")
+      end
+
+      it "exposes the ACL columns in the filter field selector" do
+        assert_body('value="resource_type"')
+        assert_body('value="resource_pattern_type"')
+        assert_body('value="operation"')
+        assert_body('value="permission_type"')
+      end
+    end
+
+    context "when the cluster has no ACL rules" do
+      before do
+        Karafka::Admin::Acl.stubs(:all).returns([])
+
+        get "cluster/acls"
+      end
+
+      it "shows one neutral message covering the empty, no-authorizer and denied cases" do
+        assert_ok
+        assert_body("No ACLs to show")
+        refute_body("data-table")
+      end
+    end
+
+    context "when there are more rules than fit on one page" do
+      let(:rules) do
+        (1..26).map { |i| rule.call(resource_name: format("topic-%02d", i)) }
+      end
+
+      context "when we visit the second page" do
+        before { get "cluster/acls?page=2" }
+
+        it "shows only the rules of that page" do
+          assert_ok
+          assert_body("topic-26")
+          refute_body("topic-01")
+          assert_body(pagination)
+        end
+      end
+
+      context "when we visit a page past the last one" do
+        before { get "cluster/acls?page=100000000" }
+
+        it do
+          assert_ok
+          assert_body(pagination)
+          assert_body(no_meaningful_results)
+        end
+      end
+    end
+
+    context "when filtering by a matching keyword" do
+      before { get_filtered("cluster/acls", "group-a") }
+
+      it do
+        assert_ok
+        assert_body("group-a")
+        refute_body("topic-a")
+      end
+    end
+
+    context "when filtering by a non-matching keyword" do
+      before { get_filtered("cluster/acls", "zzz-no-such-rule") }
+
+      it do
+        assert_ok
+        assert_body("No results match your filter")
+      end
+    end
+
+    context "when filtering on a single field" do
+      before { get_filtered("cluster/acls", operation: "read") }
+
+      it "keeps only the rules matching on that field" do
+        assert_ok
+        assert_body("topic-a")
+        refute_body("group-a")
+      end
+    end
+
+    context "when sorted by permission" do
+      before { get "cluster/acls?sort=permission_type+asc" }
+
+      it "orders the rows by the selected column" do
+        assert_ok
+        assert_match(/allow.*deny/m, response.body)
+      end
+    end
+  end
 end

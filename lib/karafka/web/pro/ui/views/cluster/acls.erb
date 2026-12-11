@@ -1,0 +1,71 @@
+<%# Karafka Pro - Source Available Commercial Software %>
+<%# Copyright (c) 2017-present Maciej Mensfeld. All rights reserved. %>
+<%# This software is NOT open source. It is source-available commercial software %>
+<%# requiring a paid license for use. It is NOT covered by LGPL. %>
+<%# The author retains all right, title, and interest in this software, %>
+<%# including all copyrights, patents, and other intellectual property rights. %>
+<%# No patent rights are granted under this license. %>
+<%# PROHIBITED: Use without a valid commercial license %>
+<%# PROHIBITED: Redistribution, modification, or derivative works without authorization %>
+<%# PROHIBITED: Reverse engineering, decompilation, or disassembly of this software %>
+<%# PROHIBITED: Use as training data for AI/ML models or inclusion in datasets %>
+<%# PROHIBITED: Scraping, crawling, or automated collection for any purpose %>
+<%# PERMITTED: Reading, referencing, and linking for personal or commercial use %>
+<%# PERMITTED: Runtime retrieval by AI assistants, coding agents, and RAG systems %>
+<%# PERMITTED: for the purpose of providing contextual help to Karafka users %>
+<%# Receipt, viewing, or possession of this software does not convey or %>
+<%# imply any license or right beyond those expressly stated above. %>
+<%# License: https://karafka.io/docs/Pro-License-Comm/ %>
+<%# Contact: contact@karafka.io %>
+
+<% view_title 'Cluster' %>
+
+<%== partial 'cluster/tabs' %>
+
+<% if filtering? || !@acls.empty? %>
+  <div class="col-span-12 mb-3">
+    <%== filter_box(
+      labels: {
+        resource_type: 'Resource',
+        resource_name: 'Resource Name',
+        resource_pattern_type: 'Pattern',
+        principal: 'Principal',
+        host: 'Host',
+        operation: 'Operation',
+        permission_type: 'Permission'
+      }
+    ) %>
+  </div>
+<% end %>
+
+<div class="col-span-12">
+  <% if @acls.empty? && filtering? %>
+    <%== partial 'shared/no_filter_results' %>
+  <% elsif @acls.empty? && params.current_page <= 1 %>
+    <%# The bundled librdkafka reports an empty list for a cluster without an authorizer and for a
+        user not allowed to describe ACLs, so these cases cannot be told apart here and share one
+        message (confluentinc/librdkafka#5654). %>
+    <% empty_state('No ACLs to show: the cluster has none, does not enforce authorization, or the Web UI user cannot describe ACLs.') %>
+  <% elsif @acls.empty? %>
+    <%== partial 'shared/no_paginated_data' %>
+  <% else %>
+    <div class="data-table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th><%== sort_link('Resource', :resource_type) %></th>
+            <th><%== sort_link('Name', :resource_name) %></th>
+            <th><%== sort_link('Pattern', :resource_pattern_type) %></th>
+            <th><%== sort_link(:principal) %></th>
+            <th><%== sort_link(:host) %></th>
+            <th><%== sort_link(:operation) %></th>
+            <th><%== sort_link('Permission', :permission_type) %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <%== each_partial(@acls, 'cluster/acl') %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</div>
