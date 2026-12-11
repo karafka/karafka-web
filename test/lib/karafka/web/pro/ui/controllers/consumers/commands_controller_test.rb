@@ -148,6 +148,26 @@ describe_current do
       end
     end
 
+    context "when command names contain html" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+
+        %w[v1.2.0_quiet v1.2.0_trace_result].each do |fixture|
+          data = Fixtures.consumers_commands_json("consumers/#{fixture}", symbolize_names: false)
+          data["command"]["name"] = "<b>name</b>"
+          produce(commands_topic, data.to_json)
+        end
+
+        get "consumers/commands"
+      end
+
+      it "expect to render them escaped" do
+        assert_ok
+        assert_body("&lt;b&gt;name&lt;/b&gt;")
+        refute_body("<b>name</b>")
+      end
+    end
+
     context "when there are more commands that we fit in a single page" do
       before do
         topics_config.consumers.commands.name = commands_topic
@@ -313,6 +333,57 @@ describe_current do
         assert_body('<div id="backtrace-paths" class="backtrace-short-paths">')
         assert_body('class="btn-action btn-toggle-backtrace-paths"')
         assert_body('data-toggle-target="backtrace-paths"')
+      end
+    end
+
+    {
+      "request" => "v1.2.0_quiet",
+      "acceptance" => "v1.2.0_trace_result",
+      "result" => "v1.2.0_trace_result"
+    }.each do |type, fixture|
+      context "when visiting #{type} with html in the command name" do
+        before do
+          topics_config.consumers.commands.name = commands_topic
+          data = Fixtures.consumers_commands_json("consumers/#{fixture}", symbolize_names: false)
+          data["type"] = type
+          data["command"]["name"] = "<b>name</b>"
+          produce(commands_topic, data.to_json)
+          get "consumers/commands/0"
+        end
+
+        it "expect to render the name escaped" do
+          assert_ok
+          assert_body("<td>#{type}</td>")
+          assert_body("<td>&lt;b&gt;name&lt;/b&gt;</td>")
+          refute_body("<b>name</b>")
+        end
+      end
+    end
+
+    [
+      "unknown",
+      "../details/request",
+      "",
+      nil
+    ].each do |type|
+      context "when visiting a command with #{type.inspect} type" do
+        before do
+          topics_config.consumers.commands.name = commands_topic
+          data = Fixtures.consumers_commands_json(
+            "consumers/v1.2.0_trace_result", symbolize_names: false
+          )
+          data["type"] = type
+          produce(commands_topic, data.to_json)
+          get "consumers/commands/0"
+        end
+
+        it do
+          assert_ok
+          assert_body(breadcrumbs)
+          refute_body("<td>Type</td>")
+          refute_body('<code class="json"')
+          assert_body(incompatible_message)
+        end
       end
     end
 

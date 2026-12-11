@@ -1,11 +1,33 @@
 <% view_title 'Web UI Status Details' %>
 
+<%
+  titles = {
+    enabled: 'Web UI setup in karafka.rb',
+    connection: 'Connection to Kafka',
+    topics: 'Web UI topics presence',
+    partitions: 'Partitions count',
+    replication: 'Replication factors',
+    initial_consumers_state: 'Initial consumers state',
+    initial_consumers_metrics: 'Initial consumers metrics',
+    consumers_reports: 'Consumers reports',
+    live_reporting: 'Live reporting',
+    consumers_schemas: 'Consumers schemas compatibility',
+    materializing_lag: 'Materializing lag',
+    state_calculation: 'State calculation subscription',
+    consumers_reports_schema_state: 'Consumers reports schema compatibility',
+    routing_topics_presence: 'Routing topics presence',
+    commands_topic_presence: 'Commands topic presence',
+    pro_subscription: 'Karafka Pro subscription',
+    shared_producer: 'Web UI producer'
+  }
+%>
+
 <div class="max-w-6xl mx-auto">
   <%==
     partial(
       "status/#{@status.enabled.to_s}",
       locals: {
-        title: 'Web UI setup in karafka.rb',
+        title: titles.fetch(:enabled),
         description: partial(
           "status/#{@status.enabled.partial_namespace}/enabled",
           locals: {
@@ -20,7 +42,8 @@
     partial(
       "status/#{@status.connection.to_s}",
       locals: {
-        title: 'Connection to Kafka',
+        title: titles.fetch(:connection),
+        halted_by: titles[@status.connection.halted_by],
         description: partial(
           "status/#{@status.connection.partial_namespace}/connection",
           locals: {
@@ -35,7 +58,8 @@
     partial(
       "status/#{@status.topics.to_s}",
       locals: {
-        title: 'Web UI topics presence',
+        title: titles.fetch(:topics),
+        halted_by: titles[@status.topics.halted_by],
         description: partial(
           'status/failures/topics',
           locals: {
@@ -50,7 +74,8 @@
     partial(
       "status/#{@status.partitions.to_s}",
       locals: {
-        title: 'Partitions count',
+        title: titles.fetch(:partitions),
+        halted_by: titles[@status.partitions.halted_by],
         description: partial(
           'status/failures/partitions',
           locals: {
@@ -65,7 +90,8 @@
     partial(
       "status/#{@status.replication.to_s}",
       locals: {
-        title: 'Replication factors',
+        title: titles.fetch(:replication),
+        halted_by: titles[@status.replication.halted_by],
         description: partial(
           'status/warnings/replication',
           locals: {
@@ -80,7 +106,8 @@
     partial(
       "status/#{@status.initial_consumers_state.to_s}",
       locals: {
-        title: 'Initial consumers state',
+        title: titles.fetch(:initial_consumers_state),
+        halted_by: titles[@status.initial_consumers_state.halted_by],
         description: partial(
           'status/failures/initial_consumers_state',
           locals: {
@@ -95,7 +122,8 @@
     partial(
       "status/#{@status.initial_consumers_metrics.to_s}",
       locals: {
-        title: 'Initial consumers metrics',
+        title: titles.fetch(:initial_consumers_metrics),
+        halted_by: titles[@status.initial_consumers_metrics.halted_by],
         description: partial(
           'status/failures/initial_consumers_metrics',
           locals: {
@@ -110,7 +138,8 @@
     partial(
       "status/#{@status.consumers_reports.to_s}",
       locals: {
-        title: 'Consumers reports',
+        title: titles.fetch(:consumers_reports),
+        halted_by: titles[@status.consumers_reports.halted_by],
         description: partial(
           'status/failures/consumers_reports',
           locals: {
@@ -125,7 +154,8 @@
     partial(
       "status/#{@status.live_reporting.to_s}",
       locals: {
-        title: 'Live reporting',
+        title: titles.fetch(:live_reporting),
+        halted_by: titles[@status.live_reporting.halted_by],
         description: partial(
           'status/failures/live_reporting',
           locals: {
@@ -140,7 +170,8 @@
     partial(
       "status/#{@status.consumers_schemas.to_s}",
       locals: {
-        title: 'Consumers schemas compatibility',
+        title: titles.fetch(:consumers_schemas),
+        halted_by: titles[@status.consumers_schemas.halted_by],
         description: partial(
           'status/warnings/consumers_schemas',
           locals: {
@@ -155,7 +186,8 @@
     partial(
       "status/#{@status.materializing_lag.to_s}",
       locals: {
-        title: 'Materializing lag',
+        title: titles.fetch(:materializing_lag),
+        halted_by: titles[@status.materializing_lag.halted_by],
         description: partial(
           'status/failures/materializing_lag',
           locals: {
@@ -170,7 +202,8 @@
     partial(
       "status/#{@status.state_calculation.to_s}",
       locals: {
-        title: 'State calculation subscription',
+        title: titles.fetch(:state_calculation),
+        halted_by: titles[@status.state_calculation.halted_by],
         description: partial(
           'status/failures/state_calculation',
           locals: {
@@ -185,7 +218,8 @@
     partial(
       "status/#{@status.consumers_reports_schema_state.to_s}",
       locals: {
-        title: 'Consumers reports schema compatibility',
+        title: titles.fetch(:consumers_reports_schema_state),
+        halted_by: titles[@status.consumers_reports_schema_state.halted_by],
         description: partial(
           'status/failures/consumers_reports_schema_state'
         )
@@ -212,7 +246,8 @@
     partial(
       "status/#{@status.routing_topics_presence.to_s}",
       locals: {
-        title: 'Routing topics presence',
+        title: titles.fetch(:routing_topics_presence),
+        halted_by: titles[@status.routing_topics_presence.halted_by],
         description: partial(
           'status/warnings/routing_topics_presence',
           locals: {
@@ -227,7 +262,8 @@
     partial(
       "status/#{@status.commands_topic_presence.to_s}",
       locals: {
-        title: 'Commands topic presence',
+        title: titles.fetch(:commands_topic_presence),
+        halted_by: titles[@status.commands_topic_presence.halted_by],
         description: partial(
           'status/warnings/commands_topic_presence',
           locals: {
@@ -242,7 +278,7 @@
     partial(
       "status/#{@status.pro_subscription.to_s}",
       locals: {
-        title: 'Karafka Pro subscription',
+        title: titles.fetch(:pro_subscription),
         description: partial(
           'status/warnings/pro_subscription',
           locals: {
@@ -257,7 +293,7 @@
     partial(
       "status/#{@status.shared_producer.to_s}",
       locals: {
-        title: 'Web UI producer',
+        title: titles.fetch(:shared_producer),
         description: partial(
           'status/info/shared_producer',
           locals: {

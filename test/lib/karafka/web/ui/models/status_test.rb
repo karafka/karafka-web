@@ -66,12 +66,14 @@ describe_current do
       it { refute(result.success?) }
       it { assert_equal("halted", result.to_s) }
       it { assert_equal({ time: nil }, result.details) }
+      it { assert_equal(:enabled, result.halted_by) }
       it { assert_equal("failures", result.partial_namespace) }
     end
 
     context "when we can connect fast" do
       it { assert(result.success?) }
       it { assert_equal("success", result.to_s) }
+      it { assert_nil(result.halted_by) }
       it { refute_nil(result.details[:time]) }
       it { assert_equal("successes", result.partial_namespace) }
     end
@@ -98,6 +100,7 @@ describe_current do
 
       it { refute(result.success?) }
       it { assert_equal("halted", result.to_s) }
+      it { assert_equal(:connection, result.halted_by) }
       it { assert_equal({}, result.details) }
       it { assert_equal("failures", result.partial_namespace) }
     end
@@ -170,6 +173,7 @@ describe_current do
 
       it { refute(result.success?) }
       it { assert_equal("halted", result.to_s) }
+      it { assert_equal(:topics, result.halted_by) }
       it { assert_equal({}, result.details) }
       it { assert_equal("failures", result.partial_namespace) }
     end
@@ -239,6 +243,18 @@ describe_current do
         assert_equal("halted", result.to_s)
         assert_equal({}, result.details)
         assert_equal("failures", result.partial_namespace)
+        assert_equal(:partitions, result.halted_by)
+      end
+    end
+
+    context "when an earlier check in the chain failed" do
+      before { Karafka::Web.config.topics.errors.name = generate_topic_name }
+
+      it "expect to name the failed check, not the halted one it depends on" do
+        assert_equal("halted", status.partitions.to_s)
+        assert_equal("halted", result.to_s)
+        assert_equal(:topics, result.halted_by)
+        assert_equal(:topics, status.routing_topics_presence.halted_by)
       end
     end
 
