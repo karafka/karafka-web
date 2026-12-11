@@ -5,6 +5,7 @@
   "test/lib/karafka/web/pro/ui/controllers/health/resets_controller_test.rb": 60.0,
   "test/lib/karafka/web/pro/ui/controllers/health/copies_controller_test.rb": 20.0,
   "test/lib/karafka/web/pro/ui/models/cluster/offsets_reset_test.rb": 10.0,
+  "test/lib/karafka/web/pro/ui/lib/consumer_groups_test.rb": 1.0,
   "test/lib/karafka/web/pro/ui/lib/consumer_groups/resetting/normalizer_test.rb": 1.0,
   "test/lib/karafka/web/pro/ui/lib/consumer_groups/resetting/contracts/form_test.rb": 1.0,
   "test/lib/karafka/web/pro/ui/lib/consumer_groups/copying/normalizer_test.rb": 1.0,
