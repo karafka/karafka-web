@@ -58,6 +58,17 @@ en:
       target_topic_unknown: 'Target topic does not exist'
       target_partition_format: must be a string
       target_partition_out_of_range: 'Selected partition does not exist for the target topic'
+    resetting_form:
+      missing: needs to be present
+      topic_format: must be a string
+      topic_unknown: 'Consumer group has no committed offsets for this topic'
+      offset_type_format: must be earliest, latest, timestamp or offset
+      offset_format: needs to be an integer between 0 and 9223372036854775807
+      timestamp_format: 'must be a Kafka message timestamp with ms precision'
+    copying_form:
+      missing: needs to be present
+      target_format: must be a non-empty string
+      target_same_as_source: 'Target consumer group must differ from this one'
     seek_form:
       missing: needs to be present
       offset_format: needs to be an integer between 0 and 9223372036854775807

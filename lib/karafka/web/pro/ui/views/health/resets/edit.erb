@@ -1,0 +1,163 @@
+<%# Karafka Pro - Source Available Commercial Software %>
+<%# Copyright (c) 2017-present Maciej Mensfeld. All rights reserved. %>
+<%# This software is NOT open source. It is source-available commercial software %>
+<%# requiring a paid license for use. It is NOT covered by LGPL. %>
+<%# The author retains all right, title, and interest in this software, %>
+<%# including all copyrights, patents, and other intellectual property rights. %>
+<%# No patent rights are granted under this license. %>
+<%# PROHIBITED: Use without a valid commercial license %>
+<%# PROHIBITED: Redistribution, modification, or derivative works without authorization %>
+<%# PROHIBITED: Reverse engineering, decompilation, or disassembly of this software %>
+<%# PROHIBITED: Use as training data for AI/ML models or inclusion in datasets %>
+<%# PROHIBITED: Scraping, crawling, or automated collection for any purpose %>
+<%# PERMITTED: Reading, referencing, and linking for personal or commercial use %>
+<%# PERMITTED: Runtime retrieval by AI assistants, coding agents, and RAG systems %>
+<%# PERMITTED: for the purpose of providing contextual help to Karafka users %>
+<%# Receipt, viewing, or possession of this software does not convey or %>
+<%# imply any license or right beyond those expressly stated above. %>
+<%# License: https://karafka.io/docs/Pro-License-Comm/ %>
+<%# Contact: contact@karafka.io %>
+
+<% view_title "Offsets reset of consumer group #{@consumer_group.id}" %>
+
+<div class="space-y-4">
+  <% alert_box_warning('Offsets Reset Warning') do %>
+    <ul class="list-disc ml-6">
+      <li>The committed offsets of the selected topics will be moved to the selected position</li>
+      <li>The previous committed offsets are lost</li>
+      <li>Kafka resets offsets only of consumer groups without members</li>
+    </ul>
+  <% end %>
+
+  <% unless @consumer_group.members.empty? %>
+    <% alert_box_error('Consumer Group Has Members') do %>
+      Consumer group
+      <span class="font-bold"><%= @consumer_group.id %></span>
+      has <%= @consumer_group.members.size %> members. Stop its consumers, then try again.
+    <% end %>
+  <% end %>
+
+  <% unless @errors.empty? %>
+    <%== partial 'shared/form_errors_alert_box' %>
+  <% end %>
+
+  <% if @form_error %>
+    <%== partial 'shared/rdkafka_form_error_alert_box' %>
+  <% end %>
+
+  <% if @topic_names.empty? %>
+    <% empty_state('This consumer group has no committed offsets.') %>
+  <% else %>
+    <div class="card bg-base-100">
+      <div class="card-body">
+        <form method="get" action="<%= health_consumer_group_path(@consumer_group.id, 'reset') %>" class="space-y-4">
+          <div class="flex items-center w-full">
+            <label class="w-1/4 text-base-content/70" for="reset-topic">Topic:</label>
+            <select name="topic" id="reset-topic" class="select select-bordered w-3/4">
+              <option value="">All topics</option>
+              <% @topic_names.each do |topic_name| %>
+                <option value="<%= topic_name %>" <%= 'selected' if topic_name == @reset_form[:topic] %>><%= topic_name %></option>
+              <% end %>
+            </select>
+          </div>
+
+          <div class="flex items-center w-full">
+            <label class="w-1/4 text-base-content/70" for="reset-offset-type">Reset to:</label>
+            <select name="offset_type" id="reset-offset-type" class="select select-bordered w-3/4" required>
+              <% { 'earliest' => 'Earliest', 'latest' => 'Latest', 'timestamp' => 'Timestamp', 'offset' => 'Offset' }.each do |value, label| %>
+                <option value="<%= value %>" <%= 'selected' if value == @reset_form[:offset_type] %>><%= label %></option>
+              <% end %>
+            </select>
+          </div>
+
+          <div class="flex items-center w-full">
+            <label class="w-1/4 text-base-content/70" for="reset-timestamp">Timestamp (ms):</label>
+            <input
+              type="number"
+              name="timestamp"
+              id="reset-timestamp"
+              value="<%= @reset_form[:timestamp] %>"
+              min="0"
+              autocomplete="off"
+              class="input input-bordered w-3/4"
+            >
+          </div>
+
+          <div class="flex items-center w-full">
+            <label class="w-1/4 text-base-content/70" for="reset-offset">Offset:</label>
+            <input
+              type="number"
+              name="offset"
+              id="reset-offset"
+              value="<%= @reset_form[:offset] %>"
+              min="0"
+              autocomplete="off"
+              class="input input-bordered w-3/4"
+            >
+          </div>
+
+          <div class="flex justify-end">
+            <button type="submit" class="btn btn-primary">Preview</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <% if @plan %>
+      <div class="card bg-base-100">
+        <div class="card-body">
+          <div class="data-table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Topic</th>
+                  <th>Partition</th>
+                  <th>Committed offset</th>
+                  <th>New offset</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% @plan.partitions.each do |partition| %>
+                  <tr>
+                    <td><%= partition[:topic_name] %></td>
+                    <td><%= partition[:id] %></td>
+                    <td><%= partition[:stored_offset] %></td>
+                    <td><%= partition[:new_offset] %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+
+          <form
+            action="<%= health_consumer_group_path(@consumer_group.id, 'reset') %>"
+            method="post"
+            class="mt-6"
+            data-turbo="false"
+            data-live-poll="disabled"
+          >
+            <% @reset_form.each do |name, value| %>
+              <input type="hidden" name="<%= name %>" value="<%= value %>">
+            <% end %>
+
+            <div class="flex justify-end gap-4">
+              <a href="<%= health_consumer_group_path(@consumer_group.id) %>" class="btn btn-ghost">
+                Cancel
+              </a>
+
+              <% if @consumer_group.members.empty? %>
+                <button type="submit" class="btn btn-error btn-lockable confirm-action">
+                  Reset Offsets
+                </button>
+              <% else %>
+                <button type="button" class="btn btn-error btn-disabled" disabled>
+                  Reset Offsets
+                </button>
+              <% end %>
+            </div>
+          </form>
+        </div>
+      </div>
+    <% end %>
+  <% end %>
+</div>
