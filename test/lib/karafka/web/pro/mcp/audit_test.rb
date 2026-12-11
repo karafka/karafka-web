@@ -56,12 +56,18 @@ describe_current do
     end
 
     it "waits for the write on an acks: all producer" do
-      producer = Karafka::Web.producers.fully_acked
+      assert_equal("all", Karafka::Web.producers.fully_acked.topic_config[:acks])
 
-      assert_equal("all", producer.topic_config[:acks])
-
-      producer.expects(:produce_sync).once
-      Karafka::Web.producers.default.expects(:produce_async).never
+      # Stub the facade to distinct doubles: the shared setup aliases default to acked.
+      default = stub
+      acked = stub
+      fully_acked = stub
+      Karafka::Web.producers.stubs(:default).returns(default)
+      Karafka::Web.producers.stubs(:acked).returns(acked)
+      Karafka::Web.producers.stubs(:fully_acked).returns(fully_acked)
+      fully_acked.expects(:produce_sync).once
+      default.expects(:produce_sync).never
+      acked.expects(:produce_sync).never
 
       assert(audit.intent(call_id, "karafka_test_change", arguments))
     end
@@ -104,8 +110,16 @@ describe_current do
 
     context "when sync" do
       it "waits for the write on an acks: all producer" do
-        Karafka::Web.producers.fully_acked.expects(:produce_sync).once
-        Karafka::Web.producers.default.expects(:produce_async).never
+        # Stub the facade to distinct doubles: the shared setup aliases default to acked.
+        default = stub
+        acked = stub
+        fully_acked = stub
+        Karafka::Web.producers.stubs(:default).returns(default)
+        Karafka::Web.producers.stubs(:acked).returns(acked)
+        Karafka::Web.producers.stubs(:fully_acked).returns(fully_acked)
+        fully_acked.expects(:produce_sync).once
+        default.expects(:produce_sync).never
+        acked.expects(:produce_sync).never
 
         assert(audit.result(call_id, "karafka_test", arguments, outcome: "ok", sync: true))
       end
@@ -113,8 +127,16 @@ describe_current do
 
     context "when async" do
       it "hands the write over to the default producer" do
-        Karafka::Web.producers.default.expects(:produce_async).once
-        Karafka::Web.producers.fully_acked.expects(:produce_sync).never
+        # Stub the facade to distinct doubles: the shared setup aliases default to acked.
+        default = stub
+        acked = stub
+        fully_acked = stub
+        Karafka::Web.producers.stubs(:default).returns(default)
+        Karafka::Web.producers.stubs(:acked).returns(acked)
+        Karafka::Web.producers.stubs(:fully_acked).returns(fully_acked)
+        default.expects(:produce_async).once
+        acked.expects(:produce_async).never
+        fully_acked.expects(:produce_sync).never
 
         assert(audit.result(call_id, "karafka_test", arguments, outcome: "ok", sync: false))
       end
