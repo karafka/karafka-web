@@ -60,6 +60,13 @@ module Karafka
               replica_share
               out_of_sync_count
               role
+              resource_type
+              resource_name
+              resource_pattern_type
+              principal
+              host
+              operation
+              permission_type
             ].freeze
 
             # Each action renders different columns, so we scope the filterable fields per action to
@@ -69,7 +76,16 @@ module Karafka
               show: %i[name value],
               replication: %i[topic_name],
               distribution: %i[broker_id broker_name],
-              broker_partitions: %i[topic_name]
+              broker_partitions: %i[topic_name],
+              acls: %i[
+                resource_type
+                resource_name
+                resource_pattern_type
+                principal
+                host
+                operation
+                permission_type
+              ]
             }.freeze
 
             # Cluster state should always be fresh and not from cache
@@ -137,6 +153,18 @@ module Karafka
               )
 
               paginate(@params.current_page, !last_page)
+
+              render
+            end
+
+            # Lists the ACL rules of the cluster (read-only).
+            #
+            # @note With the bundled librdkafka a cluster without an authorizer or a user not
+            #   allowed to describe ACLs yields an empty list instead of a broker error, so the
+            #   view shows one neutral message for all three empty cases and does not try to tell
+            #   them apart (confluentinc/librdkafka#5654).
+            def acls
+              @acls = filter(sort(Models::Cluster::Acl.all))
 
               render
             end

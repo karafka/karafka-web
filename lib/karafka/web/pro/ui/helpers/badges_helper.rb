@@ -47,6 +47,18 @@ module Karafka
                 "badge-warning"
               end
             end
+
+            # Takes an ACL permission type and recommends background style color
+            # @param permission_type [String] ACL permission type
+            # @return [String] background style
+            def acl_permission_badge(permission_type)
+              case permission_type
+              when "allow" then "badge-success"
+              when "deny" then "badge-error"
+              else
+                "badge-secondary"
+              end
+            end
           end
         end
       end

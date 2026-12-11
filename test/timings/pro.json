@@ -121,6 +121,7 @@
   "test/lib/karafka/web/pro/ui/lib/cluster/contracts/config_test.rb": 0.075,
   "test/lib/karafka/web/pro/ui/models/cluster/consumer_group_test.rb": 3.0,
   "test/lib/karafka/web/pro/ui/models/cluster/broker_partitions_distribution_test.rb": 1.0,
+  "test/lib/karafka/web/pro/ui/models/cluster/acl_test.rb": 0.5,
   "test/lib/karafka/web/pro/ui/models/recurring_tasks/schedule_test.rb": 0.008,
   "test/lib/karafka/web/pro/ui/models/recurring_tasks/task_test.rb": 0.003,
   "test/lib/karafka/web/pro/ui/models/recurring_tasks/log_test.rb": 0.002,
