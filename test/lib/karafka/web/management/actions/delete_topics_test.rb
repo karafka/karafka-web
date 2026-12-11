@@ -93,4 +93,13 @@ describe_current do
       refute(after_val)
     end
   end
+
+  context "when running without Pro" do
+    it "expect not to remove the trails topic" do
+      out, = capture_io { delete }
+
+      assert_includes(out, Karafka::Web.config.topics.errors.name)
+      refute_includes(out, "karafka_trails")
+    end
+  end
 end
