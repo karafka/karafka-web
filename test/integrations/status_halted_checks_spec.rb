@@ -42,11 +42,7 @@ assert_equal(200, response.status, "GET /status response status\n#{response.body
 body = response.body
 reason = "Not checked: <strong>Web UI topics presence</strong> must pass first."
 
-# Each check on the page with its alert type (secondary when halted, success for a passed check
-# shown as a plain alert), so a failure shows which checks were not halted and how they ended
-checks = body.scan(%r{class="alert(?:-box)? alert(?:-box)?-(\w+)".*?<span>\s*(.*?)\s*</span>}m)
-  .map { |type, title| "#{title}: #{type}" }
-  .join("\n")
+checks = status_checks(body)
 
 assert_equal(11, body.scan(reason).size, "Checks halted by the topics check\n#{checks}")
 assert_equal(11, body.scan(">Halted</span>").size, "Checks with the Halted label\n#{checks}")

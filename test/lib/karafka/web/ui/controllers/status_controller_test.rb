@@ -277,10 +277,10 @@ describe_current do
 
         topic_name = non_existing_topic
 
-        Karafka::App.routes.draw do
+        draw_routes do
           consumer_group "user_group" do
             topic topic_name do
-              consumer Class.new(Karafka::BaseConsumer)
+              consumer Karafka::BaseConsumer
             end
           end
         end

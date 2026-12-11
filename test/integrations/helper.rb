@@ -62,6 +62,17 @@ module IntegrationHelper
     exit 1
   end
 
+  # Summarises each Status page check with its alert type, so a failing assertion can show how
+  # every check ended
+  #
+  # @param body [String] the rendered Status page body
+  # @return [String] one line per check: "<title>: <alert type>"
+  def status_checks(body)
+    body.scan(%r{class="alert(?:-box)? alert(?:-box)?-(\w+)".*?<span>\s*(.*?)\s*</span>}m)
+      .map { |type, title| "#{title}: #{type}" }
+      .join("\n")
+  end
+
   # Asserts that a value is within a range, exits with error if not
   #
   # @param value [Numeric] the value to check
