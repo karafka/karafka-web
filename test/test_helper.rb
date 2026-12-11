@@ -133,6 +133,7 @@ class Minitest::Spec
   include MinitestDescribedClass
   include Factories
   include TopicsManagerHelper
+  include ConsumerGroupMemberHelper
   include StubHelpers
   include StubConstHelper
 

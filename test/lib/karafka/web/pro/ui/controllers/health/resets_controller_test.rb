@@ -120,7 +120,7 @@ describe_current do
             get path, position: "offset", value: value
 
             assert_ok
-            assert_body("Offset needs to be an integer that is 0 or greater")
+            assert_body("Offset needs to be an integer from 0 to 9223372036854775807")
             refute_body("New offset")
           end
         end
@@ -139,7 +139,7 @@ describe_current do
           get path, position: "offset", value: "9223372036854775808"
 
           assert_ok
-          assert_body("Offset needs to be an integer that is 0 or greater")
+          assert_body("Offset needs to be an integer from 0 to 9223372036854775807")
           refute_body("New offset")
         end
 
@@ -217,7 +217,7 @@ describe_current do
 
         it "shows the error and keeps the offsets" do
           assert_ok
-          assert_body("Offset needs to be an integer that is 0 or greater")
+          assert_body("Offset needs to be an integer from 0 to 9223372036854775807")
           assert_equal({ 0 => 3, 1 => 4 }, committed.fetch(topic))
         end
       end
@@ -227,7 +227,7 @@ describe_current do
 
         it "shows the error and keeps the offsets" do
           assert_ok
-          assert_body("Offset needs to be an integer that is 0 or greater")
+          assert_body("Offset needs to be an integer from 0 to 9223372036854775807")
           assert_equal({ 0 => 3, 1 => 4 }, committed.fetch(topic))
         end
       end
@@ -312,15 +312,7 @@ describe_current do
 
     before do
       policy.stubs(:reset_offsets?).returns(true)
-      consumer.subscribe(topic)
-
-      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30
-
-      while consumer.assignment.empty?
-        raise "no assignment" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
-
-        consumer.poll(100)
-      end
+      join_consumer_group(consumer, topic)
     end
 
     after { consumer.close }

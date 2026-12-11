@@ -120,7 +120,7 @@ module Karafka
 
                   return offset if offset.between?(0, MAX_OFFSET)
 
-                  @errors << "Offset needs to be an integer that is 0 or greater"
+                  @errors << "Offset needs to be an integer from 0 to 9223372036854775807"
                 when "time"
                   if @value.match?(TIME_FORMAT)
                     # Time.utc rolls invalid dates over (Feb 30 becomes Mar 2), so we reject times

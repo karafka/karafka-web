@@ -193,15 +193,7 @@ describe_current do
 
     before do
       policy.stubs(:copy?).returns(true)
-      consumer.subscribe(topic)
-
-      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30
-
-      while consumer.assignment.empty?
-        raise "no assignment" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
-
-        consumer.poll(100)
-      end
+      join_consumer_group(consumer, topic)
 
       post "health/consumer_groups/#{consumer_group_id}/copy", target: target_id
     end

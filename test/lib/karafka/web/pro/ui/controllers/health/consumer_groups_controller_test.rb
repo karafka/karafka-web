@@ -49,15 +49,7 @@ describe_current do
   end
 
   def start_member
-    consumer.subscribe(topic)
-
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30
-
-    while consumer.assignment.empty?
-      raise "no assignment" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
-
-      consumer.poll(100)
-    end
+    join_consumer_group(consumer, topic)
   end
 
   def position(text)
