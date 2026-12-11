@@ -125,10 +125,29 @@ describe_current do
           end
         end
 
-        it "rejects an invalid time" do
-          get path, position: "time", value: "2026-13-45T10:00"
+        %w[2026-13-45T10:00 2026-02-30T12:00 2026-04-31T00:00 2026-01-01T24:00].each do |value|
+          it "rejects time #{value}" do
+            get path, position: "time", value: value
 
-          assert_body("Time needs to be a valid UTC date and time")
+            assert_ok
+            assert_body("Time needs to be a valid UTC date and time")
+            refute_body("New offset")
+          end
+        end
+
+        it "rejects an offset above the Kafka offsets range" do
+          get path, position: "offset", value: "9223372036854775808"
+
+          assert_ok
+          assert_body("Offset needs to be an integer that is 0 or greater")
+          refute_body("New offset")
+        end
+
+        it "accepts the highest Kafka offset" do
+          get path, topic: topic, position: "offset", value: "9223372036854775807"
+
+          assert_ok
+          assert_body("<td>9223372036854775807</td>")
         end
 
         it "rejects an unknown position" do
@@ -203,6 +222,16 @@ describe_current do
         end
       end
 
+      context "when the offset is above the Kafka offsets range" do
+        before { post path, topic: topic, position: "offset", value: "99999999999999999999" }
+
+        it "shows the error and keeps the offsets" do
+          assert_ok
+          assert_body("Offset needs to be an integer that is 0 or greater")
+          assert_equal({ 0 => 3, 1 => 4 }, committed.fetch(topic))
+        end
+      end
+
       context "when Kafka rejects it because the consumer group has members" do
         before do
           Karafka::Admin
@@ -229,6 +258,88 @@ describe_current do
           assert_body("Offsets Reset Warning")
         end
       end
+    end
+  end
+
+  describe "time resolution between messages" do
+    let(:timed_topic) { create_topic(partitions: 2) }
+    let(:base_time) { Time.utc(2026, 1, 1) }
+
+    before do
+      policy.stubs(:reset_offsets?).returns(true)
+
+      [0, 1].each do |partition|
+        5.times do |i|
+          Karafka.producer.produce_sync(
+            topic: timed_topic,
+            partition: partition,
+            payload: i.to_s,
+            timestamp: base_time + (i * 60) + (partition * 120)
+          )
+        end
+      end
+
+      Karafka::Admin.seek_consumer_group(consumer_group_id, { timed_topic => { 0 => 0, 1 => 0 } })
+    end
+
+    # 00:03 is the 4th message of partition 0 (offset 3) and the 2nd of partition 1 (offset 1)
+    it "previews the first offsets at or after the time" do
+      get path, topic: timed_topic, position: "time", value: "2026-01-01T00:03"
+
+      assert_ok
+      assert_match(%r{<td>0</td>\s*<td>0</td>\s*<td>3</td>}, body)
+      assert_match(%r{<td>1</td>\s*<td>0</td>\s*<td>1</td>}, body)
+    end
+
+    it "moves the offsets to them" do
+      post path, topic: timed_topic, position: "time", value: "2026-01-01T00:03"
+
+      assert_equal(302, response.status)
+      assert_equal({ 0 => 3, 1 => 1 }, committed.fetch(timed_topic))
+    end
+  end
+
+  describe "consumer group with members" do
+    let(:consumer) do
+      Rdkafka::Config.new(
+        Karafka::App.config.kafka.merge(
+          "group.id": consumer_group_id,
+          "client.id": "resets-controller-test",
+          "enable.auto.commit": false
+        )
+      ).consumer
+    end
+
+    before do
+      policy.stubs(:reset_offsets?).returns(true)
+      consumer.subscribe(topic)
+
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30
+
+      while consumer.assignment.empty?
+        raise "no assignment" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+        consumer.poll(100)
+      end
+    end
+
+    after { consumer.close }
+
+    it "shows the preview without the submit button" do
+      get path, topic: topic, position: "earliest"
+
+      assert_ok
+      assert_body("Consumer Group Has Members")
+      assert_body("New offset")
+      refute_body(%(<button type="submit" class="btn btn-error))
+    end
+
+    it "keeps the offsets on submit" do
+      post path, topic: topic, position: "earliest"
+
+      assert_ok
+      assert_body("Consumer Group Has Members")
+      assert_equal({ 0 => 3, 1 => 4 }, committed.fetch(topic))
     end
   end
 end

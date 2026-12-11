@@ -161,4 +161,56 @@ describe_current do
       refute(exists?(consumer_group_id))
     end
   end
+
+  %w[copy rename].each do |action|
+    describe "#{action} of a consumer group without committed offsets" do
+      before do
+        policy.stubs(:"#{action}?").returns(true)
+        Karafka::Admin.delete_consumer_group_offsets(consumer_group_id, [topic])
+
+        post "health/consumer_groups/#{consumer_group_id}/#{action}", target: target_id
+      end
+
+      it "reports that nothing was done" do
+        assert_ok
+        assert_body("This consumer group has no committed offsets")
+        refute(exists?(target_id))
+        assert(exists?(consumer_group_id))
+      end
+    end
+  end
+
+  describe "copying a consumer group with members" do
+    let(:consumer) do
+      Rdkafka::Config.new(
+        Karafka::App.config.kafka.merge(
+          "group.id": consumer_group_id,
+          "client.id": "copies-controller-test",
+          "enable.auto.commit": false
+        )
+      ).consumer
+    end
+
+    before do
+      policy.stubs(:copy?).returns(true)
+      consumer.subscribe(topic)
+
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30
+
+      while consumer.assignment.empty?
+        raise "no assignment" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+        consumer.poll(100)
+      end
+
+      post "health/consumer_groups/#{consumer_group_id}/copy", target: target_id
+    end
+
+    after { consumer.close }
+
+    it "copies its offsets to the target" do
+      assert_equal(302, response.status)
+      assert_equal({ topic => { 0 => 3, 1 => 4 } }, committed(target_id))
+    end
+  end
 end

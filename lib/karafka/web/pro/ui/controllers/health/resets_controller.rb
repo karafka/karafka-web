@@ -41,7 +41,10 @@ module Karafka
               # Format of the `datetime-local` input value
               TIME_FORMAT = /\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}\z/
 
-              private_constant :TIME_FORMAT
+              # Kafka offsets are signed 64-bit integers
+              MAX_OFFSET = (2**63) - 1
+
+              private_constant :TIME_FORMAT, :MAX_OFFSET
 
               # Renders the reset form and, once a position is selected, the preview of the reset
               #
@@ -113,20 +116,26 @@ module Karafka
               def parse_value
                 case @position
                 when "offset"
-                  return @value.to_i if @value.match?(/\A\d+\z/)
+                  offset = @value.match?(/\A\d+\z/) ? @value.to_i : -1
+
+                  return offset if offset.between?(0, MAX_OFFSET)
 
                   @errors << "Offset needs to be an integer that is 0 or greater"
                 when "time"
                   if @value.match?(TIME_FORMAT)
-                    begin
-                      return Time.utc(*@value.scan(/\d+/).map(&:to_i))
-                    rescue ArgumentError
-                      nil
-                    end
+                    # Time.utc rolls invalid dates over (Feb 30 becomes Mar 2), so we reject times
+                    # that do not format back to the input
+                    time = Time.utc(*@value.scan(/\d+/).map(&:to_i))
+
+                    return time if time.strftime("%Y-%m-%dT%H:%M") == @value
                   end
 
                   @errors << "Time needs to be a valid UTC date and time"
                 end
+
+                nil
+              rescue ArgumentError
+                @errors << "Time needs to be a valid UTC date and time"
 
                 nil
               end

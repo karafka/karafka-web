@@ -71,7 +71,7 @@ module Karafka
                 topics_names = @consumer_group.offsets.map { |partition| partition[:topic_name] }.uniq
 
                 begin
-                  if rename
+                  done = if rename
                     ::Karafka::Admin.rename_consumer_group(@consumer_group.id, @target, topics_names)
                   else
                     ::Karafka::Admin.copy_consumer_group(@consumer_group.id, @target, topics_names)
@@ -80,6 +80,10 @@ module Karafka
                   return new(group_id, rename, errors: ["Consumer group #{e.message} has members"])
                 rescue Rdkafka::RdkafkaError, Rdkafka::Config::ConfigError => e
                   return new(group_id, rename, form_error: e)
+                end
+
+                unless done
+                  return new(group_id, rename, errors: ["This consumer group has no committed offsets"])
                 end
 
                 redirect(
