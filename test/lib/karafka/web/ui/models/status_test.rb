@@ -254,7 +254,7 @@ describe_current do
         assert_equal("halted", status.partitions.to_s)
         assert_equal("halted", result.to_s)
         assert_equal(:topics, result.halted_by)
-        assert_equal(:topics, status.routing_topics_presence.halted_by)
+        assert_equal(:topics, status.consumers_reports_schema_state.halted_by)
       end
     end
 
@@ -774,14 +774,64 @@ describe_current do
   describe "#routing_topics_presence" do
     let(:result) { status.routing_topics_presence }
 
-    context "when there is no state computation" do
+    context "when the consumers reporting chain halted" do
       before { ready_topics }
 
-      it "expect to halt" do
-        refute(result.success?)
-        assert_equal("halted", result.to_s)
+      it "expect to run and pass, because only the cluster metadata is needed" do
+        assert_equal("failure", status.state_calculation.to_s)
+        assert(result.success?)
+        assert_equal("success", result.to_s)
         assert_equal([], result.details)
-        assert_equal("failures", result.partial_namespace)
+        assert_equal("successes", result.partial_namespace)
+      end
+
+      context "when a routed topic is missing from the cluster" do
+        let(:non_existing_topic) { generate_topic_name }
+
+        before do
+          topic_name = non_existing_topic
+
+          draw_routes do
+            consumer_group "user_group" do
+              topic topic_name do
+                consumer Karafka::BaseConsumer
+              end
+            end
+          end
+        end
+
+        it "expect to warn about the missing topic" do
+          assert(result.success?)
+          assert_equal("warning", result.to_s)
+          assert_includes(result.details, non_existing_topic)
+          assert_equal("warnings", result.partial_namespace)
+        end
+      end
+    end
+
+    context "when the Web UI topics are missing" do
+      let(:non_existing_topic) { generate_topic_name }
+      let(:missing_web_topic) { generate_topic_name }
+
+      before do
+        Karafka::Web.config.topics.consumers.reports.name = generate_topic_name
+        Karafka::App.routes.first.topics.first.stubs(:name).returns(missing_web_topic)
+
+        topic_name = non_existing_topic
+
+        draw_routes do
+          consumer_group "user_group" do
+            topic topic_name do
+              consumer Karafka::BaseConsumer
+            end
+          end
+        end
+      end
+
+      it "expect to report the user topic only, because the topics check covers ours" do
+        assert_equal("failure", status.topics.to_s)
+        assert_equal("warning", result.to_s)
+        assert_equal([non_existing_topic], result.details)
       end
     end
 
@@ -819,7 +869,15 @@ describe_current do
         let(:non_existing_topic) { generate_topic_name }
 
         before do
-          Karafka::App.routes.first.topics.first.stubs(:name).returns(non_existing_topic)
+          topic_name = non_existing_topic
+
+          draw_routes do
+            consumer_group "user_group" do
+              topic topic_name do
+                consumer Karafka::BaseConsumer
+              end
+            end
+          end
         end
 
         it "expect to warn" do
