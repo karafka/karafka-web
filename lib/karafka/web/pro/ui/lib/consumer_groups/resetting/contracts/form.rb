@@ -46,7 +46,10 @@ module Karafka
                   # Kafka offsets and timestamps are signed 64-bit integers
                   MAX_INT64 = (2**63) - 1
 
-                  private_constant :MAX_INT64
+                  # Fields holding the value of the offset types that need one
+                  VALUE_FIELDS = { "offset" => :offset, "timestamp" => :timestamp }.freeze
+
+                  private_constant :MAX_INT64, :VALUE_FIELDS
 
                   configure do |config|
                     config.error_messages = YAML.safe_load_file(
@@ -71,16 +74,14 @@ module Karafka
                   end
 
                   virtual do |data|
-                    field = data[:offset_type]
+                    field = VALUE_FIELDS[data[:offset_type]]
+                    value = data[field]
 
-                    next unless %w[offset timestamp].include?(field)
-
-                    value = data[field.to_sym]
-
+                    # Offset types without a value (earliest and latest) have no field to check
                     next unless value.is_a?(String)
                     next if value.match?(/\A\d+\z/) && value.to_i <= MAX_INT64
 
-                    [[[field.to_sym], :format]]
+                    [[[field], :format]]
                   end
                 end
               end
