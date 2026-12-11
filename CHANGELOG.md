@@ -101,6 +101,7 @@
 - [Fix] Do not link a partition of -1 or its offsets to the Explorer in the Pro error details (#1459).
 - [Fix] Show the `Halted` label again on Status page checks that did not run, and name the failed check they wait for.
 - [Fix] Show the incompatible command page instead of an error when a commands topic message has an unknown type (Pro).
+- [Fix] Show the Status page routing topics presence warning even when nothing reports to the Web UI.
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).
