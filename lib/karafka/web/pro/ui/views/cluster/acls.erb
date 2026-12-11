@@ -41,11 +41,13 @@
 <div class="col-span-12">
   <% if @acls.empty? && filtering? %>
     <%== partial 'shared/no_filter_results' %>
-  <% elsif @acls.empty? %>
+  <% elsif @acls.empty? && params.current_page <= 1 %>
     <%# The bundled librdkafka reports an empty list for a cluster without an authorizer and for a
         user not allowed to describe ACLs, so these cases cannot be told apart here and share one
         message (confluentinc/librdkafka#5654). %>
     <% empty_state('No ACLs to show: the cluster has none, does not enforce authorization, or the Web UI user cannot describe ACLs.') %>
+  <% elsif @acls.empty? %>
+    <%== partial 'shared/no_paginated_data' %>
   <% else %>
     <div class="data-table-wrapper">
       <table class="data-table">

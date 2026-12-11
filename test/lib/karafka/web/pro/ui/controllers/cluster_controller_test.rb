@@ -650,6 +650,33 @@ describe_current do
       end
     end
 
+    context "when there are more rules than fit on one page" do
+      let(:rules) do
+        (1..26).map { |i| rule.call(resource_name: format("topic-%02d", i)) }
+      end
+
+      context "when we visit the second page" do
+        before { get "cluster/acls?page=2" }
+
+        it "shows only the rules of that page" do
+          assert_ok
+          assert_body("topic-26")
+          refute_body("topic-01")
+          assert_body(pagination)
+        end
+      end
+
+      context "when we visit a page past the last one" do
+        before { get "cluster/acls?page=100000000" }
+
+        it do
+          assert_ok
+          assert_body(pagination)
+          assert_body(no_meaningful_results)
+        end
+      end
+    end
+
     context "when filtering by a matching keyword" do
       before { get_filtered("cluster/acls", "group-a") }
 

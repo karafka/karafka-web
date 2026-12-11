@@ -157,14 +157,20 @@ module Karafka
               render
             end
 
-            # Lists the ACL rules of the cluster (read-only).
+            # Lists the ACL rules of the cluster (read-only), paginated like the other growing
+            # cluster listings.
             #
             # @note With the bundled librdkafka a cluster without an authorizer or a user not
             #   allowed to describe ACLs yields an empty list instead of a broker error, so the
             #   view shows one neutral message for all three empty cases and does not try to tell
             #   them apart (confluentinc/librdkafka#5654).
             def acls
-              @acls = filter(sort(Models::Cluster::Acl.all))
+              @acls, last_page = Paginators::Arrays.call(
+                filter(sort(Models::Cluster::Acl.all)),
+                @params.current_page
+              )
+
+              paginate(@params.current_page, !last_page)
 
               render
             end
