@@ -157,8 +157,6 @@ module Karafka
               def delete(group_id)
                 management!(group_id)
 
-                return edit(group_id) unless @consumer_group.members.empty?
-
                 begin
                   ::Karafka::Admin.delete_consumer_group(@consumer_group.id)
                 rescue ::Karafka::Errors::ConsumerGroupNotEmptyError

@@ -65,7 +65,7 @@ module Karafka
               def update(group_id)
                 bootstrap!(group_id)
 
-                return edit(group_id) unless @plan && @consumer_group.members.empty?
+                return edit(group_id) unless @plan
 
                 begin
                   @plan.apply
