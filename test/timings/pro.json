@@ -117,6 +117,7 @@
   "test/lib/karafka/web/pro/ui/helpers/health_helper_test.rb": 0.1,
   "test/lib/karafka/web/pro/ui/helpers/actions_helper_test.rb": 0.02,
   "test/lib/karafka/web/pro/ui/helpers/cluster_helper_test.rb": 0.1,
+  "test/lib/karafka/web/pro/ui/helpers/commands_helper_test.rb": 0.05,
   "test/lib/karafka/web/pro/ui/lib/health/contracts/config_test.rb": 0.075,
   "test/lib/karafka/web/pro/ui/lib/cluster/contracts/config_test.rb": 0.075,
   "test/lib/karafka/web/pro/ui/models/cluster/consumer_group_test.rb": 3.0,
