@@ -43,7 +43,7 @@ module Karafka
               # @param rename [Boolean] true when the source consumer group should be deleted
               # @param form_error [Rdkafka::RdkafkaError, Rdkafka::Config::ConfigError, nil] error
               #   of a failed copy
-              def new(group_id, rename:, form_error: nil)
+              def new(group_id, rename, form_error: nil)
                 bootstrap!(group_id, rename)
 
                 @form_error = form_error
@@ -55,7 +55,7 @@ module Karafka
               #
               # @param group_id [String] consumer group id
               # @param rename [Boolean] true when the source consumer group should be deleted
-              def create(group_id, rename:)
+              def create(group_id, rename)
                 bootstrap!(group_id, rename)
 
                 @target = @params.fetch(:target, "").strip
@@ -63,7 +63,7 @@ module Karafka
                 if @target.empty? || @target == @consumer_group.id
                   @errors << "Target consumer group needs to be different from this one"
 
-                  return new(group_id, rename: rename)
+                  return new(group_id, rename)
                 end
 
                 topics_names = @consumer_group.offsets.map { |partition| partition[:topic_name] }.uniq
@@ -77,9 +77,9 @@ module Karafka
                 rescue ::Karafka::Errors::ConsumerGroupNotEmptyError => e
                   @errors << "Consumer group #{e.message} has members"
 
-                  return new(group_id, rename: rename)
+                  return new(group_id, rename)
                 rescue Rdkafka::RdkafkaError, Rdkafka::Config::ConfigError => e
-                  return new(group_id, rename: rename, form_error: e)
+                  return new(group_id, rename, form_error: e)
                 end
 
                 redirect(

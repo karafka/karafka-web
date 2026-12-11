@@ -149,19 +149,19 @@ module Karafka
                   copies_controller = build(Controllers::Health::CopiesController)
 
                   r.get "copy" do
-                    copies_controller.new(group_id, rename: false)
+                    copies_controller.new(group_id, false)
                   end
 
                   r.post "copy" do
-                    copies_controller.create(group_id, rename: false)
+                    copies_controller.create(group_id, false)
                   end
 
                   r.get "rename" do
-                    copies_controller.new(group_id, rename: true)
+                    copies_controller.new(group_id, true)
                   end
 
                   r.post "rename" do
-                    copies_controller.create(group_id, rename: true)
+                    copies_controller.create(group_id, true)
                   end
 
                   # A bare consumer group path defaults to its overview. Unknown pages are 404s.
