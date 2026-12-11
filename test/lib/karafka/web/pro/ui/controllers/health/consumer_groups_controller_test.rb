@@ -853,11 +853,9 @@ describe_current do
       end
 
       context "when the consumer group has members" do
-        let(:group_id) { stable_group_id }
-
         before do
           start_member
-          delete "health/consumer_groups/#{group_id}/delete"
+          delete "health/consumer_groups/#{stable_group_id}/delete"
         end
 
         after { consumer.close }
@@ -865,7 +863,7 @@ describe_current do
         it "refuses and keeps it" do
           assert_ok
           assert_body("Consumer Group Has Members")
-          assert(exists)
+          assert(Karafka::Admin.list_consumer_groups.any? { |group| group[:group_id] == stable_group_id })
         end
       end
 
