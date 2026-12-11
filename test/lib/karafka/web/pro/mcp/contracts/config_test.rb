@@ -32,7 +32,6 @@ describe_current do
   let(:contract) { described_class.new }
   let(:params) do
     {
-      topics: { trails: { name: "trails-topic", config: { "cleanup.policy": "delete" } } },
       mcp: {
         changing_tools: [],
         web_ui_path: "",
@@ -124,24 +123,6 @@ describe_current do
 
   context "when fail_closed_reads is not a boolean" do
     before { params[:mcp][:audit][:fail_closed_reads] = "yes" }
-
-    it { refute(contract.call(params).success?) }
-  end
-
-  context "when trails topic does not match the regexp" do
-    before { params[:topics][:trails][:name] = "invalid topic!" }
-
-    it { refute(contract.call(params).success?) }
-  end
-
-  context "when trails topic config is empty" do
-    before { params[:topics][:trails][:config] = {} }
-
-    it { refute(contract.call(params).success?) }
-  end
-
-  context "when trails topic config has non-symbol keys" do
-    before { params[:topics][:trails][:config] = { "cleanup.policy" => "delete" } }
 
     it { refute(contract.call(params).success?) }
   end

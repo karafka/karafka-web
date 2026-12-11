@@ -42,6 +42,11 @@ describe_current do
       .map { |message| JSON.parse(message.raw_payload) }
   end
   let(:record) { records.last }
+  # The shared setup aliases default to acked, so these distinct doubles tell which producer a
+  # write goes to
+  let(:default_producer) { stub }
+  let(:acked_producer) { stub }
+  let(:fully_acked_producer) { stub }
 
   before { Karafka::Web.config.topics.trails.name = audit_topic }
 
@@ -53,6 +58,22 @@ describe_current do
       assert_equal("intent", record["type"])
       assert_equal(call_id, record["call_id"])
       refute(record.key?("outcome"))
+    end
+
+    context "when the producers are distinct doubles" do
+      before do
+        Karafka::Web.producers.stubs(:default).returns(default_producer)
+        Karafka::Web.producers.stubs(:acked).returns(acked_producer)
+        Karafka::Web.producers.stubs(:fully_acked).returns(fully_acked_producer)
+      end
+
+      it "waits for the write on the fully acked producer" do
+        fully_acked_producer.expects(:produce_sync).once
+        default_producer.expects(:produce_sync).never
+        acked_producer.expects(:produce_sync).never
+
+        assert(audit.intent(call_id, "karafka_test_change", arguments))
+      end
     end
   end
 
@@ -91,43 +112,29 @@ describe_current do
         assert_equal({ "remote_ip" => "10.0.0.1", "user_agent" => "agent/1.0" }, record["actor"])
       end
     end
-  end
 
-  context "when the producers are distinct doubles" do
-    # The shared setup aliases default to acked, so stub the producers facade to distinct doubles
-    # to tell which producer a write goes to.
-    let(:default_producer) { stub }
-    let(:acked_producer) { stub }
-    let(:fully_acked_producer) { stub }
+    context "when the producers are distinct doubles" do
+      before do
+        Karafka::Web.producers.stubs(:default).returns(default_producer)
+        Karafka::Web.producers.stubs(:acked).returns(acked_producer)
+        Karafka::Web.producers.stubs(:fully_acked).returns(fully_acked_producer)
+      end
 
-    before do
-      Karafka::Web.producers.stubs(:default).returns(default_producer)
-      Karafka::Web.producers.stubs(:acked).returns(acked_producer)
-      Karafka::Web.producers.stubs(:fully_acked).returns(fully_acked_producer)
-    end
+      it "hands the async write to the default producer" do
+        default_producer.expects(:produce_async).once
+        acked_producer.expects(:produce_async).never
+        fully_acked_producer.expects(:produce_sync).never
 
-    it "hands the async result write to the default producer" do
-      default_producer.expects(:produce_async).once
-      acked_producer.expects(:produce_async).never
-      fully_acked_producer.expects(:produce_sync).never
+        assert(audit.result(call_id, "karafka_test", arguments, outcome: "ok", sync: false))
+      end
 
-      assert(audit.result(call_id, "karafka_test", arguments, outcome: "ok", sync: false))
-    end
+      it "waits for the sync write on the fully acked producer" do
+        fully_acked_producer.expects(:produce_sync).once
+        default_producer.expects(:produce_sync).never
+        acked_producer.expects(:produce_sync).never
 
-    it "waits for the sync result write on the fully acked producer" do
-      fully_acked_producer.expects(:produce_sync).once
-      default_producer.expects(:produce_sync).never
-      acked_producer.expects(:produce_sync).never
-
-      assert(audit.result(call_id, "karafka_test", arguments, outcome: "ok", sync: true))
-    end
-
-    it "waits for the intent write on the fully acked producer" do
-      fully_acked_producer.expects(:produce_sync).once
-      default_producer.expects(:produce_sync).never
-      acked_producer.expects(:produce_sync).never
-
-      assert(audit.intent(call_id, "karafka_test_change", arguments))
+        assert(audit.result(call_id, "karafka_test", arguments, outcome: "ok", sync: true))
+      end
     end
   end
 

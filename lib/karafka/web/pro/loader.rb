@@ -99,6 +99,7 @@ module Karafka
             Ui::Lib::Explorer::Search.post_setup(config)
             Ui::Lib::Health.post_setup(config)
             Ui::Lib::Cluster.post_setup(config)
+            Trails.post_setup(config)
             Mcp::Contracts::Config.new.validate!(config.to_h)
 
             config.commanding.listeners.each do |listener|
