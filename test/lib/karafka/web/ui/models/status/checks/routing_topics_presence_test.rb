@@ -34,7 +34,7 @@ describe_current do
       end
 
       let(:consumer_group) do
-        stub(topics: topics_collection)
+        stub(name: "user_group", topics: topics_collection)
       end
 
       before do
@@ -63,7 +63,7 @@ describe_current do
       end
 
       let(:consumer_group) do
-        stub(topics: topics_collection)
+        stub(name: "user_group", topics: topics_collection)
       end
 
       before do
@@ -108,7 +108,7 @@ describe_current do
       end
 
       let(:consumer_group) do
-        stub(topics: topics_collection)
+        stub(name: "user_group", topics: topics_collection)
       end
 
       before do
@@ -137,7 +137,7 @@ describe_current do
       end
 
       let(:consumer_group) do
-        stub(topics: topics_collection)
+        stub(name: "user_group", topics: topics_collection)
       end
 
       before do
