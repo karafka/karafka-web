@@ -57,7 +57,7 @@ module Karafka
               end
 
               # Moves the committed offsets to the planned position. A timestamp reset commits the
-              # previewed offsets, so it moves exactly where the preview showed.
+              # offsets this plan resolved, so Karafka does not look the timestamp up again.
               #
               # @raise [Karafka::Errors::ConsumerGroupNotEmptyError] when the consumer group has
               #   members
