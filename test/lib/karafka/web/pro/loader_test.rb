@@ -100,4 +100,19 @@ describe_current do
       end
     end
   end
+
+  describe "#post_setup_all" do
+    context "when the trails topic name is invalid" do
+      before do
+        Karafka.monitor.stubs(:subscribe)
+        Karafka::Web.config.topics.trails.name = "invalid topic!"
+      end
+
+      it "expect to reject the config" do
+        assert_raises(Karafka::Errors::InvalidConfigurationError) do
+          described_class.post_setup_all(Karafka::Web.config)
+        end
+      end
+    end
+  end
 end
