@@ -32,7 +32,7 @@ module Karafka
   module Web
     module Pro
       module Mcp
-        # The one place every changing tool goes through before it acts. It keeps the MCP audit
+        # The one place every changing tool goes through before it acts. It keeps the trails
         # topic out of reach of the MCP tools, so agents cannot alter or remove their own trail
         module Guard
           # Kinds of changes a changing tool can make to a topic
@@ -62,9 +62,9 @@ module Karafka
                 raise Errors::Mcp::PolicyDeniedError, "Changing tool does not name the topics it changes"
               end
 
-              return unless topics.include?(::Karafka::Web.config.topics.mcp_audit.name)
+              return unless topics.include?(::Karafka::Web.config.topics.trails.name)
 
-              raise Errors::Mcp::PolicyDeniedError, "The MCP audit topic cannot be changed through MCP"
+              raise Errors::Mcp::PolicyDeniedError, "The trails topic cannot be changed through MCP"
             end
           end
         end

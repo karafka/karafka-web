@@ -31,23 +31,21 @@
 module Karafka
   module Web
     module Pro
-      module Mcp
-        class Audit
-          # Settings of the MCP audit topic. Pro injects them as `topics.mcp_audit`, so OSS has no
-          # such topic
-          class Config
-            extend ::Karafka::Core::Configurable
+      module Trails
+        # Settings of the trails topic, the shared log of changes (e.g. MCP tool calls). Pro
+        # injects them as `topics.trails`, so OSS has no such topic
+        class Config
+          extend ::Karafka::Core::Configurable
 
-            setting :name, default: "karafka_mcp_audit"
+          setting :name, default: "karafka_trails"
 
-            # Long retention so agents actions can be reviewed after an incident
-            setting :config, default: {
-              "cleanup.policy": "delete",
-              "retention.ms": 365 * 24 * 60 * 60 * 1_000 # 1 year
-            }
+          # Long retention so changes can be reviewed after an incident
+          setting :config, default: {
+            "cleanup.policy": "delete",
+            "retention.ms": 365 * 24 * 60 * 60 * 1_000 # 1 year
+          }
 
-            configure
-          end
+          configure
         end
       end
     end

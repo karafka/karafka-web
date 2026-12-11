@@ -32,13 +32,16 @@ module Karafka
   module Web
     module Pro
       module Mcp
-        # Writes one audit record per `tools/call` to the MCP audit topic, so users can review
+        # Writes one audit record per `tools/call` to the trails topic, so users can review
         # what agents did. Changing tools also get an intent record written before they act
         class Audit
           include ::Karafka::Core::Helpers::Time
 
           # Version of the audit record format
           SCHEMA_VERSION = "1.0.0"
+
+          # Names the writer of the records in the shared trails topic
+          SOURCE = "mcp"
 
           # Keys with these in their names hold credentials and are never written
           SECRET_SCOPES = %w[
@@ -59,6 +62,7 @@ module Karafka
           MAX_SUMMARY_STRING_SIZE = 128
 
           private_constant(
+            :SOURCE,
             :SECRET_SCOPES,
             :MAX_STRING_SIZE,
             :MAX_ITEMS,
@@ -164,10 +168,11 @@ module Karafka
             {
               schema_version: SCHEMA_VERSION,
               id: SecureRandom.uuid,
+              source: SOURCE,
               call_id: call_id,
               type: type,
               dispatched_at: float_now,
-              tool: sanitize(tool),
+              action: sanitize(tool),
               arguments: arguments_record(arguments),
               actor: actor
             }
@@ -178,7 +183,7 @@ module Karafka
           # @return [Boolean] true when written
           def write(payload, sync:)
             message = {
-              topic: ::Karafka::Web.config.topics.mcp_audit.name,
+              topic: ::Karafka::Web.config.topics.trails.name,
               key: payload[:call_id],
               payload: payload.to_json
             }

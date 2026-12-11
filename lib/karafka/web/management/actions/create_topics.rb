@@ -84,21 +84,21 @@ module Karafka
               created(consumers_commands_topic.name)
             end
 
-            # The MCP audit topic settings exist only in Pro
+            # The trails topic settings exist only in Pro
             if ::Karafka.pro?
-              mcp_audit_topic = ::Karafka::Web.config.topics.mcp_audit
+              trails_topic = ::Karafka::Web.config.topics.trails
 
-              if existing_topics_names.include?(mcp_audit_topic.name)
-                exists(mcp_audit_topic.name)
+              if existing_topics_names.include?(trails_topic.name)
+                exists(trails_topic.name)
               else
-                creating(mcp_audit_topic.name)
+                creating(trails_topic.name)
                 ::Karafka::Admin.create_topic(
-                  mcp_audit_topic.name,
+                  trails_topic.name,
                   1,
                   replication_factor,
-                  mcp_audit_topic.config
+                  trails_topic.config
                 )
-                created(mcp_audit_topic.name)
+                created(trails_topic.name)
               end
             end
 

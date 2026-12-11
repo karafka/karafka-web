@@ -43,7 +43,7 @@ describe_current do
   end
   let(:record) { records.last }
 
-  before { Karafka::Web.config.topics.mcp_audit.name = audit_topic }
+  before { Karafka::Web.config.topics.trails.name = audit_topic }
 
   after { Karafka::Web.config.mcp.audit.actor = nil }
 
@@ -73,11 +73,12 @@ describe_current do
       it "writes one record with the call details" do
         assert_equal(1, records.size)
         assert_equal("1.0.0", record["schema_version"])
+        assert_equal("mcp", record["source"])
         assert_equal("result", record["type"])
         assert_equal(call_id, record["call_id"])
         assert_equal(call_id, Karafka::Admin.read_topic(audit_topic, 0, 1).first.key)
         refute_equal(call_id, record["id"])
-        assert_equal("karafka_errors_list", record["tool"])
+        assert_equal("karafka_errors_list", record["action"])
         assert_equal({ "limit" => 5 }, record["arguments"])
         assert_equal("ok", record["outcome"])
         assert_nil(record["error"])
@@ -195,7 +196,7 @@ describe_current do
     it "writes the rejection with the hash and the tool name cut" do
       assert_equal(1, records.size)
       assert_equal(50, record["arguments"].size)
-      assert_equal(1_027, record["tool"].size)
+      assert_equal(1_027, record["action"].size)
     end
   end
 

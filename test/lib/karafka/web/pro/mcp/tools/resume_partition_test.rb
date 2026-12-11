@@ -44,7 +44,7 @@ describe_current do
   end
 
   before do
-    Karafka::Web.config.topics.mcp_audit.name = audit_topic
+    Karafka::Web.config.topics.trails.name = audit_topic
     Karafka::Web.config.mcp.changing_tools = [described_class.name]
     failing.stubs(:produce_sync).raises(WaterDrop::Errors::ProduceError)
     Karafka::Web.config.topics.consumers.commands.name = commands_topic

@@ -38,7 +38,7 @@ describe_current do
   let(:copies) { Karafka::Admin.read_topic(target_topic, 0, 10) }
 
   before do
-    Karafka::Web.config.topics.mcp_audit.name = audit_topic
+    Karafka::Web.config.topics.trails.name = audit_topic
     Karafka::Web.config.mcp.changing_tools = [described_class.name]
     failing.stubs(:produce_sync).raises(WaterDrop::Errors::ProduceError)
     produce(topic, "hello", key: "k1")
@@ -92,7 +92,7 @@ describe_current do
   context "when it targets the audit topic" do
     let(:arguments) { { topic: topic, partition: 0, offset: 0, target_topic: audit_topic } }
 
-    it { assert_equal("The MCP audit topic cannot be changed through MCP", rpc_error["message"]) }
+    it { assert_equal("The trails topic cannot be changed through MCP", rpc_error["message"]) }
   end
 
   context "when the audit intent cannot be written" do

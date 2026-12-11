@@ -36,7 +36,7 @@ module Karafka
         class Config
           extend ::Karafka::Core::Configurable
 
-          # Audit log of the tools calls, written to the `topics.mcp_audit` topic
+          # Audit log of the tools calls, written to the `topics.trails` topic
           setting :audit do
             # Callable that gets the Rack env and returns who called (e.g. from the host app
             # auth). The actor identifies the caller only when the host app auth supplies it.

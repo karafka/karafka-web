@@ -43,7 +43,7 @@ module Karafka
             end
 
             nested(:topics) do
-              nested(:mcp_audit) do
+              nested(:trails) do
                 required(:name) do |val|
                   val.is_a?(String) && ::Karafka::Contracts::TOPIC_REGEXP.match?(val)
                 end

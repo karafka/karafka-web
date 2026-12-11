@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Verifies that the Web UI install without Pro creates the Web UI topics but not the MCP audit
+# Verifies that the Web UI install without Pro creates the Web UI topics but not the trails
 # topic, as its settings exist only in Pro.
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092).
@@ -23,18 +23,18 @@ File.write(boot_file, <<~RUBY)
   class KarafkaApp < Karafka::App
     setup do |config|
       config.kafka = { "bootstrap.servers": ENV.fetch("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:9092") }
-      config.client_id = "it-mcp-audit-#{suffix}"
+      config.client_id = "it-trails-#{suffix}"
     end
   end
 
   Karafka::Web.setup do |config|
     config.ui.sessions.secret = "#{SecureRandom.hex(64)}"
-    config.group_id = "it-mcp-audit-web-#{suffix}"
-    config.topics.errors.name = "it-mcp-audit-errors-#{suffix}"
-    config.topics.consumers.reports.name = "it-mcp-audit-reports-#{suffix}"
-    config.topics.consumers.states.name = "it-mcp-audit-states-#{suffix}"
-    config.topics.consumers.metrics.name = "it-mcp-audit-metrics-#{suffix}"
-    config.topics.consumers.commands.name = "it-mcp-audit-commands-#{suffix}"
+    config.group_id = "it-trails-web-#{suffix}"
+    config.topics.errors.name = "it-trails-errors-#{suffix}"
+    config.topics.consumers.reports.name = "it-trails-reports-#{suffix}"
+    config.topics.consumers.states.name = "it-trails-states-#{suffix}"
+    config.topics.consumers.metrics.name = "it-trails-metrics-#{suffix}"
+    config.topics.consumers.commands.name = "it-trails-commands-#{suffix}"
   end
 RUBY
 
@@ -55,5 +55,5 @@ installed = 30.times.any? do
 end
 
 exit(1) unless installed
-exit(1) unless install_out.include?("it-mcp-audit-errors-#{suffix}")
-exit(1) if install_out.include?("mcp_audit")
+exit(1) unless install_out.include?("it-trails-errors-#{suffix}")
+exit(1) if install_out.include?("karafka_trails")

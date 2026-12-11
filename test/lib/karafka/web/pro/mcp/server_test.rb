@@ -333,7 +333,7 @@ describe_current do
     end
 
     before do
-      Karafka::Web.config.topics.mcp_audit.name = audit_topic
+      Karafka::Web.config.topics.trails.name = audit_topic
       failing.stubs(:produce_sync).raises(WaterDrop::Errors::ProduceError)
       failing.stubs(:produce_async).raises(WaterDrop::Errors::ProduceError)
     end
@@ -345,7 +345,7 @@ describe_current do
         refute(result["isError"])
         assert_equal(1, records.size)
         assert_equal("result", records.first["type"])
-        assert_equal("karafka_overview", records.first["tool"])
+        assert_equal("karafka_overview", records.first["action"])
         assert_equal("ok", records.first["outcome"])
         assert_equal("10.0.0.2", records.first.dig("actor", "remote_ip"))
         assert_kind_of(Float, records.first["duration"])
@@ -359,7 +359,7 @@ describe_current do
       it "writes the rejection" do
         assert_equal(code(:invalid_params), rpc_error["code"])
         assert_equal(1, records.size)
-        assert_equal("karafka_message", records.first["tool"])
+        assert_equal("karafka_message", records.first["action"])
         assert_equal("rejected", records.first["outcome"])
       end
     end
@@ -386,7 +386,7 @@ describe_current do
           it "writes one result record without the message data" do
             refute(result["isError"])
             assert_equal(1, records.size)
-            assert_equal(name, records.first["tool"])
+            assert_equal(name, records.first["action"])
             assert_equal("ok", records.first["outcome"])
             refute_includes(records.first.to_json, "jane@example.com")
           end
@@ -424,7 +424,7 @@ describe_current do
         assert_equal(code(:invalid_params), rpc_error["code"])
         assert_equal(1, records.size)
         assert_equal("rejected", records.first["outcome"])
-        assert_equal("karafka_unknown", records.first["tool"])
+        assert_equal("karafka_unknown", records.first["action"])
         assert_equal("Unknown tool: karafka_unknown", records.first["error"])
       end
     end
@@ -435,7 +435,7 @@ describe_current do
       it "writes the rejection with the name and the error cut" do
         assert_equal(code(:invalid_params), rpc_error["code"])
         assert_equal(1, records.size)
-        assert_equal(1_027, records.first["tool"].size)
+        assert_equal(1_027, records.first["action"].size)
         assert_equal(1_027, records.first["error"].size)
         assert(records.first["error"].start_with?("Unknown tool: xxx"))
         assert(records.first["error"].end_with?("..."))
@@ -512,7 +512,7 @@ describe_current do
         assert_equal(1, records.size)
         assert_equal("rejected", records.first["outcome"])
         assert_equal("Forbidden", records.first["error"])
-        assert_equal("karafka_overview", records.first["tool"])
+        assert_equal("karafka_overview", records.first["action"])
       end
     end
 
@@ -669,7 +669,7 @@ describe_current do
 
         it "refuses the call without acting and writes the rejection" do
           assert_equal(code(:invalid_params), rpc_error["code"])
-          assert_equal("The MCP audit topic cannot be changed through MCP", rpc_error["message"])
+          assert_equal("The trails topic cannot be changed through MCP", rpc_error["message"])
           assert_empty(executions)
           assert_equal(%w[rejected], records.map { |record| record["outcome"] })
         end

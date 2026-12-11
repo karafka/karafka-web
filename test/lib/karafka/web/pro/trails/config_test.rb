@@ -37,7 +37,7 @@ describe_current do
   end
 
   let(:create) { Karafka::Web::Management::Actions::CreateTopics.new.call(1) }
-  let(:mcp_audit_topic) { generate_topic_name }
+  let(:trails_topic) { generate_topic_name }
 
   before do
     # Delete removes all the Web UI topics, so none of them may point at the shared ones
@@ -46,14 +46,14 @@ describe_current do
     Karafka::Web.config.topics.consumers.reports.name = generate_topic_name
     Karafka::Web.config.topics.consumers.commands.name = generate_topic_name
     Karafka::Web.config.topics.errors.name = generate_topic_name
-    Karafka::Web.config.topics.mcp_audit.name = mcp_audit_topic
+    Karafka::Web.config.topics.trails.name = trails_topic
   end
 
-  it "expect to be injected as the MCP audit topic settings" do
-    assert_equal(described_class.config.to_h, Karafka::Web.config.topics.mcp_audit.to_h)
+  it "expect to be injected as the trails topic settings" do
+    assert_equal(described_class.config.to_h, Karafka::Web.config.topics.trails.to_h)
   end
 
-  it "expect to keep the audit records for a year" do
+  it "expect to keep the records for a year" do
     assert_equal(
       { "cleanup.policy": "delete", "retention.ms": 31_536_000_000 },
       described_class.config.config
@@ -67,26 +67,26 @@ describe_current do
     refute(declared.active?)
   end
 
-  context "when the Web UI topics are created and the MCP audit topic exists" do
-    let(:mcp_audit_topic) { create_topic }
+  context "when the Web UI topics are created and the trails topic exists" do
+    let(:trails_topic) { create_topic }
 
-    before { produce(mcp_audit_topic, {}.to_json) }
+    before { produce(trails_topic, {}.to_json) }
 
     it "expect not to create it again" do
       capture_io { create }
 
-      assert_equal(1, Karafka::Admin.read_topic(mcp_audit_topic, 0, 100).size)
+      assert_equal(1, Karafka::Admin.read_topic(trails_topic, 0, 100).size)
     end
   end
 
-  context "when the Web UI topics are created and the MCP audit topic does not exist" do
+  context "when the Web UI topics are created and the trails topic does not exist" do
     it "expect to create it with its configured topic config" do
       capture_io { create }
 
-      assert_includes(topics.call, mcp_audit_topic)
+      assert_includes(topics.call, trails_topic)
 
       configs = Karafka::Admin::Configs
-        .describe(Karafka::Admin::Configs::Resource.new(type: :topic, name: mcp_audit_topic))
+        .describe(Karafka::Admin::Configs::Resource.new(type: :topic, name: trails_topic))
         .first
         .configs
         .to_h { |config| [config.name, config.value] }
@@ -97,22 +97,22 @@ describe_current do
   end
 
   context "when the Web UI topics are deleted" do
-    let(:mcp_audit_topic) { create_topic }
+    let(:trails_topic) { create_topic }
 
     it "expect to remove it" do
       capture_io { Karafka::Web::Management::Actions::DeleteTopics.new.call }
 
-      refute_includes(topics.call, mcp_audit_topic)
+      refute_includes(topics.call, trails_topic)
     end
   end
 
   context "when the Web UI topics are deleted for a reset" do
-    let(:mcp_audit_topic) { create_topic }
+    let(:trails_topic) { create_topic }
 
     it "expect to keep it" do
-      capture_io { Karafka::Web::Management::Actions::DeleteTopics.new.call(mcp_audit: false) }
+      capture_io { Karafka::Web::Management::Actions::DeleteTopics.new.call(trails: false) }
 
-      assert_includes(topics.call, mcp_audit_topic)
+      assert_includes(topics.call, trails_topic)
     end
   end
 end

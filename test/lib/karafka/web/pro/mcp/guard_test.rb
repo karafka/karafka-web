@@ -29,7 +29,7 @@
 # Contact: contact@karafka.io
 
 describe_current do
-  let(:audit_topic) { Karafka::Web.config.topics.mcp_audit.name }
+  let(:audit_topic) { Karafka::Web.config.topics.trails.name }
   let(:other_topic) { generate_topic_name }
   let(:tool_class) do
     operation = tool_operation
@@ -62,7 +62,7 @@ describe_current do
           described_class.check!(tool)
         end
 
-        assert_equal("The MCP audit topic cannot be changed through MCP", error.message)
+        assert_equal("The trails topic cannot be changed through MCP", error.message)
       end
     end
 
@@ -117,7 +117,7 @@ describe_current do
     let(:tool_operation) { :produce }
 
     before do
-      Karafka::Web.config.topics.mcp_audit.name = other_topic
+      Karafka::Web.config.topics.trails.name = other_topic
       tool.topics = [other_topic]
     end
 

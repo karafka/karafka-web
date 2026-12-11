@@ -174,7 +174,7 @@ describe_current do
     let(:call) { { name: "karafka_overview", arguments: {} } }
     let(:agent) { { "HTTP_USER_AGENT" => "claude-code/2.0", "REMOTE_ADDR" => "10.1.1.1" } }
 
-    before { Karafka::Web.config.topics.mcp_audit.name = audit_topic }
+    before { Karafka::Web.config.topics.trails.name = audit_topic }
 
     after { Karafka::Web.config.mcp.audit.actor = nil }
 
@@ -228,7 +228,7 @@ describe_current do
 
       it "answers and records each call" do
         assert_equal(%w[ok ok ok ok], records.map { |record| record["outcome"] })
-        assert_equal(calls.map { |tool_call| tool_call[:name] }, records.map { |record| record["tool"] })
+        assert_equal(calls.map { |tool_call| tool_call[:name] }, records.map { |record| record["action"] })
       end
     end
 
@@ -255,7 +255,7 @@ describe_current do
       it "refuses and records each call" do
         assert_equal([403] * 4, statuses)
         assert_equal(%w[rejected] * 4, records.map { |record| record["outcome"] })
-        assert_equal(calls.map { |tool_call| tool_call[:name] }, records.map { |record| record["tool"] })
+        assert_equal(calls.map { |tool_call| tool_call[:name] }, records.map { |record| record["action"] })
       end
     end
 
