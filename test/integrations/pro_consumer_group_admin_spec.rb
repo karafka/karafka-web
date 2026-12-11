@@ -5,35 +5,14 @@
 # that allow them.
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092) and a Pro license in
-# `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it prints a skip notice and passes, because
+# `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it passes without checking anything, because
 # Pro cannot load without one.
 
 require "bundler/setup"
 require "securerandom"
 require "rack/mock"
 
-if ENV["KARAFKA_PRO_LICENSE_TOKEN"].to_s.empty?
-  puts "Pro consumer group admin: SKIPPED (needs KARAFKA_PRO_LICENSE_TOKEN)"
-  exit 0
-end
-
-# Karafka picks Pro up while it loads, so the license has to be set before we require it
-module Karafka
-  License = Module.new do
-    class << self
-      def token
-        ENV.fetch("KARAFKA_PRO_LICENSE_TOKEN")
-      end
-
-      # Karafka needs both methods but verifies only the token, so a fallback covers environments
-      # that set no version
-      def version
-        ENV.fetch("KARAFKA_PRO_LICENSE_VERSION", "0")
-      end
-    end
-  end
-end
-
+require_relative "pro_license_helper"
 require "karafka"
 require "karafka/web"
 require_relative "helper"
@@ -93,23 +72,23 @@ post_env = { "HTTP_SEC_FETCH_SITE" => "same-origin" }
 committed = ->(id) { Karafka::Admin.read_committed_offsets(id).fetch(id) }
 gone = ->(id) { Karafka::Admin.list_consumer_groups.none? { |g| g[:group_id] == id } }
 
-preview = app.get("/health/consumer_groups/#{group}/reset?topic=#{topic}&position=latest")
+preview = app.get("/health/consumer_groups/#{group}/reset?topic=#{topic}&offset_type=latest")
 
-assert_equal(200, preview.status, "Reset preview status\n#{preview.body[0, 2_000]}")
+assert_equal(200, preview.status, "Reset preview status")
 assert_equal(1, preview.body.scan("New offset").size, "Reset preview shows the new offsets")
 assert_equal({ topic => { 0 => 1, 1 => 2 } }, committed.call(group), "Offsets after the preview")
 
 reset = app.post(
   "/health/consumer_groups/#{group}/reset",
-  post_env.merge(params: { topic: topic, position: "latest" })
+  post_env.merge(params: { topic: topic, offset_type: "latest" })
 )
 
-assert_equal(302, reset.status, "Reset status\n#{reset.body[0, 2_000]}")
+assert_equal(302, reset.status, "Reset status")
 assert_equal({ topic => { 0 => 5, 1 => 5 } }, committed.call(group), "Offsets after the reset")
 
 copied = app.post("/health/consumer_groups/#{group}/copy", post_env.merge(params: { target: copy }))
 
-assert_equal(302, copied.status, "Copy status\n#{copied.body[0, 2_000]}")
+assert_equal(302, copied.status, "Copy status")
 assert_equal({ topic => { 0 => 5, 1 => 5 } }, committed.call(copy), "Offsets of the copy")
 
 renamed_response = app.post(
@@ -117,15 +96,13 @@ renamed_response = app.post(
   post_env.merge(params: { target: renamed })
 )
 
-assert_equal(302, renamed_response.status, "Rename status\n#{renamed_response.body[0, 2_000]}")
+assert_equal(302, renamed_response.status, "Rename status")
 assert_equal({ topic => { 0 => 5, 1 => 5 } }, committed.call(renamed), "Offsets of the renamed group")
 assert(gone.call(copy), "The renamed group source is deleted")
 
 [group, renamed].each do |id|
   deleted = app.delete("/health/consumer_groups/#{id}/delete", post_env)
 
-  assert_equal(302, deleted.status, "Delete status of #{id}\n#{deleted.body[0, 2_000]}")
+  assert_equal(302, deleted.status, "Delete status of #{id}")
   assert(gone.call(id), "Consumer group #{id} is deleted")
 end
-
-puts "Pro consumer group admin: OK"

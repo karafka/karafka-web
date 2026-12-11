@@ -38,15 +38,8 @@ module Karafka
             # manage, to the earliest or latest offsets, to a time or to a given offset. The new
             # offsets are previewed before they are applied.
             class ResetsController < BaseController
-              # Format of the `datetime-local` input value
-              TIME_FORMAT = /\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}\z/
-
-              # Kafka offsets are signed 64-bit integers
-              MAX_OFFSET = (2**63) - 1
-
-              private_constant :TIME_FORMAT, :MAX_OFFSET
-
-              # Renders the reset form and, once a position is selected, the preview of the reset
+              # Renders the reset form and, once an offset type is selected, the preview of the
+              # reset
               #
               # @param group_id [String] consumer group id
               # @param form_error [Rdkafka::RdkafkaError, Rdkafka::Config::ConfigError, nil] error
@@ -89,55 +82,29 @@ module Karafka
 
                 @consumer_group = Models::Cluster::ConsumerGroup.find(group_id)
                 @offsets = @consumer_group.offsets
-                @topics_names = @offsets.map { |partition| partition[:topic_name] }.uniq
+                @topic_names = @offsets.map { |partition| partition[:topic_name] }.uniq
+                @reset_form = Lib::ConsumerGroups::Resetting::Normalizer.call(params)
+                @errors = {}
+                @plan = nil
 
-                @topic = @params.fetch(:topic, "")
-                @position = @params.fetch(:position, "")
-                @value = @params.fetch(:value, "")
-                @errors = []
+                return if @reset_form[:offset_type].empty?
 
-                return if @position.empty?
-
-                @errors << "Unknown position" unless Models::Cluster::OffsetsReset::POSITIONS.include?(@position)
-                @errors << "Unknown topic" unless @topic.empty? || @topics_names.include?(@topic)
-
-                value = parse_value
+                @errors = Lib::ConsumerGroups::Resetting::Contracts::Form.new.call(
+                  @reset_form.merge(topic_names: @topic_names)
+                ).errors
 
                 return unless @errors.empty?
 
+                topic = @reset_form[:topic]
+                offset_type = @reset_form[:offset_type]
+
                 partitions = @offsets.select do |partition|
-                  @topic.empty? || partition[:topic_name] == @topic
+                  topic.empty? || partition[:topic_name] == topic
                 end
 
-                @plan = Models::Cluster::OffsetsReset.new(@consumer_group.id, partitions, @position, value)
-              end
+                value = %w[offset timestamp].include?(offset_type) ? @reset_form[offset_type.to_sym].to_i : nil
 
-              # @return [Time, Integer, nil] time or offset the position needs
-              def parse_value
-                case @position
-                when "offset"
-                  offset = @value.match?(/\A\d+\z/) ? @value.to_i : -1
-
-                  return offset if offset.between?(0, MAX_OFFSET)
-
-                  @errors << "Offset needs to be an integer from 0 to 9223372036854775807"
-                when "time"
-                  if @value.match?(TIME_FORMAT)
-                    # Time.utc rolls invalid dates over (Feb 30 becomes Mar 2), so we reject times
-                    # that do not format back to the input
-                    time = Time.utc(*@value.scan(/\d+/).map(&:to_i))
-
-                    return time if time.strftime("%Y-%m-%dT%H:%M") == @value
-                  end
-
-                  @errors << "Time needs to be a valid UTC date and time"
-                end
-
-                nil
-              rescue ArgumentError
-                @errors << "Time needs to be a valid UTC date and time"
-
-                nil
+                @plan = Models::Cluster::OffsetsReset.new(@consumer_group.id, partitions, offset_type, value)
               end
             end
           end

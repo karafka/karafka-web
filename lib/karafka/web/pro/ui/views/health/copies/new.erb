@@ -34,12 +34,20 @@
   <% end %>
 
   <% unless @errors.empty? %>
-    <% alert_box_error(@rename ? 'Consumer group could not be renamed' : 'Consumer group could not be copied') do %>
-      <ul class="list-disc ml-6">
-        <% @errors.each do |message| %>
-          <li><%= message %></li>
-        <% end %>
-      </ul>
+    <%== partial 'shared/form_errors_alert_box' %>
+  <% end %>
+
+  <% if @not_empty_group_id %>
+    <% alert_box_error('Consumer Group Has Members') do %>
+      Kafka did not change consumer group
+      <span class="font-bold"><%= @not_empty_group_id %></span>
+      because it has members. Stop its consumers, then try again.
+    <% end %>
+  <% end %>
+
+  <% if @nothing_copied %>
+    <% alert_box_error('Nothing To Copy') do %>
+      This consumer group has no committed offsets.
     <% end %>
   <% end %>
 
@@ -63,7 +71,7 @@
             name="target"
             id="target-group"
             autocomplete="off"
-            value="<%= @target %>"
+            value="<%= @copy_form[:target] %>"
             class="input input-bordered w-3/4"
             required
           >

@@ -144,7 +144,7 @@ module Karafka
               # @param form_error [Rdkafka::RdkafkaError, Rdkafka::Config::ConfigError, nil] error
               #   of a failed deletion
               def edit(group_id, form_error: nil)
-                management!(group_id)
+                bootstrap!(group_id)
 
                 @form_error = form_error
 
@@ -155,7 +155,7 @@ module Karafka
               #
               # @param group_id [String] consumer group id
               def delete(group_id)
-                management!(group_id)
+                bootstrap!(group_id)
 
                 begin
                   ::Karafka::Admin.delete_consumer_group(@consumer_group.id)
@@ -174,7 +174,7 @@ module Karafka
               private
 
               # @param group_id [String] consumer group id
-              def management!(group_id)
+              def bootstrap!(group_id)
                 deny! unless ::Karafka::Web.config.ui.policies.consumer_groups.delete?(group_id)
 
                 @consumer_group = Models::Cluster::ConsumerGroup.find(group_id)

@@ -37,9 +37,6 @@ module Karafka
             # Plan of a consumer group committed offsets reset. It resolves the position each
             # partition would be moved to, so the change can be previewed before it is applied.
             class OffsetsReset
-              # Positions the offsets can be reset to
-              POSITIONS = %w[earliest latest time offset].freeze
-
               # @return [Array<Hash>] partitions with their `:topic_name`, `:id`, `:stored_offset`
               #   and `:new_offset`
               attr_reader :partitions
@@ -47,29 +44,32 @@ module Karafka
               # @param group_id [String] id of the consumer group whose offsets would be reset
               # @param partitions [Array<Hash>] committed offsets to reset, as
               #   `ConsumerGroup#offsets` returns them
-              # @param position [String] one of `POSITIONS`
-              # @param value [Time, Integer, nil] time or offset for the `time` and `offset`
-              #   positions
-              def initialize(group_id, partitions, position, value)
+              # @param offset_type [String] `earliest`, `latest`, `timestamp` or `offset`
+              # @param value [Integer, nil] timestamp in ms for the `timestamp` offset type or
+              #   offset for the `offset` one
+              def initialize(group_id, partitions, offset_type, value)
                 @group_id = group_id
-                @position = position
+                @offset_type = offset_type
                 @value = value
                 @partitions = partitions.map { |partition| partition.slice(:topic_name, :id, :stored_offset) }
 
                 resolve
               end
 
-              # Moves the committed offsets to the planned position
+              # Moves the committed offsets to the planned position. A timestamp reset commits the
+              # previewed offsets, so it moves exactly where the preview showed.
               #
               # @raise [Karafka::Errors::ConsumerGroupNotEmptyError] when the consumer group has
               #   members
               def apply
-                target = seek_target
-
                 seek = Hash.new { |hash, key| hash[key] = {} }
 
                 @partitions.each do |partition|
-                  seek[partition[:topic_name]][partition[:id]] = target
+                  seek[partition[:topic_name]][partition[:id]] = case @offset_type
+                  when "timestamp" then partition[:new_offset]
+                  when "offset" then @value
+                  else @offset_type
+                  end
                 end
 
                 ::Karafka::Admin.seek_consumer_group(@group_id, seek)
@@ -77,31 +77,22 @@ module Karafka
 
               private
 
-              # @return [String, Time, Integer] position as `Karafka::Admin.seek_consumer_group`
-              #   accepts it
-              def seek_target
-                case @position
-                when "time", "offset" then @value
-                else @position
-                end
-              end
-
               # Resolves the new offset of each partition the way Kafka resolves the position
               def resolve
                 return if @partitions.empty?
 
                 watermarks = ::Karafka::Admin.read_watermark_offsets(partitions_by_topic)
-                times = (@position == "time") ? read_times : {}
+                times = (@offset_type == "timestamp") ? read_times : {}
 
                 @partitions.each do |partition|
                   low, high = watermarks.fetch(partition[:topic_name]).fetch(partition[:id])
 
-                  partition[:new_offset] = case @position
+                  partition[:new_offset] = case @offset_type
                   when "earliest" then low
                   when "latest" then high
                   when "offset" then @value
                   else
-                    # A time after the last message resolves to the high watermark
+                    # A timestamp after the last message resolves to the high watermark
                     time_offset = times.dig(partition[:topic_name], partition[:id])
                     (time_offset.nil? || time_offset.negative?) ? high : time_offset
                   end
@@ -109,12 +100,10 @@ module Karafka
               end
 
               # @return [Hash{String => Hash{Integer => Integer}}] offsets of the first messages
-              #   produced at or after the reset time
+              #   produced at or after the reset timestamp
               def read_times
-                timestamp = (@value.to_f * 1_000).to_i
-
                 specs = partitions_by_topic.transform_values do |ids|
-                  ids.map { |id| { partition: id, offset: timestamp } }
+                  ids.map { |id| { partition: id, offset: @value } }
                 end
 
                 ::Karafka::Admin

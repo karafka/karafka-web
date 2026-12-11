@@ -38,20 +38,14 @@
   <% end %>
 
   <% unless @errors.empty? %>
-    <% alert_box_error('Offsets could not be reset') do %>
-      <ul class="list-disc ml-6">
-        <% @errors.each do |message| %>
-          <li><%= message %></li>
-        <% end %>
-      </ul>
-    <% end %>
+    <%== partial 'shared/form_errors_alert_box' %>
   <% end %>
 
   <% if @form_error %>
     <%== partial 'shared/rdkafka_form_error_alert_box' %>
   <% end %>
 
-  <% if @topics_names.empty? %>
+  <% if @topic_names.empty? %>
     <% empty_state('This consumer group has no committed offsets.') %>
   <% else %>
     <div class="card bg-base-100">
@@ -61,30 +55,43 @@
             <label class="w-1/4 text-base-content/70" for="reset-topic">Topic:</label>
             <select name="topic" id="reset-topic" class="select select-bordered w-3/4">
               <option value="">All topics</option>
-              <% @topics_names.each do |topic_name| %>
-                <option value="<%= topic_name %>" <%= 'selected' if topic_name == @topic %>><%= topic_name %></option>
+              <% @topic_names.each do |topic_name| %>
+                <option value="<%= topic_name %>" <%= 'selected' if topic_name == @reset_form[:topic] %>><%= topic_name %></option>
               <% end %>
             </select>
           </div>
 
           <div class="flex items-center w-full">
-            <label class="w-1/4 text-base-content/70" for="reset-position">Position:</label>
-            <select name="position" id="reset-position" class="select select-bordered w-3/4" required>
-              <% { 'earliest' => 'Earliest', 'latest' => 'Latest', 'time' => 'Time (UTC)', 'offset' => 'Offset' }.each do |value, label| %>
-                <option value="<%= value %>" <%= 'selected' if value == @position %>><%= label %></option>
+            <label class="w-1/4 text-base-content/70" for="reset-offset-type">Reset to:</label>
+            <select name="offset_type" id="reset-offset-type" class="select select-bordered w-3/4" required>
+              <% { 'earliest' => 'Earliest', 'latest' => 'Latest', 'timestamp' => 'Timestamp', 'offset' => 'Offset' }.each do |value, label| %>
+                <option value="<%= value %>" <%= 'selected' if value == @reset_form[:offset_type] %>><%= label %></option>
               <% end %>
             </select>
           </div>
 
           <div class="flex items-center w-full">
-            <label class="w-1/4 text-base-content/70" for="reset-value">Time or offset:</label>
+            <label class="w-1/4 text-base-content/70" for="reset-timestamp">Timestamp (ms):</label>
             <input
-              type="text"
-              name="value"
-              id="reset-value"
+              type="number"
+              name="timestamp"
+              id="reset-timestamp"
+              value="<%= @reset_form[:timestamp] %>"
+              min="0"
               autocomplete="off"
-              value="<%= @value %>"
-              placeholder="2026-01-31T12:00 or 1000"
+              class="input input-bordered w-3/4"
+            >
+          </div>
+
+          <div class="flex items-center w-full">
+            <label class="w-1/4 text-base-content/70" for="reset-offset">Offset:</label>
+            <input
+              type="number"
+              name="offset"
+              id="reset-offset"
+              value="<%= @reset_form[:offset] %>"
+              min="0"
+              autocomplete="off"
               class="input input-bordered w-3/4"
             >
           </div>
@@ -129,9 +136,9 @@
             data-turbo="false"
             data-live-poll="disabled"
           >
-            <input type="hidden" name="topic" value="<%= @topic %>">
-            <input type="hidden" name="position" value="<%= @position %>">
-            <input type="hidden" name="value" value="<%= @value %>">
+            <% @reset_form.each do |name, value| %>
+              <input type="hidden" name="<%= name %>" value="<%= value %>">
+            <% end %>
 
             <div class="flex justify-end gap-4">
               <a href="<%= health_consumer_group_path(@consumer_group.id) %>" class="btn btn-ghost">

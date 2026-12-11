@@ -60,12 +60,12 @@ describe_current do
     assert_equal([7, 7], new_offsets("offset", 7))
   end
 
-  it "resolves a time before the first message to the low watermarks" do
-    assert_equal([2, 0], new_offsets("time", Time.utc(2000)))
+  it "resolves a timestamp before the first message to the low watermarks" do
+    assert_equal([2, 0], new_offsets("timestamp", 946_684_800_000))
   end
 
-  it "resolves a time after the last message to the high watermarks" do
-    assert_equal([10, 10], new_offsets("time", Time.utc(2100)))
+  it "resolves a timestamp after the last message to the high watermarks" do
+    assert_equal([10, 10], new_offsets("timestamp", 4_102_444_800_000))
   end
 
   it "keeps the committed offsets in the plan" do

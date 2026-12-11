@@ -98,7 +98,7 @@ describe_current do
 
         it do
           assert_ok
-          assert_body("Target consumer group needs to be different from this one")
+          assert_body("Target consumer group must differ from this one")
         end
       end
 
@@ -114,7 +114,8 @@ describe_current do
 
         it do
           assert_ok
-          assert_body("Consumer group #{target_id} has members")
+          assert_body("Consumer Group Has Members")
+          assert_body(target_id)
         end
       end
 
@@ -173,7 +174,7 @@ describe_current do
 
       it "reports that nothing was done" do
         assert_ok
-        assert_body("This consumer group has no committed offsets")
+        assert_body("Nothing To Copy")
         refute(exists?(target_id))
         assert(exists?(consumer_group_id))
       end

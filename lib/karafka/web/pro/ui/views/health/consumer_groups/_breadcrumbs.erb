@@ -55,10 +55,28 @@
         Committed Offsets
       </a>
     </li>
-  <% elsif (page = { 'reset' => 'Reset Offsets', 'copy' => 'Copy', 'rename' => 'Rename', 'delete' => 'Delete' }.find { |path, _| request.path.end_with?("/#{path}") }) %>
+  <% elsif request.path.end_with?('/reset') %>
     <li>
-      <a href="<%= health_consumer_group_path(@consumer_group.id, page.first) %>">
-        <%= page.last %>
+      <a href="<%= health_consumer_group_path(@consumer_group.id, 'reset') %>">
+        Reset Offsets
+      </a>
+    </li>
+  <% elsif request.path.end_with?('/copy') %>
+    <li>
+      <a href="<%= health_consumer_group_path(@consumer_group.id, 'copy') %>">
+        Copy
+      </a>
+    </li>
+  <% elsif request.path.end_with?('/rename') %>
+    <li>
+      <a href="<%= health_consumer_group_path(@consumer_group.id, 'rename') %>">
+        Rename
+      </a>
+    </li>
+  <% elsif request.path.end_with?('/delete') %>
+    <li>
+      <a href="<%= health_consumer_group_path(@consumer_group.id, 'delete') %>">
+        Delete
       </a>
     </li>
   <% else %>

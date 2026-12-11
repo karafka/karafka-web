@@ -68,7 +68,7 @@ describe_current do
         it { assert_equal(404, response.status) }
       end
 
-      context "when no position is selected" do
+      context "when no offset type is selected" do
         before { get path }
 
         it "shows the form with the group topics and no preview" do
@@ -81,7 +81,7 @@ describe_current do
       end
 
       context "when previewing a reset of one topic to the latest offsets" do
-        before { get path, topic: topic, position: "latest" }
+        before { get path, topic: topic, offset_type: "latest" }
 
         it "shows old and new offsets of that topic only and does not change them" do
           assert_ok
@@ -95,7 +95,7 @@ describe_current do
       end
 
       context "when previewing a reset of all topics to an offset" do
-        before { get path, position: "offset", value: "2" }
+        before { get path, offset_type: "offset", offset: "2" }
 
         it "lists all the topics with the new offset" do
           assert_ok
@@ -104,8 +104,8 @@ describe_current do
         end
       end
 
-      context "when previewing a reset to a time after the last message" do
-        before { get path, topic: topic, position: "time", value: "2100-01-01T00:00" }
+      context "when previewing a reset to a timestamp after the last message" do
+        before { get path, topic: topic, offset_type: "timestamp", timestamp: "4102444800000" }
 
         it "resolves it to the high watermarks" do
           assert_ok
@@ -117,49 +117,49 @@ describe_current do
       context "when the input is invalid" do
         %w[abc -1 5abc].each do |value|
           it "rejects offset #{value}" do
-            get path, position: "offset", value: value
+            get path, offset_type: "offset", offset: value
 
             assert_ok
-            assert_body("Offset needs to be an integer from 0 to 9223372036854775807")
+            assert_body("needs to be an integer between 0 and 9223372036854775807")
             refute_body("New offset")
           end
         end
 
-        %w[2026-13-45T10:00 2026-02-30T12:00 2026-04-31T00:00 2026-01-01T24:00].each do |value|
-          it "rejects time #{value}" do
-            get path, position: "time", value: value
+        %w[abc -1 5abc 9223372036854775808].each do |value|
+          it "rejects timestamp #{value}" do
+            get path, offset_type: "timestamp", timestamp: value
 
             assert_ok
-            assert_body("Time needs to be a valid UTC date and time")
+            assert_body("must be a Kafka message timestamp with ms precision")
             refute_body("New offset")
           end
         end
 
         it "rejects an offset above the Kafka offsets range" do
-          get path, position: "offset", value: "9223372036854775808"
+          get path, offset_type: "offset", offset: "9223372036854775808"
 
           assert_ok
-          assert_body("Offset needs to be an integer from 0 to 9223372036854775807")
+          assert_body("needs to be an integer between 0 and 9223372036854775807")
           refute_body("New offset")
         end
 
         it "accepts the highest Kafka offset" do
-          get path, topic: topic, position: "offset", value: "9223372036854775807"
+          get path, topic: topic, offset_type: "offset", offset: "9223372036854775807"
 
           assert_ok
           assert_body("<td>9223372036854775807</td>")
         end
 
-        it "rejects an unknown position" do
-          get path, position: "middle"
+        it "rejects an unknown offset type" do
+          get path, offset_type: "middle"
 
-          assert_body("Unknown position")
+          assert_body("must be earliest, latest, timestamp or offset")
         end
 
         it "rejects a topic the group has no offsets for" do
-          get path, topic: "non-existing", position: "earliest"
+          get path, topic: "non-existing", offset_type: "earliest"
 
-          assert_body("Unknown topic")
+          assert_body("Consumer group has no committed offsets for this topic")
         end
       end
     end
@@ -167,7 +167,7 @@ describe_current do
 
   describe "#update" do
     context "when resetting is not allowed by the default policy" do
-      before { post path, topic: topic, position: "earliest" }
+      before { post path, topic: topic, offset_type: "earliest" }
 
       it "does not reset the offsets" do
         assert_equal(403, response.status)
@@ -179,7 +179,7 @@ describe_current do
       before { policy.stubs(:reset_offsets?).returns(true) }
 
       context "when resetting one topic to the earliest offsets" do
-        before { post path, topic: topic, position: "earliest" }
+        before { post path, topic: topic, offset_type: "earliest" }
 
         it "moves only that topic and redirects to the committed offsets" do
           assert_equal(302, response.status)
@@ -191,7 +191,7 @@ describe_current do
       end
 
       context "when resetting all topics to the latest offsets" do
-        before { post path, position: "latest" }
+        before { post path, offset_type: "latest" }
 
         it "moves all of them" do
           assert_equal(302, response.status)
@@ -201,33 +201,33 @@ describe_current do
       end
 
       context "when resetting to an offset" do
-        before { post path, topic: topic, position: "offset", value: "7" }
+        before { post path, topic: topic, offset_type: "offset", offset: "7" }
 
         it { assert_equal({ 0 => 7, 1 => 7 }, committed.fetch(topic)) }
       end
 
-      context "when resetting to a time before the first message" do
-        before { post path, topic: topic, position: "time", value: "2000-01-01T00:00" }
+      context "when resetting to a timestamp before the first message" do
+        before { post path, topic: topic, offset_type: "timestamp", timestamp: "946684800000" }
 
         it { assert_equal({ 0 => 0, 1 => 0 }, committed.fetch(topic)) }
       end
 
       context "when the input is invalid" do
-        before { post path, topic: topic, position: "offset", value: "x" }
+        before { post path, topic: topic, offset_type: "offset", offset: "x" }
 
         it "shows the error and keeps the offsets" do
           assert_ok
-          assert_body("Offset needs to be an integer from 0 to 9223372036854775807")
+          assert_body("needs to be an integer between 0 and 9223372036854775807")
           assert_equal({ 0 => 3, 1 => 4 }, committed.fetch(topic))
         end
       end
 
       context "when the offset is above the Kafka offsets range" do
-        before { post path, topic: topic, position: "offset", value: "99999999999999999999" }
+        before { post path, topic: topic, offset_type: "offset", offset: "99999999999999999999" }
 
         it "shows the error and keeps the offsets" do
           assert_ok
-          assert_body("Offset needs to be an integer from 0 to 9223372036854775807")
+          assert_body("needs to be an integer between 0 and 9223372036854775807")
           assert_equal({ 0 => 3, 1 => 4 }, committed.fetch(topic))
         end
       end
@@ -238,7 +238,7 @@ describe_current do
             .stubs(:seek_consumer_group)
             .raises(Karafka::Errors::ConsumerGroupNotEmptyError, consumer_group_id)
 
-          post path, topic: topic, position: "earliest"
+          post path, topic: topic, offset_type: "earliest"
         end
 
         it { assert_ok }
@@ -250,7 +250,7 @@ describe_current do
             .stubs(:seek_consumer_group)
             .raises(Rdkafka::RdkafkaError.new(Rdkafka::Bindings::RD_KAFKA_RESP_ERR__TIMED_OUT))
 
-          post path, topic: topic, position: "earliest"
+          post path, topic: topic, offset_type: "earliest"
         end
 
         it "shows the error" do
@@ -261,9 +261,11 @@ describe_current do
     end
   end
 
-  describe "time resolution between messages" do
+  describe "timestamp resolution between messages" do
     let(:timed_topic) { create_topic(partitions: 2) }
     let(:base_time) { Time.utc(2026, 1, 1) }
+    # 00:03, in ms
+    let(:reset_timestamp) { ((base_time.to_i + 180) * 1_000).to_s }
 
     before do
       policy.stubs(:reset_offsets?).returns(true)
@@ -283,8 +285,8 @@ describe_current do
     end
 
     # 00:03 is the 4th message of partition 0 (offset 3) and the 2nd of partition 1 (offset 1)
-    it "previews the first offsets at or after the time" do
-      get path, topic: timed_topic, position: "time", value: "2026-01-01T00:03"
+    it "previews the first offsets at or after the timestamp" do
+      get path, topic: timed_topic, offset_type: "timestamp", timestamp: reset_timestamp
 
       assert_ok
       assert_match(%r{<td>0</td>\s*<td>0</td>\s*<td>3</td>}, body)
@@ -292,7 +294,7 @@ describe_current do
     end
 
     it "moves the offsets to them" do
-      post path, topic: timed_topic, position: "time", value: "2026-01-01T00:03"
+      post path, topic: timed_topic, offset_type: "timestamp", timestamp: reset_timestamp
 
       assert_equal(302, response.status)
       assert_equal({ 0 => 3, 1 => 1 }, committed.fetch(timed_topic))
@@ -318,7 +320,7 @@ describe_current do
     after { consumer.close }
 
     it "shows the preview without the submit button" do
-      get path, topic: topic, position: "earliest"
+      get path, topic: topic, offset_type: "earliest"
 
       assert_ok
       assert_body("Consumer Group Has Members")
@@ -327,7 +329,7 @@ describe_current do
     end
 
     it "keeps the offsets on submit" do
-      post path, topic: topic, position: "earliest"
+      post path, topic: topic, offset_type: "earliest"
 
       assert_ok
       assert_body("Consumer Group Has Members")

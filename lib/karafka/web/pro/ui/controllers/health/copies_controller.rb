@@ -41,13 +41,26 @@ module Karafka
               #
               # @param group_id [String] consumer group id
               # @param rename [Boolean] true when the source consumer group should be deleted
-              # @param errors [Array<String>] reasons why the copy was not done
+              # @param errors [Hash] form validation errors
+              # @param not_empty_group_id [String, nil] consumer group Kafka refused to change
+              #   because it has members
+              # @param nothing_copied [Boolean] true when the consumer group has no committed
+              #   offsets
               # @param form_error [Rdkafka::RdkafkaError, Rdkafka::Config::ConfigError, nil] error
               #   of a failed copy
-              def new(group_id, rename, errors: [], form_error: nil)
+              def new(
+                group_id,
+                rename,
+                errors: {},
+                not_empty_group_id: nil,
+                nothing_copied: false,
+                form_error: nil
+              )
                 bootstrap!(group_id, rename)
 
                 @errors = errors
+                @not_empty_group_id = not_empty_group_id
+                @nothing_copied = nothing_copied
                 @form_error = form_error
 
                 render
@@ -60,38 +73,35 @@ module Karafka
               def create(group_id, rename)
                 bootstrap!(group_id, rename)
 
-                if @target.empty? || @target == @consumer_group.id
-                  return new(
-                    group_id,
-                    rename,
-                    errors: ["Target consumer group needs to be different from this one"]
-                  )
-                end
+                errors = Lib::ConsumerGroups::Copying::Contracts::Form.new.call(
+                  @copy_form.merge(group_id: @consumer_group.id)
+                ).errors
 
-                topics_names = @consumer_group.offsets.map { |partition| partition[:topic_name] }.uniq
+                return new(group_id, rename, errors: errors) unless errors.empty?
+
+                target = @copy_form[:target]
+                topic_names = @consumer_group.offsets.map { |partition| partition[:topic_name] }.uniq
 
                 begin
-                  done = if rename
-                    ::Karafka::Admin.rename_consumer_group(@consumer_group.id, @target, topics_names)
+                  copied = if rename
+                    ::Karafka::Admin.rename_consumer_group(@consumer_group.id, target, topic_names)
                   else
-                    ::Karafka::Admin.copy_consumer_group(@consumer_group.id, @target, topics_names)
+                    ::Karafka::Admin.copy_consumer_group(@consumer_group.id, target, topic_names)
                   end
                 rescue ::Karafka::Errors::ConsumerGroupNotEmptyError => e
-                  return new(group_id, rename, errors: ["Consumer group #{e.message} has members"])
+                  return new(group_id, rename, not_empty_group_id: e.message)
                 rescue Rdkafka::RdkafkaError, Rdkafka::Config::ConfigError => e
                   return new(group_id, rename, form_error: e)
                 end
 
-                unless done
-                  return new(group_id, rename, errors: ["This consumer group has no committed offsets"])
-                end
+                return new(group_id, rename, nothing_copied: true) unless copied
 
                 redirect(
-                  "health/consumer_groups/#{URI.encode_uri_component(@target)}/offsets",
+                  "health/consumer_groups/#{URI.encode_uri_component(target)}/offsets",
                   success: format_flash(
                     rename ? "Consumer group ? has been renamed to ?" : "Consumer group ? has been copied to ?",
                     group_id,
-                    @target
+                    target
                   )
                 )
               end
@@ -107,7 +117,7 @@ module Karafka
 
                 @consumer_group = Models::Cluster::ConsumerGroup.find(group_id)
                 @rename = rename
-                @target = @params.fetch(:target, "").strip
+                @copy_form = Lib::ConsumerGroups::Copying::Normalizer.call(params)
               end
             end
           end
