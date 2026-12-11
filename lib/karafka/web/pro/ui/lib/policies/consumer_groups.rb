@@ -47,6 +47,42 @@ module Karafka
               def delete_offsets?(_consumer_group_id, _topic_name)
                 false
               end
+
+              # Should it be allowed to reset the committed offsets of a consumer group
+              #
+              # @param _consumer_group_id [String] consumer group whose offsets would be moved
+              # @return [Boolean] true if we should allow resetting the offsets
+              # @note Denied by default because the previous offsets are lost
+              def reset_offsets?(_consumer_group_id)
+                false
+              end
+
+              # Should it be allowed to delete a consumer group
+              #
+              # @param _consumer_group_id [String] consumer group that would be deleted
+              # @return [Boolean] true if we should allow deleting the consumer group
+              # @note Denied by default because the deletion is irreversible
+              def delete?(_consumer_group_id)
+                false
+              end
+
+              # Should it be allowed to copy the committed offsets of a consumer group to another
+              #
+              # @param _consumer_group_id [String] consumer group whose offsets would be copied
+              # @return [Boolean] true if we should allow copying the consumer group
+              # @note Denied by default because the target consumer group offsets are overwritten
+              def copy?(_consumer_group_id)
+                false
+              end
+
+              # Should it be allowed to rename a consumer group
+              #
+              # @param _consumer_group_id [String] consumer group that would be renamed
+              # @return [Boolean] true if we should allow renaming the consumer group
+              # @note Denied by default because the previous consumer group is deleted
+              def rename?(_consumer_group_id)
+                false
+              end
             end
           end
         end

@@ -55,6 +55,12 @@
         Committed Offsets
       </a>
     </li>
+  <% elsif (page = { 'reset' => 'Reset Offsets', 'copy' => 'Copy', 'rename' => 'Rename', 'delete' => 'Delete' }.find { |path, _| request.path.end_with?("/#{path}") }) %>
+    <li>
+      <a href="<%= health_consumer_group_path(@consumer_group.id, page.first) %>">
+        <%= page.last %>
+      </a>
+    </li>
   <% else %>
     <li>
       <a href="<%= health_consumer_group_path(@consumer_group.id) %>">

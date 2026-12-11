@@ -136,6 +136,51 @@ module Karafka
 
                 render
               end
+
+              # Renders a confirmation page for the consumer group removal since it is a sensitive
+              # operation
+              #
+              # @param group_id [String] consumer group id
+              # @param form_error [Rdkafka::RdkafkaError, Rdkafka::Config::ConfigError, nil] error
+              #   of a failed deletion
+              def edit(group_id, form_error: nil)
+                management!(group_id)
+
+                @form_error = form_error
+
+                render
+              end
+
+              # Deletes the consumer group with all its committed offsets
+              #
+              # @param group_id [String] consumer group id
+              def delete(group_id)
+                management!(group_id)
+
+                return edit(group_id) unless @consumer_group.members.empty?
+
+                begin
+                  ::Karafka::Admin.delete_consumer_group(@consumer_group.id)
+                rescue ::Karafka::Errors::ConsumerGroupNotEmptyError
+                  return edit(group_id)
+                rescue Rdkafka::RdkafkaError, Rdkafka::Config::ConfigError => e
+                  return edit(group_id, form_error: e)
+                end
+
+                redirect(
+                  "health/consumer_groups",
+                  success: format_flash("Consumer group ? has been deleted", group_id)
+                )
+              end
+
+              private
+
+              # @param group_id [String] consumer group id
+              def management!(group_id)
+                deny! unless ::Karafka::Web.config.ui.policies.consumer_groups.delete?(group_id)
+
+                @consumer_group = Models::Cluster::ConsumerGroup.find(group_id)
+              end
             end
           end
         end

@@ -128,6 +128,42 @@ module Karafka
                     consumer_groups_controller.offsets(group_id)
                   end
 
+                  r.get "delete" do
+                    consumer_groups_controller.edit(group_id)
+                  end
+
+                  r.delete "delete" do
+                    consumer_groups_controller.delete(group_id)
+                  end
+
+                  resets_controller = build(Controllers::Health::ResetsController)
+
+                  r.get "reset" do
+                    resets_controller.edit(group_id)
+                  end
+
+                  r.post "reset" do
+                    resets_controller.update(group_id)
+                  end
+
+                  copies_controller = build(Controllers::Health::CopiesController)
+
+                  r.get "copy" do
+                    copies_controller.new(group_id, rename: false)
+                  end
+
+                  r.post "copy" do
+                    copies_controller.create(group_id, rename: false)
+                  end
+
+                  r.get "rename" do
+                    copies_controller.new(group_id, rename: true)
+                  end
+
+                  r.post "rename" do
+                    copies_controller.create(group_id, rename: true)
+                  end
+
                   # A bare consumer group path defaults to its overview. Unknown pages are 404s.
                   r.is do
                     r.redirect health_consumer_group_path(group_id)
