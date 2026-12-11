@@ -680,11 +680,11 @@ describe_current do
     end
 
     context "when sorted by permission" do
-      before { get "cluster/acls?sort=permission_type+desc" }
+      before { get "cluster/acls?sort=permission_type+asc" }
 
       it "orders the rows by the selected column" do
         assert_ok
-        assert_match(/deny.*allow/m, response.body)
+        assert_match(/allow.*deny/m, response.body)
       end
     end
   end
