@@ -54,13 +54,21 @@ class KarafkaApp < Karafka::App
 end
 
 allow_all = Class.new(Karafka::Web::Pro::Ui::Lib::Policies::ConsumerGroups) do
-  def reset_offsets?(_consumer_group_id) = true
+  def reset_offsets?(_consumer_group_id)
+    true
+  end
 
-  def copy?(_consumer_group_id) = true
+  def copy?(_consumer_group_id)
+    true
+  end
 
-  def rename?(_consumer_group_id) = true
+  def rename?(_consumer_group_id)
+    true
+  end
 
-  def delete?(_consumer_group_id) = true
+  def delete?(_consumer_group_id)
+    true
+  end
 end
 
 Karafka::Web.setup do |config|

@@ -67,8 +67,6 @@ module Karafka
                 begin
                   @plan.apply
                 rescue ::Karafka::Errors::ConsumerGroupNotEmptyError
-                  @consumer_group = Models::Cluster::ConsumerGroup.find(group_id)
-
                   return edit(group_id)
                 rescue Rdkafka::RdkafkaError, Rdkafka::Config::ConfigError => e
                   return edit(group_id, form_error: e)
