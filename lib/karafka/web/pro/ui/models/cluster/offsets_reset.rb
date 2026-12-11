@@ -91,7 +91,7 @@ module Karafka
                 return if @partitions.empty?
 
                 watermarks = ::Karafka::Admin.read_watermark_offsets(partitions_by_topic)
-                times = @position == "time" ? read_times : {}
+                times = (@position == "time") ? read_times : {}
 
                 @partitions.each do |partition|
                   low, high = watermarks.fetch(partition[:topic_name]).fetch(partition[:id])
@@ -103,7 +103,7 @@ module Karafka
                   else
                     # A time after the last message resolves to the high watermark
                     time_offset = times.dig(partition[:topic_name], partition[:id])
-                    time_offset.nil? || time_offset.negative? ? high : time_offset
+                    (time_offset.nil? || time_offset.negative?) ? high : time_offset
                   end
                 end
               end

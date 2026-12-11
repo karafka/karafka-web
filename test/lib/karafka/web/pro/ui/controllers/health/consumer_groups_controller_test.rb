@@ -756,4 +756,146 @@ describe_current do
       end
     end
   end
+
+  describe "#overview actions" do
+    let(:policy) { Karafka::Web.config.ui.policies.consumer_groups }
+
+    context "when the policies deny the actions" do
+      before { get "health/consumer_groups/#{group_id}/overview" }
+
+      it "shows them disabled" do
+        assert_ok
+        assert_body("This action is not allowed by the Web UI policies")
+        refute_body(%(href="/health/consumer_groups/#{group_id}/reset"))
+        refute_body(%(href="/health/consumer_groups/#{group_id}/delete"))
+      end
+    end
+
+    context "when the policies allow the actions" do
+      before do
+        policy.stubs(:reset_offsets?).returns(true)
+        policy.stubs(:copy?).returns(true)
+        policy.stubs(:rename?).returns(true)
+        policy.stubs(:delete?).returns(true)
+
+        get "health/consumer_groups/#{group_id}/overview"
+      end
+
+      it "links to them" do
+        assert_ok
+        refute_body("This action is not allowed by the Web UI policies")
+
+        %w[reset copy rename delete].each do |action|
+          assert_body(%(href="/health/consumer_groups/#{group_id}/#{action}"))
+        end
+      end
+    end
+  end
+
+  describe "#edit" do
+    let(:policy) { Karafka::Web.config.ui.policies.consumer_groups }
+
+    context "when deleting is not allowed by the default policy" do
+      before { get "health/consumer_groups/#{group_id}/delete" }
+
+      it { assert_equal(403, response.status) }
+    end
+
+    context "when deleting is allowed" do
+      before { policy.stubs(:delete?).returns(true) }
+
+      context "when the consumer group does not exist" do
+        before { get "health/consumer_groups/#{SecureRandom.uuid}/delete" }
+
+        it { assert_equal(404, response.status) }
+      end
+
+      context "when the consumer group exists" do
+        before { get "health/consumer_groups/#{group_id}/delete" }
+
+        it "shows the confirmation form" do
+          assert_ok
+          assert_body("Consumer Group Deletion Warning")
+          assert_body(%(action="/health/consumer_groups/#{group_id}/delete"))
+          refute_body("Consumer Group Has Members")
+        end
+      end
+    end
+  end
+
+  describe "#delete" do
+    let(:policy) { Karafka::Web.config.ui.policies.consumer_groups }
+    let(:exists) do
+      Karafka::Admin.list_consumer_groups.any? { |group| group[:group_id] == group_id }
+    end
+
+    context "when deleting is not allowed by the default policy" do
+      before { delete "health/consumer_groups/#{group_id}/delete" }
+
+      it "keeps the consumer group" do
+        assert_equal(403, response.status)
+        assert(exists)
+      end
+    end
+
+    context "when deleting is allowed" do
+      before { policy.stubs(:delete?).returns(true) }
+
+      context "when the consumer group has no members" do
+        before { delete "health/consumer_groups/#{group_id}/delete" }
+
+        it "deletes it and redirects to the consumer groups" do
+          assert_equal(302, response.status)
+          assert(response.location.end_with?("/health/consumer_groups"))
+          assert_includes(flash[:success], "has been deleted")
+          refute(exists)
+        end
+      end
+
+      context "when the consumer group has members" do
+        let(:group_id) { stable_group_id }
+
+        before do
+          start_member
+          delete "health/consumer_groups/#{group_id}/delete"
+        end
+
+        after { consumer.close }
+
+        it "refuses and keeps it" do
+          assert_ok
+          assert_body("Consumer Group Has Members")
+          assert(exists)
+        end
+      end
+
+      context "when Kafka rejects it because a member joined" do
+        before do
+          Karafka::Admin
+            .stubs(:delete_consumer_group)
+            .raises(Karafka::Errors::ConsumerGroupNotEmptyError, group_id)
+
+          delete "health/consumer_groups/#{group_id}/delete"
+        end
+
+        it { assert_ok }
+      end
+
+      context "when the deletion fails because of an rdkafka error" do
+        before do
+          Karafka::Admin
+            .stubs(:delete_consumer_group)
+            .raises(Rdkafka::RdkafkaError.new(Rdkafka::Bindings::RD_KAFKA_RESP_ERR__TIMED_OUT))
+
+          delete "health/consumer_groups/#{group_id}/delete"
+        end
+
+        it "shows the error and keeps the consumer group" do
+          assert_ok
+          assert_body("Consumer Group Deletion Warning")
+          assert(exists)
+        end
+      end
+    end
+  end
 end
