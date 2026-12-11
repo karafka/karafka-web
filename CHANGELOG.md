@@ -17,7 +17,7 @@
 - [Enhancement] Show the source of each config value (dynamic topic, dynamic broker, static broker, default, ...) on the topic and broker configuration pages (Pro). Requires karafka `2.6.2`.
 - [Enhancement] Show the Explorer publish, republish, download, export and delete actions disabled, with the reason in their title, when a policy denies them or the payload cannot be exported, instead of hiding them.
 - [Enhancement] Explain every disabled action button (topics management, commanding, read-only configs, recurring tasks, process state) with the reason in its title, which a disabled button could not show before.
-- [Enhancement] Keep every navigation and row action visible, disabled with the reason in its title, when it cannot be used, instead of hiding it: the Explorer, Errors, scheduled messages and commands navigation on empty topics and partitions, Resume when nothing is paused, the Consumers Controls and Commands tabs when commanding is off, and the filter Reset when no filter is applied. The disabled tabs no longer link to a forbidden page.
+- [Enhancement] Keep every navigation and row action that cannot be used visible but disabled, with the reason in its title, instead of hiding it (e.g. Resume when nothing is paused, or the Consumers Controls and Commands tabs when commanding is off). Disabled tabs no longer link to a forbidden page.
 - [Enhancement] Show the time and timestamp selectors on the Errors partition view, and scope its search to the partition, as in the Explorer.
 - [Enhancement] Show a notice on the OSS Errors page when the errors topic has more than one partition, with the partition count, as it lists only partition 0.
 - [Enhancement] Show the delivery outcome (persisted, possibly persisted or not persisted), latency and broker of failed producer deliveries in the error details, so it is clear whether a retry may duplicate the message. Requires karafka-rdkafka `0.31.0` or newer.
@@ -40,10 +40,12 @@
 - [Enhancement] Link the Origin badge on the Pro Errors list to the Explorer: to the last offset of the failed batch when known, else to the partition, else to the topic.
 - [Enhancement] Validate the Explorer republish form before producing: the target topic must exist, the target partition must be in range and the payload must suit the target topic's deserializer (skippable). Errors re-render the form (Pro) (#1244).
 - [Enhancement] Read the watermark offsets of all the partitions shown on a Pro Explorer topic or Errors page in one admin call instead of one per partition.
+- [Enhancement] Cache the errors topic partition count used for the errors count estimate, instead of fetching topic metadata on every Dashboard and consumers page view (#1458).
 - [Change] Move the Pro Dead Letter Queue Topics view from `/dlq` to `/dead_letter_queues`. Old `/dlq` links redirect to the new path. Label its navigation item `DLQ`.
 - [Change] Rename the `config.ui.dlq_patterns` setting to `config.ui.dead_letter_queue_patterns`. `config.ui.dlq_patterns` stays as an alias.
 - [Maintenance] Update the vendored `AirDatepicker` CSS to `3.6.0` to match the JS.
 - [Maintenance] Stop the release when gem signing fails, instead of publishing the gem without a Sigstore attestation.
+- [Maintenance] Package only the runtime files (`lib/`, `config/`, `bin/karafka-web`, `CHANGELOG.md`, `LICENSE` and `README.md`) in the gem to reduce the package size.
 - [Fix] Stop the first page visit after each full page load from stalling for 2 seconds while Turbo waited for a code highlighting stylesheet to load.
 - [Fix] Apply the stored or system theme before the page renders instead of after it loads, so pages no longer flash in the light theme first.
 - [Fix] Stop every page visit from keeping the previous page in browser memory, through the theme manager color scheme listener and the charts that were never destroyed. Long open Web UI tabs could grow and slow the browser down.
@@ -104,6 +106,11 @@
 - [Fix] Show Health cluster lags of topics outside the Web UI routing that a routed consumer group has committed offsets for when `ui.visibility.active_topics_cluster_lags_only` is `false`. Requires karafka `2.6.2`.
 - [Fix] Escape command fields in the commands metadata views.
 - [Fix] Show the source key on the Explorer republish page as `[Filtered]` when the messages policy `#key?` denies it, as on the message page (Pro).
+- [Fix] Do not link a partition of -1 or its offsets to the Explorer in the Pro error details (#1459).
+- [Fix] Show the `Halted` label again on Status page checks that did not run, and name the failed check they wait for.
+- [Fix] Show the incompatible command page instead of an error when a commands topic message has an unknown type (Pro).
+- [Fix] Show the incompatible command row instead of an error on the commands index when a commands topic message has an unknown type (Pro).
+- [Fix] Show the Status page routing topics presence warning even when nothing reports to the Web UI.
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).

@@ -10,12 +10,17 @@ module Karafka
             #
             # This identifies topics that are configured in the routing but don't
             # actually exist in Kafka. Pattern-based topics are excluded from this
-            # check since they may not exist yet.
+            # check since they may not exist yet. The Web UI's own consumer group is
+            # excluded too, because the topics check covers those topics.
             #
             # @note This is a warning-only check - missing topics don't block
             #   the dependency chain but should be addressed.
+            #
+            # @note Depends only on the connection because it needs only the cluster metadata.
+            #   A routed topic missing from Kafka is often why nothing reports, so this must
+            #   still run when the consumers reporting chain halts.
             class RoutingTopicsPresence < Base
-              depends_on :consumers_reports_schema_state
+              depends_on :connection
 
               class << self
                 # @return [Array] empty array for halted state
@@ -34,6 +39,7 @@ module Karafka
 
                 missing = ::Karafka::App
                   .routes
+                  .reject { |group| group.name == ::Karafka::Web.config.group_id }
                   .flat_map(&:topics)
                   .flat_map { |topics| topics.map(&:itself) }
                   .select(&:active?)

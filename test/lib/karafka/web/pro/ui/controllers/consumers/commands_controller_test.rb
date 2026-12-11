@@ -88,6 +88,61 @@ describe_current do
       end
     end
 
+    [
+      "unknown",
+      "../details/request",
+      "",
+      nil
+    ].each do |type|
+      context "when command is a request with a #{type.inspect} type" do
+        before do
+          topics_config.consumers.commands.name = commands_topic
+          data = Fixtures.consumers_commands_json("consumers/current")
+          data[:type] = type
+          produce(commands_topic, data.to_json)
+          get "consumers/commands"
+        end
+
+        it do
+          assert_ok
+          refute_body(no_commands)
+          refute_body(pagination)
+          refute_body('<span class="badge badge-primary">')
+          refute_body("process_id:")
+          refute_body("/commands/0")
+          assert_body(breadcrumbs)
+          assert_body("Incompatible command schema.")
+        end
+      end
+    end
+
+    context "when a request with an unknown type is present next to known commands" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+
+        unknown = Fixtures.consumers_commands_json("consumers/current")
+        unknown[:type] = "unknown"
+        unknown[:command][:name] = "<b>name</b>"
+        produce(commands_topic, unknown.to_json)
+
+        produce(
+          commands_topic,
+          Fixtures.consumers_commands_file("consumers/v1.2.0_trace_result.json")
+        )
+
+        get "consumers/commands"
+      end
+
+      it "expect to render the known commands and the incompatible row only for the unknown one" do
+        assert_ok
+        assert_body("Incompatible command schema.")
+        assert_body('<span class="badge badge-success">result</span>')
+        assert_body("process_id:shinra:397793:6fa3f39acf46")
+        assert_body("/commands/1")
+        refute_body("&lt;b&gt;name&lt;/b&gt;")
+      end
+    end
+
     context "when there are active commands" do
       before { get "consumers/commands" }
 
@@ -356,6 +411,33 @@ describe_current do
           assert_body("<td>#{type}</td>")
           assert_body("<td>&lt;b&gt;name&lt;/b&gt;</td>")
           refute_body("<b>name</b>")
+        end
+      end
+    end
+
+    [
+      "unknown",
+      "../details/request",
+      "",
+      nil
+    ].each do |type|
+      context "when visiting a command with #{type.inspect} type" do
+        before do
+          topics_config.consumers.commands.name = commands_topic
+          data = Fixtures.consumers_commands_json(
+            "consumers/v1.2.0_trace_result", symbolize_names: false
+          )
+          data["type"] = type
+          produce(commands_topic, data.to_json)
+          get "consumers/commands/0"
+        end
+
+        it do
+          assert_ok
+          assert_body(breadcrumbs)
+          refute_body("<td>Type</td>")
+          refute_body('<code class="json"')
+          assert_body(incompatible_message)
         end
       end
     end

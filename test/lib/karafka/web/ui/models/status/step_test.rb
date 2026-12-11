@@ -38,6 +38,16 @@ describe_current do
     end
   end
 
+  describe "#halted_by" do
+    it { assert_nil(step.halted_by) }
+
+    context "when the step is halted by a failed check" do
+      let(:step) { described_class.new(:halted, details, :topics) }
+
+      it { assert_equal(:topics, step.halted_by) }
+    end
+  end
+
   describe "#partial_namespace" do
     context "when status is :success" do
       let(:status) { :success }
