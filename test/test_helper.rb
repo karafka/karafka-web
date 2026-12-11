@@ -8,6 +8,8 @@ require "ostruct"
 require "cgi/escape"
 require "singleton"
 require "digest"
+require "erb"
+require "ripper"
 require "warning"
 
 # Enable all opt-in warning categories. Warning.categories is available

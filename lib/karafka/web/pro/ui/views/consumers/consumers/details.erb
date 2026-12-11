@@ -29,4 +29,4 @@
 <%== partial 'consumers/consumers/consumer/commands', locals: { process: @process } %>
 <%== partial 'consumers/consumers/consumer/metrics' %>
 
-<pre class="code"><code class="json p-0 m-0"><%= JSON.pretty_generate(@process.to_h) %></code></pre>
+<pre class="code"><code class="json p-0 m-0"><%= ::Karafka::Web::Json.pretty_generate(@process.to_h) %></code></pre>
