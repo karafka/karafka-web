@@ -274,6 +274,11 @@ describe_current do
         assert_body("Increasing partitions is a one-way operation")
         assert_body("Adding partitions affects message ordering")
         assert_body("Changes may take several minutes to be visible")
+        assert_body("new partitions can stay unassigned")
+        assert_body(
+          "https://karafka.io/docs/Consumer-Groups-Routing/" \
+          "#new-partitions-and-subscription-groups-with-different-topics"
+        )
 
         # Hints
         assert_body("Before Increasing Partitions")
