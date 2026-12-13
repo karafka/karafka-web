@@ -141,8 +141,8 @@ module Karafka
 
               consumer_groups: enriched_consumer_groups,
               # Jobs keep the live `Tags` object so tags added after capture reach the report.
-              # Arrays are made here, at report build time, so serialization never reaches
-              # `Tags#to_json`, which ActiveSupport overrides and json 3 rejects.
+              # Arrays are made here, at report build time: `Tags#to_json` calls
+              # `Array#to_json`, which ActiveSupport overrides and which fails with json 3.
               jobs: jobs.values.map { |job| job.merge(tags: job[:tags].to_a) }
             }
           end
