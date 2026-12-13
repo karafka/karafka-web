@@ -6,6 +6,7 @@
 - **[Feature]** Add a **Delete messages up to this offset** action to the Explorer message view (Pro), with a confirmation showing the offset range that goes. Gated by the new `#delete_records?` policy, denied by default. Requires karafka `2.6.2`.
 - **[Feature]** Aggregate the Health views per topic with drill-down to partitions, so they stay usable at scale. Thresholds are configurable under `config.ui.health.lags` (#112).
 - **[Feature]** Add a **Delete Offsets** action (Pro) to the Health consumer group Topics page that deletes a consumer group's committed offsets for a topic. Gated by the new `ui.policies.consumer_groups` `#delete_offsets?` policy, denied by default. Requires karafka `2.6.2`.
+- **[Feature]** Add a read-only Cluster **ACLs** tab (Pro) listing the ACL rules of the cluster with filtering and sorting by resource, pattern, principal, host, operation and permission.
 - [Enhancement] Add a Health **Consumer Groups** view (Pro) listing every consumer group in the cluster with its state, also untracked ones. Each has overview, members (with Karafka process links and KIP-848 target assignments), topics (lags, offsets deletion) and committed offsets pages, linked from Cluster Lags.
 - [Enhancement] Report the group member id of each subscription group and list it on a new consumer **Memberships** tab (Pro), one row per subscription group with its consumer group, member id, static membership id and state. Bumps the consumers reports schema to `1.8.0` and migrates older reports.
 - [Enhancement] Show the source of each config value (dynamic topic, dynamic broker, static broker, default, ...) on the topic and broker configuration pages (Pro). Requires karafka `2.6.2`.
@@ -39,6 +40,7 @@
 - [Change] Rename the `config.ui.dlq_patterns` setting to `config.ui.dead_letter_queue_patterns`. `config.ui.dlq_patterns` stays as an alias.
 - [Maintenance] Update the vendored `AirDatepicker` CSS to `3.6.0` to match the JS.
 - [Maintenance] Stop the release when gem signing fails, instead of publishing the gem without a Sigstore attestation.
+- [Maintenance] Package only the runtime files (`lib/`, `config/`, `bin/karafka-web`, `CHANGELOG.md`, `LICENSE` and `README.md`) in the gem to reduce the package size.
 - [Fix] Stop the first page visit after each full page load from stalling for 2 seconds while Turbo waited for a code highlighting stylesheet to load.
 - [Fix] Apply the stored or system theme before the page renders instead of after it loads, so pages no longer flash in the light theme first.
 - [Fix] Stop every page visit from keeping the previous page in browser memory, through the theme manager color scheme listener and the charts that were never destroyed. Long open Web UI tabs could grow and slow the browser down.
@@ -102,6 +104,8 @@
 - [Fix] Do not link a partition of -1 or its offsets to the Explorer in the Pro error details (#1459).
 - [Fix] Show the `Halted` label again on Status page checks that did not run, and name the failed check they wait for.
 - [Fix] Show the incompatible command page instead of an error when a commands topic message has an unknown type (Pro).
+- [Fix] Show the incompatible command row instead of an error on the commands index when a commands topic message has an unknown type (Pro).
+- [Fix] Show the Status page routing topics presence warning even when nothing reports to the Web UI.
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).
