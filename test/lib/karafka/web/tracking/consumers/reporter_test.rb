@@ -87,7 +87,7 @@ describe_current do
     let(:producer) { Karafka::Web.producer }
     let(:report) { Fixtures.json("consumers_reports/current") }
     let(:error) { Fixtures.json("errors/current") }
-    let(:tags) { Karafka::Core::Taggable::Tags.new }
+    let(:tags) { %w[worker attempt:\ 2] }
     let(:untagged_error) { error.merge(details: error[:details].except(:tags)) }
     let(:errors) { [error_with(tags), untagged_error] }
     let(:sampler) { stub(sample: nil, clear: nil, to_report: report_with(tags), errors: errors) }
@@ -108,8 +108,6 @@ describe_current do
     end
 
     before do
-      tags.add(:role, "worker")
-      tags.add(:attempt, "attempt: 2")
       Karafka::App.stubs(:initializing?).returns(false)
       Karafka::App.stubs(:initialized?).returns(false)
       Karafka::Web.config.tracking.consumers.stubs(:sampler).returns(sampler)
@@ -129,8 +127,8 @@ describe_current do
         payloads = dispatched.map { |message| Zlib::Inflate.inflate(message[:payload]) }
 
         assert_equal(3, payloads.size)
-        assert_equal(report_with(%w[worker attempt:\ 2]), JSON.parse(payloads[0], symbolize_names: true))
-        assert_equal(error_with(%w[worker attempt:\ 2]), JSON.parse(payloads[1], symbolize_names: true))
+        assert_equal(report_with(tags), JSON.parse(payloads[0], symbolize_names: true))
+        assert_equal(error_with(tags), JSON.parse(payloads[1], symbolize_names: true))
         assert_equal(untagged_error, JSON.parse(payloads[2], symbolize_names: true))
       end
     end

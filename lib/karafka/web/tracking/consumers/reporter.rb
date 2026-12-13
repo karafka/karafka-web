@@ -6,8 +6,6 @@ module Karafka
       module Consumers
         # Reports the collected data about the process and sends it, so we can use it in the UI
         class Reporter < Tracking::Reporter
-          include Tracking::Helpers::Untagging
-
           # This mutex is shared between tracker and samplers so there is no case where metrics
           # would be collected same time tracker reports
           MUTEX = Mutex.new
@@ -70,7 +68,7 @@ module Karafka
               messages = [
                 {
                   topic: ::Karafka::Web.config.topics.consumers.reports.name,
-                  payload: Zlib::Deflate.deflate(Web::Json.generate(untag(report))),
+                  payload: Zlib::Deflate.deflate(Web::Json.generate(report)),
                   key: process_id,
                   partition: 0,
                   headers: { "zlib" => "true" }
@@ -83,7 +81,7 @@ module Karafka
 
                 {
                   topic: Karafka::Web.config.topics.errors.name,
-                  payload: Zlib::Deflate.deflate(Web::Json.generate(untag(error))),
+                  payload: Zlib::Deflate.deflate(Web::Json.generate(error)),
                   # Always dispatch errors from the same process to the same partition
                   key: process_id,
                   headers: { "zlib" => "true" }
