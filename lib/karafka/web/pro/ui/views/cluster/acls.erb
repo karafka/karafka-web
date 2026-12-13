@@ -46,7 +46,7 @@
       empty_state(
         'The ACL rules of this cluster cannot be listed.',
         icon: 'key',
-        description: 'The cluster has at least one ACL rule with a resource type or operation that the bundled librdkafka cannot decode, for example a delegation-token or a user rule, so no rule can be shown.'
+        description: 'Some rules use a resource type or an operation that the bundled librdkafka cannot decode, for example delegation-token rules or token-related operations. Until karafka supports them, the whole listing stays unreadable.'
       )
     %>
   <% elsif @acls.empty? && filtering? %>
