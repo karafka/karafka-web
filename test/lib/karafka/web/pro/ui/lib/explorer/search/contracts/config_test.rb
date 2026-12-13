@@ -80,8 +80,10 @@ describe_current do
   context "when a matcher does not respond to call" do
     let(:invalid_matcher) do
       Class.new do
-        def self.name
-          "ExampleMatcher"
+        class << self
+          def name
+            "ExampleMatcher"
+          end
         end
       end
     end
@@ -94,12 +96,14 @@ describe_current do
   context "when matchers have duplicate names" do
     let(:duplicate_matcher) do
       Class.new do
-        def self.name
-          "ExampleMatcher"
-        end
+        class << self
+          def name
+            "ExampleMatcher"
+          end
 
-        def self.call
-          # some implementation
+          def call
+            # some implementation
+          end
         end
       end
     end
