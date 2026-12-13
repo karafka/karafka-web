@@ -70,6 +70,12 @@ describe_current do
     it { assert_same(false, described_class.current) }
   end
 
+  context "when the record is a tombstone" do
+    before { produce(settings_topic, nil, key: "settings") }
+
+    it { assert_same(false, described_class.current) }
+  end
+
   context "when the record has an unknown schema version" do
     before do
       produce(
@@ -138,10 +144,13 @@ describe_current do
 
   context "when the trails record cannot be written" do
     before do
-      Karafka::Web.producers.fully_acked.stubs(:produce_sync).raises(WaterDrop::Errors::ProduceError)
+      Karafka::Web.producers.fully_acked
+        .expects(:produce_sync)
+        .with { |message| message[:topic] == trails_topic }
+        .raises(WaterDrop::Errors::ProduceError)
     end
 
-    it "expect the settings not to be saved" do
+    it "expect the trail to be written first and the settings not to be saved" do
       assert_raises(WaterDrop::Errors::ProduceError) do
         described_class.save(settings, 0, actor)
       end

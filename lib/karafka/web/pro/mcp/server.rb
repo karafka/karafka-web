@@ -238,7 +238,11 @@ module Karafka
             return invalid(id, name, arguments, "Unknown tool: #{name}") unless tool
 
             unless tool.available?
-              return invalid(id, name, arguments, "Tool #{name} is disabled: enable mcp.messages.active")
+              unless ::Karafka::Web.config.mcp.messages.active
+                return invalid(id, name, arguments, "Tool #{name} is disabled: enable mcp.messages.active")
+              end
+
+              return invalid(id, name, arguments, "Tool #{name} is disabled in the runtime settings")
             end
             return invalid(id, name, arguments, "Invalid arguments") unless arguments.is_a?(Hash)
 

@@ -106,6 +106,20 @@ describe_current do
       end
     end
 
+    context "when the boot config has the messages tools off" do
+      before do
+        config.mcp.messages.active = false
+        post "settings", { version: "0", changing_tools: [pause, delete] }
+        config.mcp.messages.active = true
+      end
+
+      it "expect them not to be overridden once the boot config turns them on" do
+        assert_equal(302, response.status)
+        assert_nil(store.current[:settings][:mcp][:messages])
+        assert(Karafka::Web::Pro::Mcp::Tools::TopicMessages.available?)
+      end
+    end
+
     context "when the form names a tool the boot config does not enable" do
       before do
         config.mcp.changing_tools = [pause]

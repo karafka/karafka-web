@@ -60,12 +60,10 @@ module Karafka
 
               return show unless @errors.empty?
 
-              requested = {
-                mcp: {
-                  changing_tools: form[:changing_tools] & @boot_tools,
-                  messages: { active: @boot_messages && form[:messages_active] }
-                }
-              }
+              requested = { mcp: { changing_tools: form[:changing_tools] & @boot_tools } }
+
+              # A setting the boot config has off is not offered, so it stays without an override
+              requested[:mcp][:messages] = { active: form[:messages_active] } if @boot_messages
 
               unless ::Karafka::Web.config.ui.policies.settings.change?(env, @effective, requested)
                 raise Errors::Ui::ForbiddenError

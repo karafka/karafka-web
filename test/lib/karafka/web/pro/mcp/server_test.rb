@@ -307,6 +307,28 @@ describe_current do
       end
     end
 
+    context "when messages tool is disabled in the runtime settings" do
+      let(:tool_name) { "karafka_dead_letter_queues" }
+
+      before do
+        Karafka::Web.config.mcp.messages.active = true
+        Karafka::Web.config.ui.settings.active = true
+        Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+          { version: 1, settings: { mcp: { messages: { active: false } } } }
+        )
+      end
+
+      after { Karafka::Web.config.mcp.messages.active = false }
+
+      it do
+        assert_equal(code(:invalid_params), rpc_error["code"])
+        assert_equal(
+          "Tool karafka_dead_letter_queues is disabled in the runtime settings",
+          rpc_error["message"]
+        )
+      end
+    end
+
     context "when messages tool is enabled" do
       let(:tool_name) { "karafka_dead_letter_queues" }
 
