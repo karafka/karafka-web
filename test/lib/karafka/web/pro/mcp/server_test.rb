@@ -202,6 +202,43 @@ describe_current do
       end
     end
 
+    context "when changing tools are enabled and runtime settings are on" do
+      let(:settings_store) { Karafka::Web::Pro::Settings::Store }
+
+      before do
+        Karafka::Web.config.mcp.changing_tools = %w[karafka_pause_topic karafka_delete_topic]
+        Karafka::Web.config.ui.settings.active = true
+      end
+
+      after { Karafka::Web.config.mcp.changing_tools = [] }
+
+      context "when the settings disable one of them" do
+        before do
+          settings_store.stubs(:current).returns(
+            { version: 1, settings: { mcp: { changing_tools: %w[karafka_pause_topic] } } }
+          )
+        end
+
+        it "lists only the one they keep" do
+          names = tools.map { |tool| tool["name"] }
+
+          assert_includes(names, "karafka_pause_topic")
+          refute_includes(names, "karafka_delete_topic")
+        end
+      end
+
+      context "when the settings cannot be read" do
+        before { settings_store.stubs(:current).returns(false) }
+
+        it "lists only the non-destructive one" do
+          names = tools.map { |tool| tool["name"] }
+
+          assert_includes(names, "karafka_pause_topic")
+          refute_includes(names, "karafka_delete_topic")
+        end
+      end
+    end
+
     it "requires error coordinates for the error details" do
       error_tool = tools.find { |tool| tool["name"] == "karafka_error" }
 
@@ -534,6 +571,26 @@ describe_current do
           assert_equal(code(:internal), rpc_error["code"])
           assert_equal("Audit log is not available", rpc_error["message"])
         end
+      end
+    end
+
+    context "when a destructive tool is called while the runtime settings cannot be read" do
+      let(:tool_name) { "karafka_delete_topic" }
+      let(:arguments) { { topic: "orders" } }
+
+      before do
+        Karafka::Web.config.mcp.changing_tools = [tool_name]
+        Karafka::Web.config.ui.settings.active = true
+        Karafka::Web::Pro::Settings::Store.stubs(:current).returns(false)
+        Karafka::Admin.expects(:delete_topic).never
+      end
+
+      after { Karafka::Web.config.mcp.changing_tools = [] }
+
+      it "refuses it and writes a rejected record" do
+        assert_equal(code(:invalid_params), rpc_error["code"])
+        assert_equal(%w[rejected], records.map { |record| record["outcome"] })
+        assert_equal(tool_name, records.last["action"])
       end
     end
 

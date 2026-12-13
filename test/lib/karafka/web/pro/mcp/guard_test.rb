@@ -66,6 +66,20 @@ describe_current do
       end
     end
 
+    context "when #{operation} tool targets the settings topic" do
+      let(:tool_operation) { operation }
+
+      before { tool.topics = [other_topic, Karafka::Web.config.topics.settings.name] }
+
+      it do
+        error = assert_raises(Karafka::Web::Errors::Mcp::PolicyDeniedError) do
+          described_class.check!(tool)
+        end
+
+        assert_equal("The settings topic cannot be changed through MCP", error.message)
+      end
+    end
+
     context "when #{operation} tool targets other topics" do
       let(:tool_operation) { operation }
 

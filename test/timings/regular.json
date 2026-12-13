@@ -124,6 +124,7 @@
   "test/lib/karafka/web/cli_test.rb": 0.01,
   "test/lib/karafka/web/ui/models/status/checks/consumers_schemas_test.rb": 0.01,
   "test/lib/karafka/web/ui/models/status/checks/commands_topic_presence_test.rb": 0.01,
+  "test/lib/karafka/web/ui/models/status/checks/settings_topic_presence_test.rb": 0.05,
   "test/lib/karafka/web/management/migrations/consumers_metrics/1706611396_rename_lag_total_to_lag_hybrid_test.rb": 0.01,
   "test/lib/karafka/web/management/migrations/consumers_states/1706607960_introduce_lag_total_test.rb": 0.009,
   "test/lib/karafka/web/management/migrations/consumers_states/1716218393_add_jobs_counter_test.rb": 0.009,
