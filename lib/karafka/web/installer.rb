@@ -59,7 +59,7 @@ module Karafka
         puts
         puts "Resetting Karafka Web UI..."
         puts
-        Management::Actions::DeleteTopics.new.call(trails: false)
+        Management::Actions::DeleteTopics.new.call(persistent: false)
         puts
         Management::Actions::CreateTopics.new.call(replication_factor)
         wait_for_topics

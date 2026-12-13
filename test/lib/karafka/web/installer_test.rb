@@ -52,7 +52,7 @@ describe_current do
     end
 
     it "expect to remove topics but the trails one, create topics and their states" do
-      topics_reseter.expects(:call).with(trails: false)
+      topics_reseter.expects(:call).with(persistent: false)
       topics_creator.expects(:call)
       states_creator.expects(:call)
       states_migrator.expects(:call)

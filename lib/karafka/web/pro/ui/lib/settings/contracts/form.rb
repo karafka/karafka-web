@@ -44,12 +44,7 @@ module Karafka
                   ).fetch("en").fetch("validations").fetch("settings_form")
                 end
 
-                # Version of the document the form was rendered from
-                VERSION = ->(val) { val.is_a?(String) && val.match?(/\A\d+\z/) }
-
-                private_constant :VERSION
-
-                required(:version) { |val| VERSION.call(val) }
+                required(:version) { |val| val.is_a?(String) && val.match?(/\A\d+\z/) }
 
                 required(:changing_tools) do |val|
                   val.is_a?(Array) && (val - Mcp::Server.changing_tool_names).empty?

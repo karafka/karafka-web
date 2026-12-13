@@ -40,6 +40,9 @@ module Karafka
           # Version of the settings document format
           SCHEMA_VERSION = "1.0.0"
 
+          # Version of the format of the settings change records in the trails topic
+          TRAIL_SCHEMA_VERSION = "1.0.0"
+
           # Key of every settings record, so compaction keeps only the latest document
           KEY = "settings"
 
@@ -171,7 +174,7 @@ module Karafka
                 topic: ::Karafka::Web.config.topics.trails.name,
                 key: id,
                 payload: {
-                  schema_version: SCHEMA_VERSION,
+                  schema_version: TRAIL_SCHEMA_VERSION,
                   id: id,
                   source: SOURCE,
                   call_id: id,

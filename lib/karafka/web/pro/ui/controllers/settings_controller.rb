@@ -39,10 +39,10 @@ module Karafka
             def show
               features.settings!
 
-              @document = Web::Pro::Settings::Store.current
+              @document = Pro::Settings::Store.current
               @boot_tools = Mcp::Presets.tools(::Karafka::Web.config.mcp.changing_tools)
               @boot_messages = ::Karafka::Web.config.mcp.messages.active
-              @effective = Web::Pro::Settings.effective
+              @effective = Pro::Settings.effective
 
               render
             end
@@ -72,7 +72,7 @@ module Karafka
               end
 
               begin
-                Web::Pro::Settings::Store.save(requested, form[:version].to_i, actor(env))
+                Pro::Settings::Store.save(requested, form[:version].to_i, actor(env))
               rescue Errors::Settings::ConflictError
                 return redirect(
                   "settings",

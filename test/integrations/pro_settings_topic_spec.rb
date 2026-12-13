@@ -33,6 +33,10 @@ end
 
 require "karafka"
 require "karafka/web"
+require_relative "helper"
+
+include IntegrationHelper
+
 suffix = SecureRandom.hex(6)
 settings_topic = "it-pro-settings-#{suffix}"
 
@@ -75,23 +79,27 @@ ui = Rack::MockRequest.new(Karafka::Web::Pro::Ui::App)
 # Browsers send it, and the Web UI refuses POSTs without a same-origin one
 same_origin = { "HTTP_SEC_FETCH_SITE" => "same-origin" }
 
-unless Karafka::Admin.cluster_info.topics.any? { |topic| topic[:topic_name] == settings_topic }
-  abort("Migrate did not create the settings topic")
-end
+created = Karafka::Admin.cluster_info.topics.any? { |topic| topic[:topic_name] == settings_topic }
 
-abort("Boot tool not listed before a save") unless tools.call.include?("karafka_delete_topic")
+assert(created, "Migrate did not create the settings topic")
+
+boot_listed = tools.call.include?("karafka_delete_topic")
+
+assert(boot_listed, "Boot tool not listed before a save")
 
 response = ui.post(
   "/settings",
   same_origin.merge(params: { version: "0", changing_tools: %w[karafka_pause_topic] })
 )
 
-abort("Narrowing save status: #{response.status}") unless response.status == 302
+assert_equal(302, response.status, "Narrowing save status")
 
 listed = tools.call
+kept_listed = listed.include?("karafka_pause_topic")
+disabled_hidden = !listed.include?("karafka_delete_topic")
 
-abort("Kept tool not listed") unless listed.include?("karafka_pause_topic")
-abort("Disabled tool still listed") if listed.include?("karafka_delete_topic")
+assert(kept_listed, "Kept tool not listed")
+assert(disabled_hidden, "Disabled tool still listed")
 
 Karafka::Web.config.mcp.changing_tools = %w[karafka_pause_topic]
 Karafka::Web.config.ui.policies.settings.define_singleton_method(:change?) { |*| true }
@@ -103,8 +111,9 @@ response = ui.post(
   )
 )
 
-abort("Widening save status: #{response.status}") unless response.status == 302
+assert_equal(302, response.status, "Widening save status")
 
 Karafka::Web.config.mcp.changing_tools = %w[karafka_pause_topic karafka_delete_topic]
+ceiling_kept = !tools.call.include?("karafka_delete_topic")
 
-abort("Save enabled a tool the boot config does not") if tools.call.include?("karafka_delete_topic")
+assert(ceiling_kept, "Save enabled a tool the boot config does not")

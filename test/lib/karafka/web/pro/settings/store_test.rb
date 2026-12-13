@@ -109,6 +109,7 @@ describe_current do
     it "expect the change to be written to the trails topic" do
       trail = JSON.parse(last_record(trails_topic).raw_payload, symbolize_names: true)
 
+      assert_equal(described_class::TRAIL_SCHEMA_VERSION, trail[:schema_version])
       assert_equal("settings", trail[:source])
       assert_equal("settings.update", trail[:action])
       assert_equal({}, trail[:arguments][:from])
