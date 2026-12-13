@@ -3,7 +3,7 @@
 # Verifies that the Pro Cluster ACLs tab renders against a real cluster and shows its single
 # neutral empty message when DescribeAcls returns an empty list, which is what a cluster without
 # an authorizer (and a user not allowed to describe ACLs) reports with the bundled librdkafka
-# (#58157, confluentinc/librdkafka#5654).
+# (confluentinc/librdkafka#5654).
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092) and a Pro license in
 # `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it prints a skip notice and passes, because
