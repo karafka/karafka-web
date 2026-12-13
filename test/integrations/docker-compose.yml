@@ -60,6 +60,7 @@ services:
       - TEST_SCENARIO=unlimited
       - INTEGRATION_TEST=true
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - KARAFKA_PRO_LICENSE_TOKEN=${KARAFKA_PRO_LICENSE_TOKEN:-}
     volumes:
       - ../..:/app:ro
     working_dir: /app
