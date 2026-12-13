@@ -41,7 +41,8 @@ module Karafka
               #
               # A custom deserializer can return values that JSON has no native form for. We convert
               # them here, before `Web::Json.generate`, so generation never falls back to `#to_json`
-              # that ActiveSupport overrides and that fails with json 3:
+              # that ActiveSupport overrides and that fails with json 3 on ActiveSupport
+              # 7.2.0-7.2.3 and 8.0:
               #   - `Time`, `DateTime` and `ActiveSupport::TimeWithZone` become ISO 8601 with
               #     milliseconds, instead of `#to_s` without Rails and ISO 8601 with it
               #   - `Float::NAN`, `Float::INFINITY` and `-Float::INFINITY` become `nil`, so the

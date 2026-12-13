@@ -38,7 +38,8 @@ module Karafka
             key: "_karafka_session",
             env_key: "karafka.session",
             secret: SecureRandom.hex(64),
-            # Roda defaults to `#to_json`, which ActiveSupport overrides and which fails with json 3
+            # Roda defaults to `#to_json`, which ActiveSupport overrides and which fails
+            # with json 3 on ActiveSupport 7.2.0-7.2.3 and 8.0
             serializer: ->(data) { Web::Json.generate(data) }
           )
         end
