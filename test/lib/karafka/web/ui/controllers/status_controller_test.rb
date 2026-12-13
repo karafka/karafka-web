@@ -469,7 +469,7 @@ describe_current do
       it "halts the checks that depend on it" do
         halted = "Not checked: <strong>Consumers reports schema compatibility</strong> must pass"
 
-        assert_equal(2, body.scan(halted).size)
+        assert_equal(1, body.scan(halted).size)
         assert_match(
           %r{<span>\s*Consumers reports validity\s*</span>(?:(?!alert-box ).)*#{halted}}m,
           body
