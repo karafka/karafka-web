@@ -52,9 +52,13 @@ module Karafka
           # Names the writer of the records in the shared trails topic
           SOURCE = "settings"
 
+          # Guards the cached document, read by many web server threads
           MUTEX = Mutex.new
 
           private_constant :KEY, :TTL, :EMPTY, :SOURCE, :MUTEX
+
+          @document = nil
+          @read_at = nil
 
           class << self
             # @return [Hash, false, nil] latest settings document, false when it cannot be read or

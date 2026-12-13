@@ -80,6 +80,7 @@ describe_current do
       assert(described_class.tool_enabled?(pause))
       assert(described_class.tool_enabled?(delete))
       assert(described_class.messages_active?)
+      assert(Karafka::Web::Pro::Mcp::Tools::TopicMessages.available?)
       assert(pause.enabled?)
       assert(delete.enabled?)
     end
@@ -113,6 +114,7 @@ describe_current do
         assert(pause.enabled?)
         refute(delete.enabled?)
         refute(described_class.messages_active?)
+        refute(Karafka::Web::Pro::Mcp::Tools::TopicMessages.available?)
         assert_equal(
           { mcp: { changing_tools: [pause.name], messages: { active: false } } },
           described_class.effective
