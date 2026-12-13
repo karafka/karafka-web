@@ -143,6 +143,50 @@ describe_current do
 
       refute(contract.call(valid_payload).success?)
     end
+
+    it "rejects a non-finite one" do
+      valid_payload[:dispatched_at] = Float::INFINITY
+
+      refute(contract.call(valid_payload).success?)
+    end
+  end
+
+  context "when validating matchers" do
+    it "accepts a nil one" do
+      valid_payload[:matchers] = nil
+
+      assert(contract.call(valid_payload).success?)
+    end
+
+    it "accepts a hash one" do
+      valid_payload[:matchers] = { "process_id" => "shinra:1:1" }
+
+      assert(contract.call(valid_payload).success?)
+    end
+
+    it "accepts an array one" do
+      valid_payload[:matchers] = [["process_id", "shinra:1:1"]]
+
+      assert(contract.call(valid_payload).success?)
+    end
+
+    it "rejects a string one" do
+      valid_payload[:matchers] = "x"
+
+      refute(contract.call(valid_payload).success?)
+    end
+
+    it "rejects a numeric one" do
+      valid_payload[:matchers] = 5
+
+      refute(contract.call(valid_payload).success?)
+    end
+
+    it "rejects a boolean one" do
+      valid_payload[:matchers] = true
+
+      refute(contract.call(valid_payload).success?)
+    end
   end
 
   context "when validating process" do
@@ -193,6 +237,12 @@ describe_current do
 
     it "rejects one whose values are not hashes" do
       trace_payload[:result] = { "thread" => "x" }
+
+      refute(contract.call(trace_payload).success?)
+    end
+
+    it "rejects a non-hash value next to a valid one" do
+      trace_payload[:result] = { "a" => { backtrace: "f" }, "b" => "x" }
 
       refute(contract.call(trace_payload).success?)
     end

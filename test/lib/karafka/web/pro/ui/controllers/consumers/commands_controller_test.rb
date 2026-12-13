@@ -272,6 +272,24 @@ describe_current do
       end
     end
 
+    context "when a request has string matchers" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+        data = Fixtures.consumers_commands_json("consumers/v1.2.0_quiet")
+        data[:matchers] = "x"
+        produce(commands_topic, data.to_json)
+        get "consumers/commands"
+      end
+
+      it do
+        assert_ok
+        refute_body(no_commands)
+        refute_body(pagination)
+        assert_body(breadcrumbs)
+        assert_body("Incompatible command schema.")
+      end
+    end
+
     context "when a malformed message sits next to a valid one" do
       before do
         topics_config.consumers.commands.name = commands_topic
@@ -698,11 +716,44 @@ describe_current do
       end
     end
 
+    context "when visiting a request with string matchers" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+        data = Fixtures.consumers_commands_json("consumers/v1.2.0_quiet")
+        data[:matchers] = "x"
+        produce(commands_topic, data.to_json)
+        get "consumers/commands/0"
+      end
+
+      it do
+        assert_ok
+        assert_body(breadcrumbs)
+        refute_body("<td>Type</td>")
+        refute_body('<code class="json"')
+        assert_body(incompatible_message)
+      end
+    end
+
     context "when visiting a trace result whose result is not a hash of hashes" do
       before do
         topics_config.consumers.commands.name = commands_topic
         data = Fixtures.consumers_commands_json("consumers/v1.2.0_trace_result")
         data[:result] = { "thread" => "not-a-hash" }
+        produce(commands_topic, data.to_json)
+        get "consumers/commands/0"
+      end
+
+      it do
+        assert_ok
+        assert_body(incompatible_message)
+      end
+    end
+
+    context "when visiting a trace result with a non-hash value next to a valid one" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+        data = Fixtures.consumers_commands_json("consumers/v1.2.0_trace_result")
+        data[:result] = { "a" => { backtrace: "f" }, "b" => "x" }
         produce(commands_topic, data.to_json)
         get "consumers/commands/0"
       end

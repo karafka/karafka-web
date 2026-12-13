@@ -43,7 +43,10 @@ module Karafka
             required(:schema_version) { |val| val == Dispatcher::SCHEMA_VERSION }
             required(:type) { |val| Dispatcher::TYPES.include?(val) }
             required(:command) { |val| val.is_a?(Hash) }
-            required(:dispatched_at) { |val| val.is_a?(Numeric) }
+            # The views render the dispatch time with Time.at, which raises on non-finite values
+            required(:dispatched_at) { |val| val.is_a?(Numeric) && val.finite? }
+            # The request views iterate the matchers after defaulting nil to an empty hash
+            optional(:matchers) { |val| val.nil? || val.is_a?(Hash) || val.is_a?(Array) }
 
             # Response rows and details read the process id of the responding process
             virtual do |data, errors|
