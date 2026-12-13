@@ -91,6 +91,15 @@ module Karafka
         # Raised when a changing tool would change something MCP must not change
         PolicyDeniedError = Class.new(BaseError)
       end
+
+      # Runtime settings related errors
+      module Settings
+        # Raised when the settings topic cannot be read, or its record is not valid
+        UnavailableError = Class.new(BaseError)
+
+        # Raised when the settings changed since they were read for a save
+        ConflictError = Class.new(BaseError)
+      end
     end
   end
 end

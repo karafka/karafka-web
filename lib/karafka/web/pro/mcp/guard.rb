@@ -32,8 +32,9 @@ module Karafka
   module Web
     module Pro
       module Mcp
-        # The one place every changing tool goes through before it acts. It keeps the trails
-        # topic out of reach of the MCP tools, so agents cannot alter or remove their own trail
+        # The one place every changing tool goes through before it acts. It keeps the trails and
+        # the settings topics out of reach of the MCP tools, so agents cannot alter or remove their
+        # own trail nor enable tools for themselves
         module Guard
           # Kinds of changes a changing tool can make to a topic
           OPERATIONS = %i[
@@ -47,8 +48,8 @@ module Karafka
 
           class << self
             # @param tool [Tools::Base] changing tool instance with validated arguments
-            # @raise [Errors::Mcp::PolicyDeniedError] when the tool would change the audit topic or
-            #   does not name the topics it changes
+            # @raise [Errors::Mcp::PolicyDeniedError] when the tool would change the trails or the
+            #   settings topic or does not name the topics it changes
             def check!(tool)
               operation = tool.class.operation
 
@@ -62,9 +63,13 @@ module Karafka
                 raise Errors::Mcp::PolicyDeniedError, "Changing tool does not name the topics it changes"
               end
 
-              return unless topics.include?(::Karafka::Web.config.topics.trails.name)
+              if topics.include?(::Karafka::Web.config.topics.trails.name)
+                raise Errors::Mcp::PolicyDeniedError, "The trails topic cannot be changed through MCP"
+              end
 
-              raise Errors::Mcp::PolicyDeniedError, "The trails topic cannot be changed through MCP"
+              return unless topics.include?(::Karafka::Web.config.topics.settings.name)
+
+              raise Errors::Mcp::PolicyDeniedError, "The settings topic cannot be changed through MCP"
             end
           end
         end

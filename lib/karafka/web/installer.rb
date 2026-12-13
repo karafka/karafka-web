@@ -51,8 +51,8 @@ module Karafka
         puts
       end
 
-      # Removes all the Karafka Web UI topics but the trails one and creates them again with the
-      # same replication factor
+      # Removes all the Karafka Web UI topics but the trails and settings ones and creates them
+      # again with the same replication factor
       # @param replication_factor [Integer] replication factor we want to use (1 by default)
       def reset(replication_factor: 1)
         enable!

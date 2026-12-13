@@ -72,11 +72,12 @@ module Karafka
               end
 
               # @return [Boolean] can agents list and call this tool. Changing tools only when
-              #   `config.mcp.changing_tools` enables them
+              #   `config.mcp.changing_tools` enables them and the runtime settings keep them
               def enabled?
                 return true unless changing?
+                return false unless Presets.tools(::Karafka::Web.config.mcp.changing_tools).include?(name)
 
-                Presets.tools(::Karafka::Web.config.mcp.changing_tools).include?(name)
+                Settings.tool_enabled?(self)
               end
 
               # @return [Boolean] is this tool listed and callable only when `mcp.messages.active`
@@ -86,9 +87,12 @@ module Karafka
               end
 
               # @return [Boolean] can this tool be listed and called. Messages tools need their own
-              #   opt-in
+              #   opt-in, which the runtime settings can turn off
               def available?
-                !messages? || ::Karafka::Web.config.mcp.messages.active
+                return true unless messages?
+                return false unless ::Karafka::Web.config.mcp.messages.active
+
+                Settings.messages_active?
               end
 
               # @return [Hash] JSON schema of the tool arguments

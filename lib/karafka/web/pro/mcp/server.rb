@@ -96,10 +96,15 @@ module Karafka
           private_constant :TOOLS, :ID_TYPES
 
           class << self
+            # @return [Array<Class>] all the changing tools
+            def changing_tools
+              TOOLS.values.select(&:changing?)
+            end
+
             # @return [Array<String>] names of all the changing tools, the names
             #   `config.mcp.changing_tools` accepts
             def changing_tool_names
-              TOOLS.values.select(&:changing?).map(&:name)
+              changing_tools.map(&:name)
             end
           end
 

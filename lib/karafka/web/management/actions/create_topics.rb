@@ -84,7 +84,7 @@ module Karafka
               created(consumers_commands_topic.name)
             end
 
-            # The trails topic settings exist only in Pro
+            # The trails and the settings topics exist only in Pro
             if ::Karafka.pro?
               trails_topic = ::Karafka::Web.config.topics.trails
 
@@ -99,6 +99,22 @@ module Karafka
                   trails_topic.config
                 )
                 created(trails_topic.name)
+              end
+
+              settings_topic = ::Karafka::Web.config.topics.settings
+
+              if existing_topics_names.include?(settings_topic.name)
+                exists(settings_topic.name)
+              else
+                creating(settings_topic.name)
+                # One partition: only the most recent settings document is relevant
+                ::Karafka::Admin.create_topic(
+                  settings_topic.name,
+                  1,
+                  replication_factor,
+                  settings_topic.config
+                )
+                created(settings_topic.name)
               end
             end
 
