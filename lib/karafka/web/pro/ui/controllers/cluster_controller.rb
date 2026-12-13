@@ -165,8 +165,11 @@ module Karafka
             #   view shows one neutral message for all three empty cases and does not try to tell
             #   them apart (confluentinc/librdkafka#5654).
             def acls
+              acls = cluster_acls
+              @undecodable = acls.nil?
+
               @acls, last_page = Paginators::Arrays.call(
-                filter(sort(Models::Cluster::Acl.all)),
+                filter(sort(acls || [])),
                 @params.current_page
               )
 
@@ -176,6 +179,17 @@ module Karafka
             end
 
             private
+
+            # Fetches the cluster ACL rules for the ACLs listing.
+            #
+            # @return [Array<Models::Cluster::Acl>, nil] nil when at least one rule carries a
+            #   resource type or operation librdkafka maps to UNKNOWN (0), for example a
+            #   delegation-token or a user rule, because karafka cannot build a rule from that
+            def cluster_acls
+              Models::Cluster::Acl.all
+            rescue ::Karafka::Errors::UnsupportedCaseError
+              nil
+            end
 
             # Expands the displayable cluster topics into one flat row per partition, which the
             # replication table renders, sorts, filters and paginates. Each row is a partition

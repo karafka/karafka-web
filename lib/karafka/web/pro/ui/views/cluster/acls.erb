@@ -22,7 +22,7 @@
 
 <%== partial 'cluster/tabs' %>
 
-<% if filtering? || !@acls.empty? %>
+<% if !@undecodable && (filtering? || !@acls.empty?) %>
   <div class="col-span-12 mb-3">
     <%== filter_box(
       labels: {
@@ -39,7 +39,17 @@
 <% end %>
 
 <div class="col-span-12">
-  <% if @acls.empty? && filtering? %>
+  <% if @undecodable %>
+    <%# librdkafka maps resource types and operations it does not know to UNKNOWN (0) and karafka
+        cannot build a rule from that, so a single such rule makes the whole listing impossible. %>
+    <%
+      empty_state(
+        'The ACL rules of this cluster cannot be listed.',
+        icon: 'key',
+        description: 'The cluster has at least one ACL rule with a resource type or operation that the bundled librdkafka cannot decode, for example a delegation-token or a user rule, so no rule can be shown.'
+      )
+    %>
+  <% elsif @acls.empty? && filtering? %>
     <%== partial 'shared/no_filter_results' %>
   <% elsif @acls.empty? && params.current_page <= 1 %>
     <%# The bundled librdkafka reports an empty list for a cluster without an authorizer and for a

@@ -64,7 +64,7 @@ describe_current do
       let(:source) do
         [
           rule.call(resource_name: "zeta", operation: :write),
-          rule.call(resource_type: :consumer_group, resource_name: "alpha"),
+          rule.call(resource_type: :broker, resource_name: "alpha"),
           rule.call(resource_name: "alpha", operation: :write, permission_type: :deny),
           rule.call(resource_name: "alpha", operation: :read)
         ]
@@ -75,7 +75,7 @@ describe_current do
 
         first = acls.first
 
-        assert_equal("consumer_group", first[:resource_type])
+        assert_equal("broker", first[:resource_type])
         assert_equal("alpha", first[:resource_name])
         assert_equal("literal", first[:resource_pattern_type])
         assert_equal("User:alice", first[:principal])
@@ -87,7 +87,7 @@ describe_current do
       it "sorts by resource type, then name, then operation" do
         assert_equal(
           [
-            %w[consumer_group alpha read],
+            %w[broker alpha read],
             %w[topic alpha read],
             %w[topic alpha write],
             %w[topic zeta write]
