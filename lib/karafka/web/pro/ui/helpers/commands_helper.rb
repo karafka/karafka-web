@@ -35,31 +35,17 @@ module Karafka
         module Helpers
           # Commands topic messages display support for the Pro commands views
           module CommandsHelper
-            # The commands topic can also receive foreign or malformed messages: tombstones,
-            # payloads that are not command hashes, or hashes missing the keys the command
-            # views read. Returns the payload only when a command view can render it, otherwise
-            # `false`, so the views fall back to their incompatible-command placeholder instead
-            # of raising and 500-ing the whole page.
+            # The commands topic can also receive foreign or malformed messages. Returns the
+            # payload only when a command view can render it, otherwise `false`, so the views
+            # fall back to their incompatible-command placeholder instead of raising and
+            # 500-ing the whole page.
             #
             # @param message [::Karafka::Messages::Message] a commands topic message
             # @return [Hash, false] the command payload when renderable, otherwise `false`
             def displayable_command(message)
               payload = message.payload
 
-              return false unless payload.is_a?(Hash)
-              return false unless payload[:schema_version] == Commanding::Dispatcher::SCHEMA_VERSION
-              return false unless Commanding::Dispatcher::TYPES.include?(payload[:type])
-              return false unless payload[:command].is_a?(Hash)
-              return false unless payload[:dispatched_at].is_a?(Numeric)
-
-              # Rows of both types read the process id of the responding process
-              return false unless payload[:type] == "request" || payload[:process].is_a?(Hash)
-
-              # The trace result details render the backtrace of each thread in the result
-              if payload[:type] == "result" && payload[:command][:name] == "consumers.trace"
-                return false unless payload[:result].is_a?(Hash)
-                return false unless payload[:result].values.all?(Hash)
-              end
+              return false unless Commanding::Contracts::Message.new.call(payload).success?
 
               payload
             end

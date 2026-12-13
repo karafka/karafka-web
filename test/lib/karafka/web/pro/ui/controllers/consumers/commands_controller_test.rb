@@ -253,6 +253,25 @@ describe_current do
       end
     end
 
+    context "when an acceptance has a process without an id" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+        data = Fixtures.consumers_commands_json("consumers/v1.2.0_trace_result")
+        data[:process] = {}
+        data[:type] = "acceptance"
+        produce(commands_topic, data.to_json)
+        get "consumers/commands"
+      end
+
+      it do
+        assert_ok
+        refute_body(no_commands)
+        refute_body(pagination)
+        assert_body(breadcrumbs)
+        assert_body("Incompatible command schema.")
+      end
+    end
+
     context "when a malformed message sits next to a valid one" do
       before do
         topics_config.consumers.commands.name = commands_topic
@@ -658,6 +677,24 @@ describe_current do
           refute_body('<code class="json"')
           assert_body(incompatible_message)
         end
+      end
+    end
+
+    context "when visiting a trace result whose process has no id" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+        data = Fixtures.consumers_commands_json("consumers/v1.2.0_trace_result")
+        data[:process] = {}
+        produce(commands_topic, data.to_json)
+        get "consumers/commands/0"
+      end
+
+      it do
+        assert_ok
+        assert_body(breadcrumbs)
+        refute_body("<td>Type</td>")
+        refute_body('<code class="json"')
+        assert_body(incompatible_message)
       end
     end
 

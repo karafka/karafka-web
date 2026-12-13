@@ -81,6 +81,7 @@
   "test/lib/karafka/web/pro/commanding/handlers/partitions/commands/seek_test.rb": 0.046,
   "test/lib/karafka/web/pro/commanding/request_test.rb": 0.046,
   "test/lib/karafka/web/pro/commanding/contracts/config_test.rb": 0.042,
+  "test/lib/karafka/web/pro/commanding/contracts/message_test.rb": 0.04,
   "test/lib/karafka/web/pro/commanding/handlers/topics/commands/resume_test.rb": 0.034,
   "test/lib/karafka/web/pro/commanding/listener_test.rb": 0.034,
   "test/lib/karafka/web/pro/commanding/matchers/process_id_test.rb": 0.031,

@@ -92,6 +92,18 @@ describe_current do
       refute(helper.displayable_command(msg_double(valid_payload.merge(type: "acceptance"))))
     end
 
+    it "returns false for a result whose process has no id" do
+      payload = valid_payload.merge(type: "result", process: {})
+
+      refute(helper.displayable_command(msg_double(payload)))
+    end
+
+    it "returns false for a result whose process id is not a string" do
+      payload = valid_payload.merge(type: "result", process: { id: 5 })
+
+      refute(helper.displayable_command(msg_double(payload)))
+    end
+
     it "returns false for a trace result whose result is not a hash of hashes" do
       payload = valid_payload.merge(
         type: "result",
