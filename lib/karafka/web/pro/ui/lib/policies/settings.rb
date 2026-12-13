@@ -44,8 +44,8 @@ module Karafka
               # @param requested [Hash] settings to save
               # @return [Boolean] true if we should allow saving them
               # @note Allows only narrowing by default: no tool may be enabled that is not enabled
-              #   now and the messages tools may not be turned on when they are off now. Override
-              #   it to allow enabling again what was disabled at runtime.
+              #   in the current settings and the messages tools may not be turned on when they are
+              #   off. Override it to allow enabling again what was disabled at runtime.
               def change?(_env, current, requested)
                 current_tools = current.dig(:mcp, :changing_tools)
                 requested_tools = requested.dig(:mcp, :changing_tools)

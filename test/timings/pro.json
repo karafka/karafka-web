@@ -32,6 +32,7 @@
   "test/lib/karafka/web/pro/ui/lib/policies/settings_test.rb": 0.05,
   "test/lib/karafka/web/pro/ui/lib/settings/contracts/form_test.rb": 0.05,
   "test/lib/karafka/web/pro/ui/lib/settings/normalizer_test.rb": 0.05,
+  "test/lib/karafka/web/pro/ui/routes/settings_test.rb": 3.0,
   "test/lib/karafka/web/pro/mcp/tools/contracts/messages/list_test.rb": 0.05,
   "test/lib/karafka/web/pro/mcp/tools/contracts/messages/show_test.rb": 0.05,
   "test/lib/karafka/web/pro/mcp/tools/message_fields_test.rb": 0.05,
