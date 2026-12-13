@@ -36,7 +36,7 @@ describe_current do
   let(:exists?) { Karafka::Admin.cluster_info.topics.any? { |details| details[:topic_name] == topic_name } }
 
   before do
-    Karafka::Web.config.topics.mcp_audit.name = audit_topic
+    Karafka::Web.config.topics.trails.name = audit_topic
     Karafka::Web.config.mcp.changing_tools = [described_class.name]
     Karafka::Web.config.ui.topics.management.active = true
     failing.stubs(:produce_sync).raises(WaterDrop::Errors::ProduceError)
@@ -97,7 +97,7 @@ describe_current do
   context "when it targets the audit topic" do
     let(:arguments) { { topic_name: audit_topic } }
 
-    it { assert_equal("The MCP audit topic cannot be changed through MCP", rpc_error["message"]) }
+    it { assert_equal("The trails topic cannot be changed through MCP", rpc_error["message"]) }
   end
 
   context "when the topic does not exist" do

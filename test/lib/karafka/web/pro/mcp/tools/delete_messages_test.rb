@@ -37,7 +37,7 @@ describe_current do
   let(:low) { Karafka::Admin.read_watermark_offsets(topic_name, 0).first }
 
   before do
-    Karafka::Web.config.topics.mcp_audit.name = audit_topic
+    Karafka::Web.config.topics.trails.name = audit_topic
     Karafka::Web.config.mcp.changing_tools = [described_class.name]
     failing.stubs(:produce_sync).raises(WaterDrop::Errors::ProduceError)
     produce_many(topic_name, Array.new(10, &:to_s))

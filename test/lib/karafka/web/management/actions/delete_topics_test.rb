@@ -95,11 +95,11 @@ describe_current do
   end
 
   context "when running without Pro" do
-    it "expect not to remove the MCP audit topic" do
+    it "expect not to remove the trails topic" do
       out, = capture_io { delete }
 
       assert_includes(out, Karafka::Web.config.topics.errors.name)
-      refute_includes(out, "mcp_audit")
+      refute_includes(out, "karafka_trails")
     end
   end
 end

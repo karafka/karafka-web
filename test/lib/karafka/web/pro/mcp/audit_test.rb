@@ -42,8 +42,13 @@ describe_current do
       .map { |message| JSON.parse(message.raw_payload) }
   end
   let(:record) { records.last }
+  # The shared setup aliases default to acked, so these distinct doubles tell which producer a
+  # write goes to
+  let(:default_producer) { stub }
+  let(:acked_producer) { stub }
+  let(:fully_acked_producer) { stub }
 
-  before { Karafka::Web.config.topics.mcp_audit.name = audit_topic }
+  before { Karafka::Web.config.topics.trails.name = audit_topic }
 
   after { Karafka::Web.config.mcp.audit.actor = nil }
 
@@ -55,15 +60,20 @@ describe_current do
       refute(record.key?("outcome"))
     end
 
-    it "waits for the write on an acks: all producer" do
-      producer = Karafka::Web.producers.fully_acked
+    context "when the producers are distinct doubles" do
+      before do
+        Karafka::Web.producers.stubs(:default).returns(default_producer)
+        Karafka::Web.producers.stubs(:acked).returns(acked_producer)
+        Karafka::Web.producers.stubs(:fully_acked).returns(fully_acked_producer)
+      end
 
-      assert_equal("all", producer.topic_config[:acks])
+      it "waits for the write on the fully acked producer" do
+        fully_acked_producer.expects(:produce_sync).once
+        default_producer.expects(:produce_sync).never
+        acked_producer.expects(:produce_sync).never
 
-      producer.expects(:produce_sync).once
-      Karafka::Web.producers.default.expects(:produce_async).never
-
-      assert(audit.intent(call_id, "karafka_test_change", arguments))
+        assert(audit.intent(call_id, "karafka_test_change", arguments))
+      end
     end
   end
 
@@ -84,11 +94,12 @@ describe_current do
       it "writes one record with the call details" do
         assert_equal(1, records.size)
         assert_equal("1.0.0", record["schema_version"])
+        assert_equal("mcp", record["source"])
         assert_equal("result", record["type"])
         assert_equal(call_id, record["call_id"])
         assert_equal(call_id, Karafka::Admin.read_topic(audit_topic, 0, 1).first.key)
         refute_equal(call_id, record["id"])
-        assert_equal("karafka_errors_list", record["tool"])
+        assert_equal("karafka_errors_list", record["action"])
         assert_equal({ "limit" => 5 }, record["arguments"])
         assert_equal("ok", record["outcome"])
         assert_nil(record["error"])
@@ -102,21 +113,27 @@ describe_current do
       end
     end
 
-    context "when sync" do
-      it "waits for the write on an acks: all producer" do
-        Karafka::Web.producers.fully_acked.expects(:produce_sync).once
-        Karafka::Web.producers.default.expects(:produce_async).never
-
-        assert(audit.result(call_id, "karafka_test", arguments, outcome: "ok", sync: true))
+    context "when the producers are distinct doubles" do
+      before do
+        Karafka::Web.producers.stubs(:default).returns(default_producer)
+        Karafka::Web.producers.stubs(:acked).returns(acked_producer)
+        Karafka::Web.producers.stubs(:fully_acked).returns(fully_acked_producer)
       end
-    end
 
-    context "when async" do
-      it "hands the write over to the default producer" do
-        Karafka::Web.producers.default.expects(:produce_async).once
-        Karafka::Web.producers.fully_acked.expects(:produce_sync).never
+      it "hands the async write to the default producer" do
+        default_producer.expects(:produce_async).once
+        acked_producer.expects(:produce_async).never
+        fully_acked_producer.expects(:produce_sync).never
 
         assert(audit.result(call_id, "karafka_test", arguments, outcome: "ok", sync: false))
+      end
+
+      it "waits for the sync write on the fully acked producer" do
+        fully_acked_producer.expects(:produce_sync).once
+        default_producer.expects(:produce_sync).never
+        acked_producer.expects(:produce_sync).never
+
+        assert(audit.result(call_id, "karafka_test", arguments, outcome: "ok", sync: true))
       end
     end
   end
@@ -186,7 +203,7 @@ describe_current do
     it "writes the rejection with the hash and the tool name cut" do
       assert_equal(1, records.size)
       assert_equal(50, record["arguments"].size)
-      assert_equal(1_027, record["tool"].size)
+      assert_equal(1_027, record["action"].size)
     end
   end
 
@@ -258,5 +275,21 @@ describe_current do
     end
 
     it { assert_nil(audit.summarize(nil)) }
+
+    context "when data lists untrusted fields" do
+      let(:data) do
+        {
+          key: "jane@example.com",
+          payload: "jane@example.com",
+          messages: [1, 2],
+          offset: 3,
+          untrusted_fields: %w[key payload messages.key]
+        }
+      end
+
+      it "never copies the top-level ones" do
+        assert_equal({ messages: 2, offset: 3, untrusted_fields: 3 }, audit.summarize(data))
+      end
+    end
   end
 end

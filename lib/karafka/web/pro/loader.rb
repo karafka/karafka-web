@@ -67,9 +67,9 @@ module Karafka
               setting(:mcp, default: Mcp::Config.config)
             end
 
-            # Expand the topics config with the MCP audit log topic
+            # Expand the topics config with the trails topic, the shared log of changes
             config.topics.instance_eval do
-              setting(:mcp_audit, default: Mcp::Audit::Config.config)
+              setting(:trails, default: Trails::Config.config)
             end
 
             # Expand UI config with extra search capabilities settings
@@ -99,6 +99,7 @@ module Karafka
             Ui::Lib::Explorer::Search.post_setup(config)
             Ui::Lib::Health.post_setup(config)
             Ui::Lib::Cluster.post_setup(config)
+            Trails.post_setup(config)
             Mcp::Contracts::Config.new.validate!(config.to_h)
 
             config.commanding.listeners.each do |listener|

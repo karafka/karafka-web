@@ -175,7 +175,8 @@ describe_current do
       assert_equal(
         %w[
           karafka_status karafka_overview karafka_metrics karafka_health karafka_cluster_lags
-          karafka_processes karafka_consumer_groups karafka_errors_list karafka_error
+          karafka_processes karafka_consumer_groups karafka_topics karafka_topic_configs
+          karafka_routing karafka_routing_topic karafka_errors_list karafka_error
         ],
         tools.map { |tool| tool["name"] }
       )
@@ -183,6 +184,21 @@ describe_current do
       tools.each do |tool|
         assert_equal("object", tool.dig("inputSchema", "type"))
         assert(tool.dig("annotations", "readOnlyHint"))
+      end
+    end
+
+    context "when messages tools are enabled" do
+      before { Karafka::Web.config.mcp.messages.active = true }
+
+      after { Karafka::Web.config.mcp.messages.active = false }
+
+      it "lists them after the other read-only tools" do
+        assert_equal(
+          %w[karafka_dead_letter_queues karafka_topic_messages karafka_message],
+          tools.map { |tool| tool["name"] }.last(3)
+        )
+
+        tools.each { |tool| assert(tool.dig("annotations", "readOnlyHint")) }
       end
     end
 
@@ -242,6 +258,28 @@ describe_current do
       it { assert_equal(code(:internal), rpc_error["code"]) }
     end
 
+    context "when messages tool is disabled" do
+      let(:tool_name) { "karafka_dead_letter_queues" }
+
+      it do
+        assert_equal(code(:invalid_params), rpc_error["code"])
+        assert_equal(
+          "Tool karafka_dead_letter_queues is disabled: enable mcp.messages.active",
+          rpc_error["message"]
+        )
+      end
+    end
+
+    context "when messages tool is enabled" do
+      let(:tool_name) { "karafka_dead_letter_queues" }
+
+      before { Karafka::Web.config.mcp.messages.active = true }
+
+      after { Karafka::Web.config.mcp.messages.active = false }
+
+      it { assert_kind_of(Array, result.dig("structuredContent", "topics")) }
+    end
+
     context "when tool works" do
       it "returns its result" do
         refute(result["isError"])
@@ -295,7 +333,7 @@ describe_current do
     end
 
     before do
-      Karafka::Web.config.topics.mcp_audit.name = audit_topic
+      Karafka::Web.config.topics.trails.name = audit_topic
       failing.stubs(:produce_sync).raises(WaterDrop::Errors::ProduceError)
       failing.stubs(:produce_async).raises(WaterDrop::Errors::ProduceError)
     end
@@ -307,10 +345,52 @@ describe_current do
         refute(result["isError"])
         assert_equal(1, records.size)
         assert_equal("result", records.first["type"])
-        assert_equal("karafka_overview", records.first["tool"])
+        assert_equal("karafka_overview", records.first["action"])
         assert_equal("ok", records.first["outcome"])
         assert_equal("10.0.0.2", records.first.dig("actor", "remote_ip"))
         assert_kind_of(Float, records.first["duration"])
+      end
+    end
+
+    context "when messages tool is disabled" do
+      let(:tool_name) { "karafka_message" }
+      let(:arguments) { { topic_name: audit_topic, partition: 0, offset: 0 } }
+
+      it "writes the rejection" do
+        assert_equal(code(:invalid_params), rpc_error["code"])
+        assert_equal(1, records.size)
+        assert_equal("karafka_message", records.first["action"])
+        assert_equal("rejected", records.first["outcome"])
+      end
+    end
+
+    context "when messages tools work" do
+      let(:messages_topic) { create_topic }
+
+      before do
+        Karafka::Web.config.mcp.messages.active = true
+        produce(messages_topic, "jane@example.com", key: "user-jane@example.com")
+      end
+
+      after { Karafka::Web.config.mcp.messages.active = false }
+
+      {
+        "karafka_dead_letter_queues" => ->(_topic) { {} },
+        "karafka_topic_messages" => ->(topic) { { topic_name: topic, partition: 0 } },
+        "karafka_message" => ->(topic) { { topic_name: topic, partition: 0, offset: 0 } }
+      }.each do |name, build_arguments|
+        context "when calling #{name}" do
+          let(:tool_name) { name }
+          let(:arguments) { build_arguments.call(messages_topic) }
+
+          it "writes one result record without the message data" do
+            refute(result["isError"])
+            assert_equal(1, records.size)
+            assert_equal(name, records.first["action"])
+            assert_equal("ok", records.first["outcome"])
+            refute_includes(records.first.to_json, "jane@example.com")
+          end
+        end
       end
     end
 
@@ -344,7 +424,7 @@ describe_current do
         assert_equal(code(:invalid_params), rpc_error["code"])
         assert_equal(1, records.size)
         assert_equal("rejected", records.first["outcome"])
-        assert_equal("karafka_unknown", records.first["tool"])
+        assert_equal("karafka_unknown", records.first["action"])
         assert_equal("Unknown tool: karafka_unknown", records.first["error"])
       end
     end
@@ -355,7 +435,7 @@ describe_current do
       it "writes the rejection with the name and the error cut" do
         assert_equal(code(:invalid_params), rpc_error["code"])
         assert_equal(1, records.size)
-        assert_equal(1_027, records.first["tool"].size)
+        assert_equal(1_027, records.first["action"].size)
         assert_equal(1_027, records.first["error"].size)
         assert(records.first["error"].start_with?("Unknown tool: xxx"))
         assert(records.first["error"].end_with?("..."))
@@ -432,7 +512,7 @@ describe_current do
         assert_equal(1, records.size)
         assert_equal("rejected", records.first["outcome"])
         assert_equal("Forbidden", records.first["error"])
-        assert_equal("karafka_overview", records.first["tool"])
+        assert_equal("karafka_overview", records.first["action"])
       end
     end
 
@@ -589,7 +669,7 @@ describe_current do
 
         it "refuses the call without acting and writes the rejection" do
           assert_equal(code(:invalid_params), rpc_error["code"])
-          assert_equal("The MCP audit topic cannot be changed through MCP", rpc_error["message"])
+          assert_equal("The trails topic cannot be changed through MCP", rpc_error["message"])
           assert_empty(executions)
           assert_equal(%w[rejected], records.map { |record| record["outcome"] })
         end

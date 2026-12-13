@@ -38,7 +38,7 @@ describe_current do
       .map { |tool| tool["name"] }
   end
 
-  before { Karafka::Web.config.topics.mcp_audit.name = audit_topic }
+  before { Karafka::Web.config.topics.trails.name = audit_topic }
 
   after { Karafka::Web.config.mcp.changing_tools = [] }
 

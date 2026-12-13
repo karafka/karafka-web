@@ -28,28 +28,18 @@
 # License: https://karafka.io/docs/Pro-License-Comm/
 # Contact: contact@karafka.io
 
-module Karafka
-  module Web
-    module Pro
-      module Mcp
-        class Audit
-          # Settings of the MCP audit topic. Pro injects them as `topics.mcp_audit`, so OSS has no
-          # such topic
-          class Config
-            extend ::Karafka::Core::Configurable
+describe_current do
+  let(:contract) { described_class.new }
+  let(:params) { { topic_name: "app_events", partition: 0, offset: 10 } }
 
-            setting :name, default: "karafka_mcp_audit"
-
-            # Long retention so agents actions can be reviewed after an incident
-            setting :config, default: {
-              "cleanup.policy": "delete",
-              "retention.ms": 365 * 24 * 60 * 60 * 1_000 # 1 year
-            }
-
-            configure
-          end
-        end
-      end
-    end
-  end
+  it { assert_predicate(contract.call(params), :success?) }
+  it { assert_predicate(contract.call(params.except(:offset)), :success?) }
+  it { refute_predicate(contract.call(params.except(:topic_name)), :success?) }
+  it { refute_predicate(contract.call(params.except(:partition)), :success?) }
+  it { refute_predicate(contract.call(params.merge(topic_name: "invalid topic!")), :success?) }
+  it { refute_predicate(contract.call(params.merge(partition: -1)), :success?) }
+  it { refute_predicate(contract.call(params.merge(partition: "0")), :success?) }
+  it { refute_predicate(contract.call(params.merge(offset: -1)), :success?) }
+  it { refute_predicate(contract.call(params.merge(offset: "10")), :success?) }
+  it { refute_predicate(contract.call(params.merge(key: "a")), :success?) }
 end

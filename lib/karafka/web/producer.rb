@@ -58,7 +58,7 @@ module Karafka
       end
 
       # A producer variant that waits for all the in-sync replicas (`acks: all`). Use it for
-      # records that must not be lost, like the MCP audit records written before an action.
+      # records that must not be lost, like the trails records written before an action.
       #
       # @return [WaterDrop::Producer, WaterDrop::Producer::Variant] the `acks: all` variant, or the
       #   default producer when it is idempotent or transactional (those already use `acks: all`)

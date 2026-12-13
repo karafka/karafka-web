@@ -135,7 +135,7 @@ module Karafka
               ::Karafka::Web.config.topics.consumers.commands
             ]
 
-            topics << ::Karafka::Web.config.topics.mcp_audit if ::Karafka.pro?
+            topics << ::Karafka::Web.config.topics.trails if ::Karafka.pro?
 
             ::Karafka::App.declaratives.draw do
               topics.each do |web_topic|

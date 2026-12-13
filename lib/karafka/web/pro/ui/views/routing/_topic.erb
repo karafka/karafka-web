@@ -28,11 +28,7 @@
   </td>
 
   <td>
-    <% if topic.group.share_group? %>
-      <%== badge_secondary topic.group_type %>
-    <% else %>
-      <%== badge_secondary topic.patterns.type %>
-    <% end %>
+    <%== badge_secondary ::Karafka::Web::Pro::Ui::Lib::Routing.type(topic) %>
 
     <% if subscription_group.multiplexing? %>
       <span class="badge badge-secondary">
