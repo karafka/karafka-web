@@ -200,8 +200,8 @@ describe_current do
         stub_and_passthrough(Karafka::Web::Pro::Ui::Models::Cluster::Topic, :find, { [topic] => topic_model })
         errors_topic = Karafka::Web.config.topics.errors.name
         Karafka::Admin.stubs(:read_watermark_offsets).returns([0, 0])
-        Karafka::Admin.stubs(:read_watermark_offsets).with(errors_topic => [0]).returns({ errors_topic => { 0 => [0, 0] } })
-        Karafka::Admin.stubs(:read_watermark_offsets).with(topic => [0, 1]).returns({ topic => { 0 => [0, 100], 1 => [0, 100] } })
+        Karafka::Admin.stubs(:read_watermark_offsets).with({ errors_topic => [0] }).returns({ errors_topic => { 0 => [0, 0] } })
+        Karafka::Admin.stubs(:read_watermark_offsets).with({ topic => [0, 1] }).returns({ topic => { 0 => [0, 100], 1 => [0, 100] } })
         Karafka.env.stubs(:production?).returns(true)
 
         get "topics/#{topic}/replication"
@@ -267,8 +267,8 @@ describe_current do
         stub_and_passthrough(Karafka::Web::Pro::Ui::Models::Cluster::Topic, :find, { [topic] => topic_model })
         errors_topic = Karafka::Web.config.topics.errors.name
         Karafka::Admin.stubs(:read_watermark_offsets).returns([0, 0])
-        Karafka::Admin.stubs(:read_watermark_offsets).with(errors_topic => [0]).returns({ errors_topic => { 0 => [0, 0] } })
-        Karafka::Admin.stubs(:read_watermark_offsets).with(topic => [0, 1]).returns({ topic => { 0 => [0, 100], 1 => [0, 100] } })
+        Karafka::Admin.stubs(:read_watermark_offsets).with({ errors_topic => [0] }).returns({ errors_topic => { 0 => [0, 0] } })
+        Karafka::Admin.stubs(:read_watermark_offsets).with({ topic => [0, 1] }).returns({ topic => { 0 => [0, 100], 1 => [0, 100] } })
         Karafka.env.stubs(:production?).returns(true)
         get "topics/#{topic}/replication"
       end
@@ -333,8 +333,8 @@ describe_current do
         stub_and_passthrough(Karafka::Web::Pro::Ui::Models::Cluster::Topic, :find, { [topic] => topic_model })
         errors_topic = Karafka::Web.config.topics.errors.name
         Karafka::Admin.stubs(:read_watermark_offsets).returns([0, 0])
-        Karafka::Admin.stubs(:read_watermark_offsets).with(errors_topic => [0]).returns({ errors_topic => { 0 => [0, 0] } })
-        Karafka::Admin.stubs(:read_watermark_offsets).with(topic => [0, 1]).returns({ topic => { 0 => [0, 100], 1 => [0, 100] } })
+        Karafka::Admin.stubs(:read_watermark_offsets).with({ errors_topic => [0] }).returns({ errors_topic => { 0 => [0, 0] } })
+        Karafka::Admin.stubs(:read_watermark_offsets).with({ topic => [0, 1] }).returns({ topic => { 0 => [0, 100], 1 => [0, 100] } })
         get "topics/#{topic}/replication"
       end
 

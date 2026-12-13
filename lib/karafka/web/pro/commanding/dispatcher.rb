@@ -41,6 +41,9 @@ module Karafka
           # What schema do we have in current Karafka version for commands dispatches
           SCHEMA_VERSION = "1.2.0"
 
+          # Types of messages we dispatch to the commands topic
+          TYPES = %w[request acceptance result].freeze
+
           class << self
             # Dispatches the command request
             #

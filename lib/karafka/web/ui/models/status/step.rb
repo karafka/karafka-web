@@ -10,13 +10,14 @@ module Karafka
           # Each check in the status flow returns a Step that contains:
           # - The status of the check (:success, :info, :warning, :failure, or :halted)
           # - Optional details hash with check-specific information
+          # - For a halted step, the name of the failed check that caused the halt
           #
           # @example Creating a successful step
           #   Step.new(:success, { time: 150 })
           #
           # @example Creating a halted step (dependency failed)
-          #   Step.new(:halted, {})
-          Step = Struct.new(:status, :details) do
+          #   Step.new(:halted, {}, :topics)
+          Step = Struct.new(:status, :details, :halted_by) do
             # Checks if the step completed successfully (allows chain to continue).
             #
             # :success, :info and :warning are considered successful because info and warnings
