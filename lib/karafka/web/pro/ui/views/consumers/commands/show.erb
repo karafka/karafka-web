@@ -18,10 +18,10 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<% command = displayable_command(@command_message) %>
+<% command = @command_message.payload %>
 
 <div class="col-span-12">
-  <% if command %>
+  <% if @displayable %>
     <% view_title "#{command[:command][:name]} #{command[:type]} #{@command_message.key}" %>
 
     <%== partial 'consumers/consumers/tabs' %>

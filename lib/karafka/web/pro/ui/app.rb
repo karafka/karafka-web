@@ -45,7 +45,6 @@ module Karafka
           include Helpers::ActionsHelper
           include Helpers::PathsHelper
           include Helpers::PartitionsHelper
-          include Helpers::CommandsHelper
           include Helpers::BadgesHelper
           include Helpers::TailwindHelper
           include Helpers::TimeHelper

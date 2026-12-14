@@ -20,7 +20,8 @@
 
 <% if command_message.is_a?(Array) %>
   <%== partial 'shared/not_a_message' %>
-<% elsif (command = displayable_command(command_message)) %>
+<% elsif @displayable_offsets.include?(command_message.offset) %>
+  <% command = command_message.payload %>
   <% row_partial = command[:type] == 'request' ? 'rows/request' : 'rows/response' %>
   <%==
     partial(
