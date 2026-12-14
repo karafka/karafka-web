@@ -20,23 +20,18 @@
 
 <% if command_message.is_a?(Array) %>
   <%== partial 'shared/not_a_message' %>
-<% else %>
+<% elsif @displayable_offsets.include?(command_message.offset) %>
   <% command = command_message.payload %>
-
-  <% known_type = ::Karafka::Web::Pro::Commanding::Dispatcher::TYPES.include?(command[:type]) %>
-
-  <% if command[:schema_version] == @schema_version && known_type %>
-    <% row_partial = command[:type] == 'request' ? 'rows/request' : 'rows/response' %>
-    <%==
-      partial(
-        "consumers/commands/#{row_partial}",
-        locals: {
-          command: command,
-          command_message: command_message
-        }
-      )
-    %>
-  <% else %>
-    <%== partial 'consumers/commands/incompatible_command' %>
-  <% end %>
+  <% row_partial = command[:type] == 'request' ? 'rows/request' : 'rows/response' %>
+  <%==
+    partial(
+      "consumers/commands/#{row_partial}",
+      locals: {
+        command: command,
+        command_message: command_message
+      }
+    )
+  %>
+<% else %>
+  <%== partial 'consumers/commands/incompatible_command' %>
 <% end %>
