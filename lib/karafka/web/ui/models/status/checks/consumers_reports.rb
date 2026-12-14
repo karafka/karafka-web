@@ -22,7 +22,7 @@ module Karafka
               def call
                 context.processes ||= Models::Processes.all(context.current_state)
                 step(:success)
-              rescue JSON::ParserError
+              rescue Web::Json::ParserError
                 step(:failure)
               end
             end

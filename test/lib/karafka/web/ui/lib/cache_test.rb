@@ -31,6 +31,14 @@ describe_current do
 
       refute_equal(before_val, cache.hash)
     end
+
+    it "updates the hash after fetching a second key" do
+      cache.fetch(:foo) { "bar" }
+      before_val = cache.hash
+      cache.fetch(:baz) { "qux" }
+
+      refute_equal(before_val, cache.hash)
+    end
   end
 
   describe "#exist?" do
@@ -42,6 +50,38 @@ describe_current do
       cache.fetch(:foo) { 1 }
 
       assert(cache.exist?)
+    end
+  end
+
+  describe "#hash with objects" do
+    let(:other_cache) { described_class.new(ttl_ms) }
+
+    let(:metadata_class) do
+      Class.new do
+        def initialize(topics)
+          @topics = topics
+        end
+      end
+    end
+
+    before { stub_const("CacheTestMetadata", metadata_class) }
+
+    def digest_of(cache, topics)
+      cache.fetch(:cluster_info) { CacheTestMetadata.new(topics) }
+      cache.hash
+    end
+
+    it "expect equal content to give the same hash in two caches" do
+      topics = -> { [{ topic_name: "a", leader: CacheTestMetadata.new(1) }] }
+
+      assert_equal(digest_of(cache, topics.call), digest_of(other_cache, topics.call))
+    end
+
+    it "expect different content to give a different hash" do
+      refute_equal(
+        digest_of(cache, [{ topic_name: "a", partition_count: 2 }]),
+        digest_of(other_cache, [{ topic_name: "a", partition_count: 3 }])
+      )
     end
   end
 
@@ -67,6 +107,25 @@ describe_current do
 
       assert_match(/\A\h{64}\z/, cache.hash)
     end
+
+    it "expect to dump the values once per cache state" do
+      cache.fetch(:foo) { "bar" }
+      Marshal.expects(:dump).once.returns("state")
+
+      digest = cache.hash
+
+      assert_equal(digest, cache.hash)
+      assert_nil(cache.clear_if_needed(digest, cache.timestamp))
+    end
+
+    it "expect to dump the values again after a fetch" do
+      cache.fetch(:foo) { "bar" }
+      Marshal.expects(:dump).twice.returns("first", "second")
+      digest = cache.hash
+      cache.fetch(:baz) { "qux" }
+
+      refute_equal(digest, cache.hash)
+    end
   end
 
   describe "#clear" do
@@ -91,6 +150,17 @@ describe_current do
 
         assert_nil(result)
         assert_equal(value, cache.fetch(:foo) { "new" })
+      end
+    end
+
+    context "when a newer session hash of another process has the same content" do
+      it "does not clear the cache" do
+        other_cache = described_class.new(ttl_ms)
+        other_cache.fetch(:foo) { "bar" }
+        cache.fetch(:foo) { "bar" }
+
+        assert_nil(cache.clear_if_needed(other_cache.hash, cache.timestamp + 10))
+        assert(cache.exist?)
       end
     end
 
