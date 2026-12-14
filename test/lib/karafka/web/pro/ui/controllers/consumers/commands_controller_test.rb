@@ -159,6 +159,24 @@ describe_current do
       end
     end
 
+    context "when the topic holds a compacted offset" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+        produce(commands_topic, nil)
+
+        Karafka::Web::Ui::Models::Message.stubs(:offset_page).returns([false, [[0, 0]], false])
+
+        get "consumers/commands"
+      end
+
+      it do
+        assert_ok
+        refute_body(no_commands)
+        assert_body(breadcrumbs)
+        assert_body("This offset does not contain meaningful data.")
+      end
+    end
+
     [
       [1],
       "string",
