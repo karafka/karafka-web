@@ -40,10 +40,13 @@ module Karafka
               def index
                 features.commanding!
 
-                @schema_version = Commanding::Dispatcher::SCHEMA_VERSION
                 @watermark_offsets = Web::Ui::Models::Cluster::WatermarkOffsets.find(commands_topic, 0)
 
                 previous_offset, @command_messages, next_offset = current_partition_data
+
+                @displayable_offsets = @command_messages.filter_map do |message|
+                  message.offset if displayable?(message)
+                end
 
                 # If message is an array, it means it's a compacted dummy offset representation
                 mapped_messages = @command_messages.map do |message|
@@ -66,12 +69,13 @@ module Karafka
               def show(offset)
                 features.commanding!
 
-                @schema_version = Commanding::Dispatcher::SCHEMA_VERSION
                 @command_message = Models::Message.find(
                   commands_topic,
                   0,
                   offset
                 )
+
+                @displayable = displayable?(@command_message)
 
                 render
               end
@@ -108,6 +112,15 @@ module Karafka
                   @params.current_offset,
                   @watermark_offsets
                 )
+              end
+
+              # @param message [::Karafka::Messages::Message, Array] a commands topic message
+              #   or a compacted offset marker
+              # @return [Boolean] true when a command view can render the message
+              def displayable?(message)
+                return false if message.is_a?(Array)
+
+                Commanding::Contracts::Message.new.call(message.payload).success?
               end
 
               # @return [String] consumers commands topic name

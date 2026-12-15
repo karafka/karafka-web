@@ -124,7 +124,8 @@ describe_current do
 
         expected.each { |k, v| assert_equal(v, error_details[k], "Expected details[:#{k}] to equal #{v.inspect}") }
 
-        assert_equal(["tag1"], error_details[:tags].to_a)
+        assert_equal(["tag1"], error_details[:tags])
+        assert_kind_of(Array, sampler.errors.last[:process][:tags])
       end
 
       context "when seek_offset is nil" do

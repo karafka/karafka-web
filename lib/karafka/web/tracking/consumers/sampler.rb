@@ -120,7 +120,7 @@ module Karafka
                 cpus: cpus,
                 threads: threads,
                 cpu_usage: @cpu_usage,
-                tags: Karafka::Process.tags,
+                tags: Karafka::Process.tags.to_a,
                 bytes_received: @network_metrics.bytes_received,
                 bytes_sent: @network_metrics.bytes_sent
               },
@@ -140,7 +140,11 @@ module Karafka
               ).merge(total: @counters),
 
               consumer_groups: enriched_consumer_groups,
-              jobs: jobs.values
+              # Jobs keep the live `Tags` object so tags added after capture reach the report.
+              # Arrays are made here, at report build time: `Tags#to_json` calls `Array#to_json`,
+              # which ActiveSupport overrides and which fails with json 3 on ActiveSupport
+              # 7.2.0-7.2.3 and 8.0.
+              jobs: jobs.values.map { |job| job.merge(tags: job[:tags].to_a) }
             }
           end
 

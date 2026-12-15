@@ -6,6 +6,7 @@
 - **[Feature]** Add a **Delete messages up to this offset** action to the Explorer message view (Pro), with a confirmation showing the offset range that goes. Gated by the new `#delete_records?` policy, denied by default. Requires karafka `2.6.2`.
 - **[Feature]** Aggregate the Health views per topic with drill-down to partitions, so they stay usable at scale. Thresholds are configurable under `config.ui.health.lags` (#112).
 - **[Feature]** Add a **Delete Offsets** action (Pro) to the Health consumer group Topics page that deletes a consumer group's committed offsets for a topic. Gated by the new `ui.policies.consumer_groups` `#delete_offsets?` policy, denied by default. Requires karafka `2.6.2`.
+- **[Feature]** Add a read-only Cluster **ACLs** tab (Pro) listing the ACL rules of the cluster with filtering and sorting by resource, pattern, principal, host, operation and permission.
 - **[Feature]** Add an MCP server, mounted with `Karafka::Web::Mcp::App`, so AI agents can read the Status checks, dashboard, metrics, health, cluster lags, processes, consumer groups and errors over HTTP. Mounting it is the opt-in; like the Web UI, it relies on the host app for authentication (Pro).
 - **[Feature]** Record every MCP tool call and its caller (`config.mcp.audit.actor`) to the new `karafka_trails` topic (`config.topics.trails`, kept by `reset`), a shared change log. Changing tools are refused when the write fails (`config.mcp.audit.fail_closed_reads`: reads too). MCP cannot change the topic (Pro).
 - **[Feature]** Add MCP changing tools for reversible operations (pause, resume, trace, quiet, trigger a recurring task, republish), off by default (`config.mcp.changing_tools`: tool names or the `:operate` preset; `config.mcp.web_ui_path` for the requests policy). Every call is audited (Pro).
@@ -26,7 +27,6 @@
 - [Enhancement] Produce consumer commanding requests with `acks: 1` so the broker confirms receipt, and add a `Karafka::Web.producers` facade (#1241).
 - [Enhancement] After republishing, redirect to the partition that received the copy (#1239).
 - [Enhancement] Add `Karafka::Web.producer.acked`, an `acks: 1` producer variant, so user-initiated produces report the assigned offset (#956).
-- [Enhancement] Add `Karafka::Web.producer.fully_acked`, an `acks: all` producer variant for records that must not be lost.
 - [Enhancement] Add a per-broker partition **Distribution** view to the Cluster section (Pro) that flags over and under-loaded brokers (#962).
 - [Enhancement] Read the Pro commands and scheduled-messages topics with the same Web UI kafka settings as the rest of the UI.
 - [Enhancement] Tighten compaction on the `karafka_consumers_states` and `karafka_consumers_metrics` topics so superseded versions are removed sooner.
@@ -42,11 +42,14 @@
 - [Enhancement] Validate the Explorer republish form before producing: the target topic must exist, the target partition must be in range and the payload must suit the target topic's deserializer (skippable). Errors re-render the form (Pro) (#1244).
 - [Enhancement] Read the watermark offsets of all the partitions shown on a Pro Explorer topic or Errors page in one admin call instead of one per partition.
 - [Enhancement] Cache the errors topic partition count used for the errors count estimate, instead of fetching topic metadata on every Dashboard and consumers page view (#1458).
+- [Enhancement] Add `Karafka::Web.producer.fully_acked`, an `acks: all` producer variant for records that must not be lost.
 - [Change] Move the Pro Dead Letter Queue Topics view from `/dlq` to `/dead_letter_queues`. Old `/dlq` links redirect to the new path. Label its navigation item `DLQ`.
 - [Change] Rename the `config.ui.dlq_patterns` setting to `config.ui.dead_letter_queue_patterns`. `config.ui.dlq_patterns` stays as an alias.
 - [Maintenance] Update the vendored `AirDatepicker` CSS to `3.6.0` to match the JS.
 - [Maintenance] Stop the release when gem signing fails, instead of publishing the gem without a Sigstore attestation.
 - [Maintenance] Package only the runtime files (`lib/`, `config/`, `bin/karafka-web`, `CHANGELOG.md`, `LICENSE` and `README.md`) in the gem to reduce the package size.
+- [Fix] Stop `karafka server` with the Web UI from crashing at boot, and Web UI pages from failing, with `unknown keyword: quirks_mode` on Rails 7.2.0-7.2.3 or 8.0 with the json gem 3.
+- [Fix] Export Explorer message payloads (Pro) with `Time` as ISO 8601 and `NaN`/`Infinity` as `null`, so the JSON export is the same with and without Rails and no longer fails on such payloads.
 - [Fix] Stop the first page visit after each full page load from stalling for 2 seconds while Turbo waited for a code highlighting stylesheet to load.
 - [Fix] Apply the stored or system theme before the page renders instead of after it loads, so pages no longer flash in the light theme first.
 - [Fix] Stop every page visit from keeping the previous page in browser memory, through the theme manager color scheme listener and the charts that were never destroyed. Long open Web UI tabs could grow and slow the browser down.
@@ -112,6 +115,8 @@
 - [Fix] Show the incompatible command page instead of an error when a commands topic message has an unknown type (Pro).
 - [Fix] Show the incompatible command row instead of an error on the commands index when a commands topic message has an unknown type (Pro).
 - [Fix] Show the Status page routing topics presence warning even when nothing reports to the Web UI.
+- [Fix] Report a validation error instead of raising `KeyError` when two Explorer search matchers have the same name (Pro).
+- [Fix] Show the incompatible command row and page instead of an error when a commands topic message is a tombstone, a non-hash payload or has keys the views cannot read (Pro).
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).

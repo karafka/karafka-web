@@ -51,8 +51,10 @@ describe_current do
       context "when overridden in subclass" do
         let(:custom_class) do
           Class.new(described_class) do
-            def self.halted_details
-              { custom: :details }
+            class << self
+              def halted_details
+                { custom: :details }
+              end
             end
           end
         end

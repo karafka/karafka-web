@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<% data = { 'Estimated count': @distribution.map { [_1.partition_id, _1.count] } }.to_json %>
+<% data = ::Karafka::Web::Json.generate({ 'Estimated count': @distribution.map { [_1.partition_id, _1.count] } }) %>
 <div class="mb-5">
   <%== partial 'shared/charts/bar', locals: { data: data, id: 'distribution' } %>
 </div>
