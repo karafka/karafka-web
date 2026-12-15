@@ -60,6 +60,13 @@ module Karafka
               replica_share
               out_of_sync_count
               role
+              resource_type
+              resource_name
+              resource_pattern_type
+              principal
+              host
+              operation
+              permission_type
             ].freeze
 
             # Each action renders different columns, so we scope the filterable fields per action to
@@ -69,7 +76,16 @@ module Karafka
               show: %i[name value],
               replication: %i[topic_name],
               distribution: %i[broker_id broker_name],
-              broker_partitions: %i[topic_name]
+              broker_partitions: %i[topic_name],
+              acls: %i[
+                resource_type
+                resource_name
+                resource_pattern_type
+                principal
+                host
+                operation
+                permission_type
+              ]
             }.freeze
 
             # Cluster state should always be fresh and not from cache
@@ -141,7 +157,39 @@ module Karafka
               render
             end
 
+            # Lists the ACL rules of the cluster (read-only), paginated like the other growing
+            # cluster listings.
+            #
+            # @note With the bundled librdkafka a cluster without an authorizer or a user not
+            #   allowed to describe ACLs yields an empty list instead of a broker error, so the
+            #   view shows one neutral message for all three empty cases and does not try to tell
+            #   them apart (confluentinc/librdkafka#5654).
+            def acls
+              acls = cluster_acls
+              @undecodable = acls.nil?
+
+              @acls, last_page = Paginators::Arrays.call(
+                filter(sort(acls || [])),
+                @params.current_page
+              )
+
+              paginate(@params.current_page, !last_page)
+
+              render
+            end
+
             private
+
+            # Fetches the cluster ACL rules for the ACLs listing.
+            #
+            # @return [Array<Models::Cluster::Acl>, nil] nil when at least one rule carries a
+            #   resource type or operation librdkafka maps to UNKNOWN (0), for example a
+            #   delegation-token or a user rule, because karafka cannot build a rule from that
+            def cluster_acls
+              Models::Cluster::Acl.all
+            rescue ::Karafka::Errors::UnsupportedCaseError
+              nil
+            end
 
             # Expands the displayable cluster topics into one flat row per partition, which the
             # replication table renders, sorts, filters and paginates. Each row is a partition

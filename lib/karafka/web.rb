@@ -7,6 +7,7 @@ require "open3"
 require "zlib"
 require "securerandom"
 require "uri"
+require "time"
 
 # Karafka framework main namespace
 module Karafka

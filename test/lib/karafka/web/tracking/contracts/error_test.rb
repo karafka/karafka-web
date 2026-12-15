@@ -15,7 +15,7 @@ describe_current do
       occurred_at: Time.now.to_f,
       process: {
         id: "my-process",
-        tags: Karafka::Core::Taggable::Tags.new
+        tags: %w[a b]
       }
     }
   end
@@ -221,10 +221,28 @@ describe_current do
       it { assert(contract.call(error).success?) }
     end
 
-    context "when not a taggable" do
+    context "when not an array" do
       before { error[:process][:tags] = 1 }
 
       it { refute(contract.call(error).success?) }
+    end
+
+    context "when an array with a non-string element" do
+      before { error[:process][:tags] = ["a", 1] }
+
+      it { refute(contract.call(error).success?) }
+    end
+
+    context "when a Tags object" do
+      before { error[:process][:tags] = Karafka::Core::Taggable::Tags.new }
+
+      it { refute(contract.call(error).success?) }
+    end
+
+    context "when an empty array" do
+      before { error[:process][:tags] = [] }
+
+      it { assert(contract.call(error).success?) }
     end
   end
 end

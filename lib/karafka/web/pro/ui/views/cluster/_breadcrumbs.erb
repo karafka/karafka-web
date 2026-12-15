@@ -33,6 +33,12 @@
       Replication
     </a>
   </li>
+<% when :acls %>
+  <li>
+    <a href="<%= root_path('cluster', 'acls') %>">
+      ACLs
+    </a>
+  </li>
 <% when :distribution %>
   <li>
     <a href="<%= root_path('cluster', 'distribution') %>">
