@@ -68,6 +68,92 @@ describe_current do
     end
   end
 
+  context "when the consumer group id needs encoding in the path" do
+    let(:group_id) { "my group/a?b#c-zażółć" }
+    let(:encoded_group_id) { URI.encode_uri_component(group_id) }
+    let(:topic_path) { "/health/topics/#{encoded_group_id}/default" }
+
+    def produce_group_report
+      topics_config.consumers.reports.name = reports_topic
+
+      report = Fixtures.consumers_reports_json(symbolize_names: false)
+      consumer_group = report["consumer_groups"].delete("example_app6_app")
+      consumer_group["id"] = group_id
+      report["consumer_groups"][group_id] = consumer_group
+
+      produce(reports_topic, report.to_json, key: report["process"]["id"])
+    end
+
+    context "when visiting the consumer group path without a topic" do
+      before { get "health/topics/#{encoded_group_id}" }
+
+      it "expect to redirect to the topics list scoped to the decoded group id" do
+        assert_equal(302, response.status)
+        assert_includes(
+          response.headers["location"],
+          "filter[value]=#{Rack::Utils.escape(group_id)}"
+        )
+      end
+    end
+
+    %w[%zz abc% %FF].each do |malformed|
+      context "when the consumer group path is a malformed escape (#{malformed})" do
+        it do
+          env = Rack::MockRequest.env_for("http://example.org/")
+          env["PATH_INFO"] = "/health/topics/#{malformed}"
+
+          assert_equal(404, app.call(env).first)
+        end
+      end
+    end
+
+    context "when the group is in the reports" do
+      before do
+        produce_group_report
+
+        get "health/topics"
+      end
+
+      it "expect the topic and its by lag links to render the topic of that group" do
+        assert_ok
+
+        ["#{topic_path}/overview", "#{topic_path}/overview?sort=lag_hybrid+desc"].each do |path|
+          assert_body(%(href="#{path}"))
+
+          get path
+
+          assert_ok
+          assert_body("213731273")
+        end
+      end
+    end
+
+    context "when the group is in the cluster lags" do
+      before do
+        produce_group_report
+
+        Karafka::Admin.stubs(:read_lags_with_offsets).returns(
+          group_id => { "default" => { 0 => { lag: 4_200, offset: 10 } } }
+        )
+
+        get "health/cluster_lags"
+      end
+
+      it "expect the topic and its by lag links to render the topic of that group" do
+        assert_ok
+
+        ["#{topic_path}/cluster_lags", "#{topic_path}/cluster_lags?sort=lag+desc"].each do |path|
+          assert_body(%(href="#{path}"))
+
+          get path
+
+          assert_ok
+          assert_body("4200")
+        end
+      end
+    end
+  end
+
   describe "#index" do
     context "when no report data" do
       before do
@@ -803,6 +889,54 @@ describe_current do
         assert_body("60")
         # ...and drills into its per-partition cluster lags lens
         assert_body("health/topics/#{lagging_group}/#{lagging_topic}/cluster_lags")
+      end
+    end
+
+    context "when a routed consumer group has committed offsets for a topic outside the routing" do
+      let(:routed_topic) { create_topic }
+      let(:outside_topic) { create_topic }
+      let(:lagging_group) { "it-cluster-lags-#{SecureRandom.uuid}" }
+
+      before do
+        produce_many(outside_topic, Array.new(100) { SecureRandom.uuid })
+
+        group = lagging_group
+        topic_name = routed_topic
+        draw_routes do
+          consumer_group group do
+            topic topic_name do
+              consumer Karafka::BaseConsumer
+            end
+          end
+        end
+
+        Karafka::Admin.seek_consumer_group(lagging_group, outside_topic => { 0 => 30 })
+      end
+
+      context "when cluster lags are limited to active topics" do
+        before { get "health/cluster_lags" }
+
+        it do
+          assert_ok
+          assert_body(routed_topic)
+          refute_body(outside_topic)
+        end
+      end
+
+      context "when cluster lags are not limited to active topics" do
+        before do
+          Karafka::Web.config.ui.visibility.stubs(:active_topics_cluster_lags_only).returns(false)
+
+          get "health/cluster_lags"
+        end
+
+        it do
+          assert_ok
+          assert_body(routed_topic)
+          assert_body(outside_topic)
+          assert_body("70")
+          assert_body("health/topics/#{lagging_group}/#{outside_topic}/cluster_lags")
+        end
       end
     end
   end

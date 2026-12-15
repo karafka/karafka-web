@@ -6,6 +6,21 @@ module Karafka
       module Helpers
         # Helper for web ui paths builders
         module PathsHelper
+          # Characters a path segment may hold as they are: RFC 3986 `pchar` without `%` and `&`.
+          # Some views put paths in `href` without HTML escaping, where `&amp;` would become `&`.
+          PLAIN_PATH_CHARACTERS = %q{A-Za-z0-9\-._~!$'()*+,;=:@}
+
+          # Path segment made only of plain characters
+          PLAIN_PATH_SEGMENT = /\A[#{PLAIN_PATH_CHARACTERS}]*\z/
+
+          # Path made only of plain characters and `/`
+          PLAIN_PATH = %r{\A[#{PLAIN_PATH_CHARACTERS}/]*\z}
+
+          # Byte that has to be percent-encoded in a path segment
+          UNSAFE_PATH_BYTE = /[^#{PLAIN_PATH_CHARACTERS}]/n
+
+          private_constant :PLAIN_PATH_CHARACTERS, :PLAIN_PATH_SEGMENT, :PLAIN_PATH, :UNSAFE_PATH_BYTE
+
           # Method that can be used to have conditions in breadcrumbs, etc based on the action
           # we're in
           #
@@ -61,11 +76,37 @@ module Karafka
             root_path("assets/#{Karafka::Web::VERSION}/#{local_path}")
           end
 
+          # @param value [String, Integer, Symbol] value to put in a path, like a consumer group id.
+          #   Kafka group ids may hold any character, so the value is encoded as a single path
+          #   segment.
+          # @return [String, Integer, Symbol] value with unsafe characters percent-encoded
+          def encode_path_segment(value)
+            return value unless value.is_a?(String)
+            return value if PLAIN_PATH_SEGMENT.match?(value)
+
+            value.b.gsub(UNSAFE_PATH_BYTE) { |byte| format("%%%02X", byte.ord) }
+          end
+
+          # @param segments [Array<String, Integer, Symbol>] path segments
+          # @return [String] segments joined with `/`, each encoded as one path segment
+          # @note A plain path is checked once as a whole. A `/` inside a segment makes the
+          #   separator count differ, so such paths encode segment by segment.
+          def encode_path_segments(segments)
+            path = segments.join("/")
+
+            return path if PLAIN_PATH.match?(path) && path.count("/") == segments.size - 1
+
+            segments.map { |segment| encode_path_segment(segment) }.join("/")
+          end
+
           # Helps build consumers paths
           #
+          # @param segments [Array<String, Integer>] path segments, each encoded as one segment
           # @return [String] consumers scope path
-          def consumers_path(*)
-            root_path("consumers", *)
+          def consumers_path(*segments)
+            return root_path("consumers") if segments.empty?
+
+            "#{env.fetch("SCRIPT_NAME")}/consumers/#{encode_path_segments(segments)}"
           end
         end
       end

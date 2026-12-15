@@ -41,31 +41,29 @@ module Karafka
               #
               # @param topic_id [String]
               # @param partitions_ids [Array<Integer>] for which of the partitions we want to
-              #   get the data. This is a limiting factor because of the fact that we have to
-              #   query the watermark offsets independently
+              #   get the data
               # @param page [Integer] which page we want to get
               def topic_page(topic_id, partitions_ids, page)
-                # This is the bottleneck, for each partition we make one request :(
-                offsets = partitions_ids.to_h do |partition_id|
-                  [partition_id, Web::Ui::Models::Cluster::WatermarkOffsets.find(topic_id, partition_id)]
-                end
+                offsets = Web::Ui::Lib::Admin
+                  .read_watermark_offsets(topic_id => partitions_ids.to_a)
+                  .fetch(topic_id)
 
                 # Count number of elements we have in each partition
                 # This assumes linear presence until low. If not, gaps will be filled like we fill
                 # for per partition view
-                counts = offsets.values.map { |offset| offset[:high] - offset[:low] }
+                counts = offsets.values.map { |low, high| high - low }
 
                 # Establish initial offsets for the iterator (where to start) per partition
                 # We do not use the negative lookup iterator because we already can compute starting
                 # offsets. This saves a lot of calls to Kafka
                 ranges = Sets.call(counts, page).to_h do |partition_position, partition_range|
                   partition_id = partitions_ids.to_a[partition_position]
-                  watermarks = offsets[partition_id]
+                  high = offsets.fetch(partition_id).last
 
-                  lowest = watermarks[:high] - partition_range.last - 1
+                  lowest = high - partition_range.last - 1
                   # We -1 because high watermark offset is the next incoming offset and not the last
                   # one in the topic partition
-                  highest = watermarks[:high] - partition_range.first - 1
+                  highest = high - partition_range.first - 1
 
                   # This range represents offsets we want to fetch
                   [partition_id, lowest..highest]

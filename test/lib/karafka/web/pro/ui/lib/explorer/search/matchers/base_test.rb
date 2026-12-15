@@ -43,8 +43,10 @@ describe_current do
     context "when the class name has multiple words" do
       let(:matcher_class) do
         Class.new(Karafka::Web::Pro::Ui::Lib::Explorer::Search::Matchers::Base) do
-          def self.to_s
-            "Karafka::Web::Pro::Ui::Lib::Explorer::Search::Matchers::CustomMatcher"
+          class << self
+            def to_s
+              "Karafka::Web::Pro::Ui::Lib::Explorer::Search::Matchers::CustomMatcher"
+            end
           end
         end
       end

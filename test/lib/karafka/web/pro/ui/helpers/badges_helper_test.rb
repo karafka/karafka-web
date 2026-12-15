@@ -59,4 +59,26 @@ describe_current do
       it { assert_equal("badge-warning", result) }
     end
   end
+
+  describe "#acl_permission_badge" do
+    let(:result) { acl_permission_badge(permission_type) }
+
+    context "when the permission allows" do
+      let(:permission_type) { "allow" }
+
+      it { assert_equal("badge-success", result) }
+    end
+
+    context "when the permission denies" do
+      let(:permission_type) { "deny" }
+
+      it { assert_equal("badge-error", result) }
+    end
+
+    context "when the permission type is unknown" do
+      let(:permission_type) { "any" }
+
+      it { assert_equal("badge-secondary", result) }
+    end
+  end
 end

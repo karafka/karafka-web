@@ -59,6 +59,16 @@ module Karafka
               explorer_path(*["messages", args.compact].flatten)
             end
 
+            # Helps build health paths
+            #
+            # @param segments [Array<String, Symbol>] path segments, each encoded as one segment
+            # @return [String] health scope path
+            def health_path(*segments)
+              return root_path("health") if segments.empty?
+
+              "#{env.fetch("SCRIPT_NAME")}/health/#{encode_path_segments(segments)}"
+            end
+
             # Helps build topics paths
             #
             # @return [String] topics scope path

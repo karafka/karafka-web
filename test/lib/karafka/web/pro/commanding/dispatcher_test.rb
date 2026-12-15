@@ -66,4 +66,31 @@ describe_current do
       described_class.result(command_name, process_id, result)
     end
   end
+
+  describe "TYPES" do
+    let(:messages) { [] }
+    let(:acked_producer) { stub }
+
+    before do
+      Karafka::Web.producers.stubs(:acked).returns(acked_producer)
+
+      [acked_producer, Karafka::Web.producer].each do |producer|
+        producer.stubs(:produce_async).with { |message| messages << message }
+      end
+
+      described_class.request("quiet")
+      described_class.acceptance("pause", "process123")
+      described_class.result("pause", "process123", {})
+    end
+
+    it "lists the payload type of every dispatched message" do
+      types = messages.map { |message| JSON.parse(Zlib::Inflate.inflate(message[:payload]))["type"] }
+
+      assert_equal(described_class::TYPES, types)
+    end
+
+    it "lists the type header of every dispatched message" do
+      assert_equal(described_class::TYPES, messages.map { |message| message[:headers]["type"] })
+    end
+  end
 end

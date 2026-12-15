@@ -49,7 +49,7 @@ module Karafka
                 # Per-topic drill-down. The per-partition lenses (overview/lags/offsets/changes and
                 # cluster_lags) live here, scoped to a single topic, instead of the old top-level
                 # all-topics views which became unusable with many topics/partitions.
-                r.on "topics", String, String do |consumer_group_id, topic_name|
+                r.on "topics", :consumer_group_id, String do |consumer_group_id, topic_name|
                   partitions_controller = build(Controllers::Health::PartitionsController)
 
                   r.get "overview" do
@@ -74,7 +74,7 @@ module Karafka
 
                   # A bare topic path defaults to the overview lens
                   r.get do
-                    r.redirect root_path("health", "topics", consumer_group_id, topic_name, "overview")
+                    r.redirect health_topic_path(consumer_group_id, topic_name)
                   end
                 end
 
@@ -82,7 +82,7 @@ module Karafka
                 # topics list scoped to that group rather than 404-ing. `health_group_topics_path`
                 # URL-encodes the group value (it comes from the URL path) so it cannot inject extra
                 # query params.
-                r.get "topics", String do |consumer_group_id|
+                r.get "topics", :consumer_group_id do |consumer_group_id|
                   r.redirect health_group_topics_path(consumer_group_id)
                 end
 
@@ -99,44 +99,38 @@ module Karafka
                   consumer_groups_controller.index
                 end
 
-                r.on "consumer_groups", String do |group_id|
-                  decoded_group_id = begin
-                    URI.decode_uri_component(group_id)
-                  rescue ArgumentError
-                    raise Web::Errors::Ui::NotFoundError, group_id
-                  end
-
+                r.on "consumer_groups", :consumer_group_id do |group_id|
                   r.get "overview" do
-                    consumer_groups_controller.overview(decoded_group_id)
+                    consumer_groups_controller.overview(group_id)
                   end
 
                   r.get "members" do
-                    consumer_groups_controller.members(decoded_group_id)
+                    consumer_groups_controller.members(group_id)
                   end
 
                   r.get "topics" do
-                    consumer_groups_controller.topics(decoded_group_id)
+                    consumer_groups_controller.topics(group_id)
                   end
 
                   r.on "topics", String do |topic_name|
                     offsets_controller = build(Controllers::Health::OffsetsController)
 
                     r.get "delete" do
-                      offsets_controller.edit(decoded_group_id, topic_name)
+                      offsets_controller.edit(group_id, topic_name)
                     end
 
                     r.delete "delete" do
-                      offsets_controller.delete(decoded_group_id, topic_name)
+                      offsets_controller.delete(group_id, topic_name)
                     end
                   end
 
                   r.get "offsets" do
-                    consumer_groups_controller.offsets(decoded_group_id)
+                    consumer_groups_controller.offsets(group_id)
                   end
 
                   # A bare consumer group path defaults to its overview. Unknown pages are 404s.
                   r.is do
-                    r.redirect health_consumer_group_path(decoded_group_id)
+                    r.redirect health_consumer_group_path(group_id)
                   end
                 end
 

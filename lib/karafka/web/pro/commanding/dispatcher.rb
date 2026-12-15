@@ -41,6 +41,9 @@ module Karafka
           # What schema do we have in current Karafka version for commands dispatches
           SCHEMA_VERSION = "1.2.0"
 
+          # Types of messages we dispatch to the commands topic
+          TYPES = %w[request acceptance result].freeze
+
           class << self
             # Dispatches the command request
             #
@@ -135,7 +138,7 @@ module Karafka
               Karafka::Web.producers.acked.produce_async(
                 topic: commands_topic,
                 partition: 0,
-                payload: ::Zlib::Deflate.deflate(payload.to_json),
+                payload: ::Zlib::Deflate.deflate(Web::Json.generate(payload)),
                 headers: {
                   "zlib" => "true",
                   "type" => "request"
@@ -154,7 +157,7 @@ module Karafka
                 topic: commands_topic,
                 key: process_id,
                 partition: 0,
-                payload: ::Zlib::Deflate.deflate(payload.to_json),
+                payload: ::Zlib::Deflate.deflate(Web::Json.generate(payload)),
                 headers: {
                   "zlib" => "true",
                   "type" => type

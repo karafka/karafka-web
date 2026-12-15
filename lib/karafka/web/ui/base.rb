@@ -37,7 +37,10 @@ module Karafka
             :sessions,
             key: "_karafka_session",
             env_key: "karafka.session",
-            secret: SecureRandom.hex(64)
+            secret: SecureRandom.hex(64),
+            # Roda defaults to `#to_json`, which ActiveSupport overrides and which fails
+            # with json 3 on ActiveSupport 7.2.0-7.2.3 and 8.0
+            serializer: ->(data) { Web::Json.generate(data) }
           )
         end
 
@@ -175,6 +178,18 @@ module Karafka
           raise Errors::Ui::NotFoundError unless int_value.between?(0, 2_147_483_647)
 
           [int_value]
+        end
+
+        # Kafka group ids may hold any character, so links encode them as one path segment.
+        # A malformed escape or invalid UTF-8 renders 404.
+        symbol_matcher :consumer_group_id, %r{([^/]+)} do |value|
+          decoded = URI.decode_uri_component(value)
+
+          raise Errors::Ui::NotFoundError, value unless decoded.valid_encoding?
+
+          [decoded]
+        rescue ArgumentError
+          raise Errors::Ui::NotFoundError, value
         end
 
         # Allows us to build current path with additional params + it merges existing params into

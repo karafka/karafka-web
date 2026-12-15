@@ -8,6 +8,8 @@ require "ostruct"
 require "cgi/escape"
 require "singleton"
 require "digest"
+require "erb"
+require "ripper"
 require "warning"
 
 # Enable all opt-in warning categories. Warning.categories is available
@@ -90,12 +92,14 @@ end
 # Load Pro components when running pro specs
 if ENV["SPECS_TYPE"] == "pro"
   mod = Module.new do
-    def self.token
-      ENV.fetch("KARAFKA_PRO_LICENSE_TOKEN")
-    end
+    class << self
+      def token
+        ENV.fetch("KARAFKA_PRO_LICENSE_TOKEN")
+      end
 
-    def self.version
-      ENV.fetch("KARAFKA_PRO_LICENSE_VERSION")
+      def version
+        ENV.fetch("KARAFKA_PRO_LICENSE_VERSION")
+      end
     end
   end
 

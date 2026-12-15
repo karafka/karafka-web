@@ -111,6 +111,7 @@ module Karafka
 
                   deny! unless visibility_filter.republish?(@message)
 
+                  @visibility_filter = visibility_filter
                   @topic_id = topic_id
                   @partition_id = partition_id
                   @offset = offset

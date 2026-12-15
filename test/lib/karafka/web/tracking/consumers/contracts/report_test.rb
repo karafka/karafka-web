@@ -47,7 +47,7 @@ describe_current do
       memory_size: 32_783_440,
       cpus: 8,
       cpu_usage: [2.9, 1.69, 1.47],
-      tags: Karafka::Core::Taggable::Tags.new
+      tags: %w[a b]
     }
   end
 
@@ -369,10 +369,28 @@ describe_current do
     it { refute(contract.call(report).success?) }
   end
 
-  context "when process.tags is not an instance of Karafka::Core::Taggable::Tags" do
-    before { report[:process][:tags] = "not_a_tags_instance" }
+  context "when process.tags is not an array" do
+    before { report[:process][:tags] = "not_an_array" }
 
     it { refute(contract.call(report).success?) }
+  end
+
+  context "when process.tags is an array with a non-string element" do
+    before { report[:process][:tags] = ["a", 1] }
+
+    it { refute(contract.call(report).success?) }
+  end
+
+  context "when process.tags is a Tags object" do
+    before { report[:process][:tags] = Karafka::Core::Taggable::Tags.new }
+
+    it { refute(contract.call(report).success?) }
+  end
+
+  context "when process.tags is an empty array" do
+    before { report[:process][:tags] = [] }
+
+    it { assert(contract.call(report).success?) }
   end
 
   context "when process.cpu_usage is missing" do

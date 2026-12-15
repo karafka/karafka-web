@@ -19,7 +19,7 @@ module Karafka
             required(:committed_offset) { |val| val.is_a?(Integer) }
             required(:messages) { |val| val.is_a?(Integer) && val >= 0 }
             required(:type) { |val| %w[consume revoked shutdown tick eofed].include?(val) }
-            required(:tags) { |val| val.is_a?(Karafka::Core::Taggable::Tags) }
+            required(:tags) { |val| val.is_a?(Array) && val.all?(String) }
             # -1 can be here for workless flows
             required(:consumption_lag) { |val| val.is_a?(Integer) && (val >= 0 || val == -1) }
             required(:processing_lag) { |val| val.is_a?(Integer) && (val >= 0 || val == -1) }
