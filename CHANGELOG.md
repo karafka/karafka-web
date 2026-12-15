@@ -107,6 +107,7 @@
 - [Fix] Show the incompatible command page instead of an error when a commands topic message has an unknown type (Pro).
 - [Fix] Show the incompatible command row instead of an error on the commands index when a commands topic message has an unknown type (Pro).
 - [Fix] Show the Status page routing topics presence warning even when nothing reports to the Web UI.
+- [Fix] Report a validation error instead of raising `KeyError` when two Explorer search matchers have the same name (Pro).
 - [Fix] Show the incompatible command row and page instead of an error when a commands topic message is a tombstone, a non-hash payload or has keys the views cannot read (Pro).
 
 ## 1.0.1 (2026-08-24)
