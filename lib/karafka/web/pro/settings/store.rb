@@ -111,7 +111,7 @@ module Karafka
               ::Karafka::Web.producers.fully_acked.produce_sync(
                 topic: ::Karafka::Web.config.topics.settings.name,
                 key: KEY,
-                payload: document.to_json
+                payload: Web::Json.generate(document)
               )
             ensure
               clear
@@ -134,7 +134,7 @@ module Karafka
               document = Web::Deserializer.new.call(message)
 
               valid?(document) ? document : false
-            rescue Rdkafka::RdkafkaError, Rdkafka::Config::ConfigError, JSON::ParserError,
+            rescue Rdkafka::RdkafkaError, Rdkafka::Config::ConfigError, Web::Json::ParserError,
               Zlib::Error
               false
             end
@@ -173,7 +173,7 @@ module Karafka
               ::Karafka::Web.producers.fully_acked.produce_sync(
                 topic: ::Karafka::Web.config.topics.trails.name,
                 key: id,
-                payload: {
+                payload: Web::Json.generate(
                   schema_version: TRAIL_SCHEMA_VERSION,
                   id: id,
                   source: SOURCE,
@@ -187,7 +187,7 @@ module Karafka
                     to: document[:settings]
                   },
                   actor: document[:actor]
-                }.to_json
+                )
               )
             end
           end
