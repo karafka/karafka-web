@@ -75,7 +75,9 @@ module Karafka
                   data[:raw_fields] << field.to_s
                 end
 
-                json = Ui::Lib::SafeRunner.new { Web::Json.generate(scrub(value)) }.tap(&:call)
+                json = Ui::Lib::SafeRunner.new do
+                  Web::Json.generate(scrub(Ui::Lib::Explorer::Exporting::Normalizer.call(value)))
+                end.tap(&:call)
 
                 unless json.success?
                   data[:failed_fields] << field.to_s

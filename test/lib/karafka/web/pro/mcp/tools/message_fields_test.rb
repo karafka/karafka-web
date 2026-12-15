@@ -84,6 +84,15 @@ describe_current do
     end
   end
 
+  context "when the payload holds a time and a non-finite float" do
+    let(:payload) { { "at" => Time.at(1, 123, :millisecond).utc, "ratio" => Float::NAN } }
+
+    it "converts the time to ISO 8601 with milliseconds and the float to nil" do
+      assert_equal({ "at" => "1970-01-01T00:00:01.123Z", "ratio" => nil }, result[:payload])
+      assert_empty(result[:failed_fields])
+    end
+  end
+
   context "when the payload JSON is longer than the limit" do
     let(:payload) { "a" * 20_000 }
 
