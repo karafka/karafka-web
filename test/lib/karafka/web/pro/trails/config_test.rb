@@ -110,7 +110,7 @@ describe_current do
     let(:trails_topic) { create_topic }
 
     it "expect to keep it" do
-      capture_io { Karafka::Web::Management::Actions::DeleteTopics.new.call(trails: false) }
+      capture_io { Karafka::Web::Management::Actions::DeleteTopics.new.call(persistent: false) }
 
       assert_includes(topics.call, trails_topic)
     end

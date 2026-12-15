@@ -8,9 +8,10 @@ module Karafka
         class DeleteTopics < Base
           # Removes the Web-UI topics
           #
-          # @param trails [Boolean] should the Pro trails topic be removed as well. Reset
-          #   keeps it, so the incident trail survives a state reset
-          def call(trails: true)
+          # @param persistent [Boolean] should the Pro topics that outlive a state reset (trails and
+          #   settings) be removed as well. Reset keeps them, so the incident trail and the runtime
+          #   settings survive it
+          def call(persistent: true)
             topics = [
               ::Karafka::Web.config.topics.consumers.states.name,
               ::Karafka::Web.config.topics.consumers.reports.name,
@@ -19,7 +20,10 @@ module Karafka
               ::Karafka::Web.config.topics.errors.name
             ]
 
-            topics << ::Karafka::Web.config.topics.trails.name if trails && ::Karafka.pro?
+            if persistent && ::Karafka.pro?
+              topics << ::Karafka::Web.config.topics.trails.name
+              topics << ::Karafka::Web.config.topics.settings.name
+            end
 
             topics.each do |topic_name|
               if existing_topics_names.include?(topic_name.to_s)

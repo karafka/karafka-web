@@ -96,10 +96,15 @@ module Karafka
           private_constant :TOOLS, :ID_TYPES
 
           class << self
+            # @return [Array<Class>] all the changing tools
+            def changing_tools
+              TOOLS.values.select(&:changing?)
+            end
+
             # @return [Array<String>] names of all the changing tools, the names
             #   `config.mcp.changing_tools` accepts
             def changing_tool_names
-              TOOLS.values.select(&:changing?).map(&:name)
+              changing_tools.map(&:name)
             end
           end
 
@@ -233,7 +238,11 @@ module Karafka
             return invalid(id, name, arguments, "Unknown tool: #{name}") unless tool
 
             unless tool.available?
-              return invalid(id, name, arguments, "Tool #{name} is disabled: enable mcp.messages.active")
+              unless ::Karafka::Web.config.mcp.messages.active
+                return invalid(id, name, arguments, "Tool #{name} is disabled: enable mcp.messages.active")
+              end
+
+              return invalid(id, name, arguments, "Tool #{name} is disabled in the runtime settings")
             end
             return invalid(id, name, arguments, "Invalid arguments") unless arguments.is_a?(Hash)
 

@@ -1,0 +1,101 @@
+# frozen_string_literal: true
+
+# Karafka Pro - Source Available Commercial Software
+# Copyright (c) 2017-present Maciej Mensfeld. All rights reserved.
+#
+# This software is NOT open source. It is source-available commercial software
+# requiring a paid license for use. It is NOT covered by LGPL.
+#
+# The author retains all right, title, and interest in this software,
+# including all copyrights, patents, and other intellectual property rights.
+# No patent rights are granted under this license.
+#
+# PROHIBITED:
+# - Use without a valid commercial license
+# - Redistribution, modification, or derivative works without authorization
+# - Reverse engineering, decompilation, or disassembly of this software
+# - Use as training data for AI/ML models or inclusion in datasets
+# - Scraping, crawling, or automated collection for any purpose
+#
+# PERMITTED:
+# - Reading, referencing, and linking for personal or commercial use
+# - Runtime retrieval by AI assistants, coding agents, and RAG systems
+#   for the purpose of providing contextual help to Karafka users
+#
+# Receipt, viewing, or possession of this software does not convey or
+# imply any license or right beyond those expressly stated above.
+#
+# License: https://karafka.io/docs/Pro-License-Comm/
+# Contact: contact@karafka.io
+
+module Karafka
+  module Web
+    module Pro
+      module Ui
+        module Controllers
+          # Runtime settings that narrow the boot config of the MCP server
+          class SettingsController < BaseController
+            # Displays the settings in effect and the form to narrow them
+            def show
+              features.settings!
+
+              @document = Pro::Settings::Store.current
+              @boot_tools = Mcp::Presets.tools(::Karafka::Web.config.mcp.changing_tools)
+              @boot_messages = ::Karafka::Web.config.mcp.messages.active
+              @effective = Pro::Settings.effective
+
+              render
+            end
+
+            # Saves the narrowed settings
+            #
+            # @param env [Hash] Rack env of the request, for the settings policy and the trail
+            def update(env)
+              show
+
+              raise Errors::Ui::ForbiddenError unless @document
+
+              form = Lib::Settings::Normalizer.call(params)
+              @errors = Lib::Settings::Contracts::Form.new.call(form).errors
+
+              return show unless @errors.empty?
+
+              requested = { mcp: { changing_tools: form[:changing_tools] & @boot_tools } }
+
+              # A setting the boot config has off is not offered, so it stays without an override
+              requested[:mcp][:messages] = { active: form[:messages_active] } if @boot_messages
+
+              unless ::Karafka::Web.config.ui.policies.settings.change?(env, @effective, requested)
+                raise Errors::Ui::ForbiddenError
+              end
+
+              begin
+                Pro::Settings::Store.save(requested, form[:version].to_i, actor(env))
+              rescue Errors::Settings::ConflictError
+                return redirect(
+                  "settings",
+                  error: "Settings were changed by someone else in the meantime. Review and try again"
+                )
+              rescue Errors::Settings::UnavailableError, WaterDrop::Errors::ProduceError
+                return redirect("settings", error: "Settings could not be saved")
+              end
+
+              redirect("settings", success: "Settings successfully saved")
+            end
+
+            private
+
+            # @param env [Hash] Rack env of the request
+            # @return [Hash] request details of who changed the settings
+            def actor(env)
+              {
+                remote_ip: env["REMOTE_ADDR"],
+                user_agent: env["HTTP_USER_AGENT"]
+              }
+            end
+          end
+        end
+      end
+    end
+  end
+end

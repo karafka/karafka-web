@@ -17,6 +17,7 @@
     consumers_reports_schema_state: 'Consumers reports schema compatibility',
     routing_topics_presence: 'Routing topics presence',
     commands_topic_presence: 'Commands topic presence',
+    settings_topic_presence: 'Settings topic presence',
     pro_subscription: 'Karafka Pro subscription',
     shared_producer: 'Web UI producer'
   }
@@ -253,6 +254,22 @@
           'status/warnings/commands_topic_presence',
           locals: {
             details: @status.commands_topic_presence.details
+          }
+        )
+      }
+    )
+  %>
+
+  <%==
+    partial(
+      "status/#{@status.settings_topic_presence.to_s}",
+      locals: {
+        title: titles.fetch(:settings_topic_presence),
+        halted_by: titles[@status.settings_topic_presence.halted_by],
+        description: partial(
+          'status/warnings/settings_topic_presence',
+          locals: {
+            details: @status.settings_topic_presence.details
           }
         )
       }

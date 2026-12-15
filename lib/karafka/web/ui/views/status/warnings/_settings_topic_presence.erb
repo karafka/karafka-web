@@ -1,0 +1,12 @@
+<p class="mb-2">
+  The settings topic <code><%= details[:topic_name] %></code> does not exist.
+</p>
+
+<p class="mb-2">
+  The runtime settings are turned on, but they cannot be read without this topic.
+  Until it exists, the destructive MCP tools are disabled.
+</p>
+
+<p>
+  Please run <code>bundle exec karafka-web migrate</code> to create the missing topic.
+</p>
