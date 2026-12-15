@@ -28,7 +28,7 @@ module Karafka
               required(:status) { |val| ::Karafka::Status::STATES.key?(val.to_s.to_sym) }
               required(:threads) { |val| val.is_a?(Integer) && val >= 0 }
               required(:workers) { |val| val.is_a?(Integer) && val >= 0 }
-              required(:tags) { |val| val.is_a?(Karafka::Core::Taggable::Tags) }
+              required(:tags) { |val| val.is_a?(Array) && val.all?(String) }
               required(:execution_mode) { |val| val.is_a?(String) && !val.empty? }
 
               nested(:listeners) do

@@ -1558,6 +1558,7 @@
       background-color: transparent;
       vertical-align: middle;
       box-sizing: content-box;
+      print-color-adjust: exact;
       --value: 0;
       --size: 5rem;
       --thickness: calc(var(--size) / 10);

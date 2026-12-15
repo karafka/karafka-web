@@ -275,7 +275,15 @@ describe_current do
 
         produce(reports_topic, parsed.to_json)
 
-        Karafka::App.routes.first.topics.first.stubs(:name).returns(non_existing_topic)
+        topic_name = non_existing_topic
+
+        draw_routes do
+          consumer_group "user_group" do
+            topic topic_name do
+              consumer Karafka::BaseConsumer
+            end
+          end
+        end
 
         get "status"
       end

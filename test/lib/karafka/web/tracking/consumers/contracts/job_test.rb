@@ -14,7 +14,7 @@ describe_current do
       last_offset: 100,
       committed_offset: 50,
       type: "consume",
-      tags: Karafka::Core::Taggable::Tags.new,
+      tags: %w[a b],
       consumption_lag: 0,
       processing_lag: 0,
       messages: 2,
@@ -194,10 +194,28 @@ describe_current do
     it { refute(contract.call(job).success?) }
   end
 
-  context "when tags is not a Karafka::Core::Taggable::Tags" do
+  context "when tags is not an array" do
     before { job[:tags] = 123 }
 
     it { refute(contract.call(job).success?) }
+  end
+
+  context "when tags is an array with a non-string element" do
+    before { job[:tags] = ["a", 1] }
+
+    it { refute(contract.call(job).success?) }
+  end
+
+  context "when tags is a Tags object" do
+    before { job[:tags] = Karafka::Core::Taggable::Tags.new }
+
+    it { refute(contract.call(job).success?) }
+  end
+
+  context "when tags is an empty array" do
+    before { job[:tags] = [] }
+
+    it { assert(contract.call(job).success?) }
   end
 
   context "when consumption_lag is missing" do
