@@ -188,7 +188,7 @@ module Karafka
               data = fetch
 
               {
-                content: [{ type: "text", text: data.to_json }],
+                content: [{ type: "text", text: Web::Json.generate(data) }],
                 structuredContent: data,
                 isError: false
               }

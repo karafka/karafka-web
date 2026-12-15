@@ -75,7 +75,7 @@ module Karafka
                   data[:raw_fields] << field.to_s
                 end
 
-                json = Ui::Lib::SafeRunner.new { scrub(value).to_json }.tap(&:call)
+                json = Ui::Lib::SafeRunner.new { Web::Json.generate(scrub(value)) }.tap(&:call)
 
                 unless json.success?
                   data[:failed_fields] << field.to_s
@@ -86,7 +86,7 @@ module Karafka
                   data[field] = json.result.byteslice(0, MAX_FIELD_BYTES).scrub("")
                   data[:truncated_fields] << field.to_s
                 else
-                  data[field] = JSON.parse(json.result)
+                  data[field] = Web::Json.parse(json.result)
                 end
               end
 

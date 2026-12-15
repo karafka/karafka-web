@@ -46,7 +46,7 @@ module Karafka
             # @param payload [Hash] JSON-RPC response
             # @return [Array] Rack response
             def json(payload)
-              [200, JSON_HEADERS.dup, [payload.to_json]]
+              [200, JSON_HEADERS.dup, [Web::Json.generate(payload)]]
             end
 
             # @return [Array] Rack response for notifications and responses sent by the client

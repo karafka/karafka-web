@@ -185,7 +185,7 @@ module Karafka
             message = {
               topic: ::Karafka::Web.config.topics.trails.name,
               key: payload[:call_id],
-              payload: payload.to_json
+              payload: Web::Json.generate(payload)
             }
 
             if sync
@@ -226,7 +226,7 @@ module Karafka
           # @return [Object] sanitized arguments, or a cut preview of them when they are too big
           def arguments_record(arguments)
             sanitized = sanitize(arguments)
-            serialized = sanitized.to_json
+            serialized = Web::Json.generate(sanitized)
 
             return sanitized if serialized.bytesize <= MAX_ARGUMENTS_SIZE
 

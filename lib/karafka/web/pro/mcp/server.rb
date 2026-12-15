@@ -119,7 +119,7 @@ module Karafka
           # @param body [String] raw request body
           # @return [Array] Rack response
           def call(body)
-            message = JSON.parse(body)
+            message = Web::Json.parse(body)
 
             return error(nil, :invalid_request, "Invalid Request") unless message.is_a?(Hash)
             id = message["id"] if valid_id?(message["id"])
@@ -131,7 +131,7 @@ module Karafka
             return Responses.accepted unless message.key?("id")
 
             dispatch(message)
-          rescue JSON::ParserError
+          rescue Web::Json::ParserError
             error(nil, :parse, "Parse error")
           end
 
@@ -139,7 +139,7 @@ module Karafka
           #
           # @param body [String] raw request body
           def denied(body)
-            message = JSON.parse(body)
+            message = Web::Json.parse(body)
 
             return unless message.is_a?(Hash) && message["method"] == "tools/call"
 
@@ -147,7 +147,7 @@ module Karafka
             params = {} unless params.is_a?(Hash)
 
             reject(params["name"], params["arguments"], "Forbidden")
-          rescue JSON::ParserError
+          rescue Web::Json::ParserError
             nil
           rescue => e
             ::Karafka.monitor.instrument(
