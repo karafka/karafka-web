@@ -247,6 +247,15 @@ describe_current do
     end
   end
 
+  context "when actor callable returns a string in another encoding" do
+    before { Karafka::Web.config.mcp.audit.actor = ->(_rack_env) { { user: "José".encode("ISO-8859-1") } } }
+
+    it "writes the intent with the value transcoded to UTF-8" do
+      assert(audit.intent(call_id, "karafka_test_change", arguments))
+      assert_equal({ "user" => "José" }, record["actor"])
+    end
+  end
+
   context "when actor callable returns nil" do
     before do
       Karafka::Web.config.mcp.audit.actor = ->(_rack_env) {}

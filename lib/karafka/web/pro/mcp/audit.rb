@@ -248,8 +248,9 @@ module Karafka
           end
 
           # @param value [Object]
-          # @return [Object] value with credentials masked, long values cut and strings that are
-          #   not valid UTF-8 replaced, so it can be converted to JSON
+          # @return [Object] value with credentials masked, long values cut and strings converted
+          #   to UTF-8, so it can be converted to JSON. Binary strings (Rack header values) are
+          #   read as UTF-8, other encodings are transcoded
           def sanitize(value)
             case value
             when Hash
@@ -263,7 +264,11 @@ module Karafka
             when Array
               value.first(MAX_ITEMS).map { |item| sanitize(item) }
             when String
-              value = value.dup.force_encoding(Encoding::UTF_8).scrub
+              value = if value.encoding == Encoding::BINARY
+                value.dup.force_encoding(Encoding::UTF_8).scrub
+              else
+                value.encode(Encoding::UTF_8, invalid: :replace, undef: :replace).scrub
+              end
 
               (value.size > MAX_STRING_SIZE) ? "#{value[0, MAX_STRING_SIZE]}..." : value
             else
