@@ -248,7 +248,8 @@ module Karafka
           end
 
           # @param value [Object]
-          # @return [Object] value with credentials masked and long values cut
+          # @return [Object] value with credentials masked, long values cut and strings that are
+          #   not valid UTF-8 replaced, so it can be converted to JSON
           def sanitize(value)
             case value
             when Hash
@@ -262,6 +263,8 @@ module Karafka
             when Array
               value.first(MAX_ITEMS).map { |item| sanitize(item) }
             when String
+              value = value.dup.force_encoding(Encoding::UTF_8).scrub
+
               (value.size > MAX_STRING_SIZE) ? "#{value[0, MAX_STRING_SIZE]}..." : value
             else
               value

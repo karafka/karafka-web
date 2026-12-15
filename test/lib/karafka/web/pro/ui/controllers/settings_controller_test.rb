@@ -106,6 +106,25 @@ describe_current do
       end
     end
 
+    context "when the User-Agent is a binary non-ASCII string" do
+      let(:trails_topic) { create_topic }
+
+      before do
+        config.topics.trails.name = trails_topic
+        post "settings", form, { "HTTP_USER_AGENT" => "Zażółć/1.0".b }
+      end
+
+      it "expect the settings to be saved with the User-Agent as UTF-8 in the trail" do
+        assert_equal(302, response.status)
+        assert_includes(flash[:success], "Settings successfully saved")
+        assert_equal("Zażółć/1.0", store.current[:actor][:user_agent])
+
+        trail = JSON.parse(Karafka::Admin.read_topic(trails_topic, 0, 1).last.raw_payload)
+
+        assert_equal("Zażółć/1.0", trail.dig("actor", "user_agent"))
+      end
+    end
+
     context "when the boot config has the messages tools off" do
       before do
         config.mcp.messages.active = false

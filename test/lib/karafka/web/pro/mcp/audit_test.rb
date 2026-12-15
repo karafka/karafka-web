@@ -229,6 +229,24 @@ describe_current do
     it { assert_equal({ "user" => "admin", "ip" => "10.0.0.1" }, record["actor"]) }
   end
 
+  context "when the User-Agent is a binary non-ASCII string" do
+    let(:env) { { "REMOTE_ADDR" => "10.0.0.1", "HTTP_USER_AGENT" => "Zażółć/1.0".b } }
+
+    it "writes the intent with the User-Agent as UTF-8" do
+      assert(audit.intent(call_id, "karafka_test_change", arguments))
+      assert_equal("Zażółć/1.0", record.dig("actor", "user_agent"))
+    end
+  end
+
+  context "when actor callable returns a binary non-ASCII string" do
+    before { Karafka::Web.config.mcp.audit.actor = ->(_rack_env) { { user: "Łukasz".b } } }
+
+    it "writes the intent with the value as UTF-8" do
+      assert(audit.intent(call_id, "karafka_test_change", arguments))
+      assert_equal({ "user" => "Łukasz" }, record["actor"])
+    end
+  end
+
   context "when actor callable returns nil" do
     before do
       Karafka::Web.config.mcp.audit.actor = ->(_rack_env) {}

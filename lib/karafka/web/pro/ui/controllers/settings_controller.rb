@@ -86,11 +86,12 @@ module Karafka
             private
 
             # @param env [Hash] Rack env of the request
-            # @return [Hash] request details of who changed the settings
+            # @return [Hash] request details of who changed the settings. Rack servers pass
+            #   header values as binary strings, so they are made UTF-8 for the JSON trail
             def actor(env)
               {
                 remote_ip: env["REMOTE_ADDR"],
-                user_agent: env["HTTP_USER_AGENT"]
+                user_agent: env["HTTP_USER_AGENT"]&.dup&.force_encoding(Encoding::UTF_8)&.scrub
               }
             end
           end
