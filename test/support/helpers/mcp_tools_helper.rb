@@ -15,8 +15,10 @@ module McpToolsHelper
         let(:rpc_error) { payload.fetch("error") }
         let(:listed) { rpc("tools/list").dig("result", "tools").map { |tool| tool["name"] } }
         let(:failing) { stub }
+        # Rejections and read-only tool results are written with `produce_async`, so they can
+        # reach the topic after the call returns
         let(:records) do
-          Karafka.producer.client.flush
+          wait_for_offset_visible(audit_topic, 0, 0)
 
           Karafka::Admin
             .read_topic(audit_topic, 0, 100)
