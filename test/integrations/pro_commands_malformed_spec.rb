@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
-# Verifies that the Pro commands index and show render malformed commands topic messages (a
-# tombstone, a non-hash JSON payload and a schema-current result without process info) as
-# incompatible rows and pages instead of failing with 500.
+# Verifies that the Pro commands index, show and recent render malformed commands topic messages
+# (a tombstone, a non-hash JSON payload, a schema-current result without process info, an invalid
+# JSON payload and a corrupt zlib body) as incompatible rows and pages instead of failing with
+# 500.
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092) and a Pro license in
 # `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it passes silently, because Pro cannot load
@@ -105,11 +106,24 @@ no_process = Karafka.producer.produce_sync(
   }.to_json
 )
 
+# A payload that is not valid JSON
+invalid_json = Karafka.producer.produce_sync(
+  topic: commands_topic,
+  payload: "{invalid json"
+)
+
+# A `zlib` header with a body that is not zlib compressed
+corrupt_zlib = Karafka.producer.produce_sync(
+  topic: commands_topic,
+  payload: "this is not zlib compressed",
+  headers: { "zlib" => "true" }
+)
+
 response = Rack::MockRequest.new(Karafka::Web::Pro::Ui::App).get("/consumers/commands")
 
 assert_equal(200, response.status, "GET /consumers/commands response status")
 assert_equal(
-  3,
+  5,
   response.body.scan("Incompatible command schema.").size,
   "Rows reported as incompatible"
 )
@@ -119,7 +133,7 @@ assert_equal(
   "Rows of the known result"
 )
 
-[tombstone, array, no_process].each do |report|
+[tombstone, array, no_process, invalid_json, corrupt_zlib].each do |report|
   offset = report.offset
   response = Rack::MockRequest.new(Karafka::Web::Pro::Ui::App).get("/consumers/commands/#{offset}")
 
@@ -143,3 +157,11 @@ assert_equal(
 incompatible = response.body.scan("Incompatible Command Schema").size
 
 assert_equal(0, incompatible, "The valid command details reported as incompatible")
+
+# The most recent message is the corrupt zlib one, so `recent` must render the incompatible page
+response = Rack::MockRequest.new(Karafka::Web::Pro::Ui::App).get("/consumers/commands/recent")
+
+assert_equal(200, response.status, "GET /consumers/commands/recent response status")
+incompatible = response.body.include?("Incompatible Command Schema")
+
+assert(incompatible, "The most recent undecodable command not reported as incompatible")

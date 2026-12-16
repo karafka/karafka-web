@@ -202,6 +202,27 @@ describe_current do
     end
 
     [
+      ["an invalid JSON payload", "{invalid json", {}],
+      ["a corrupt zlib payload", "this is not zlib compressed", { "zlib" => "true" }]
+    ].each do |name, payload, headers|
+      context "when the topic holds #{name}" do
+        before do
+          topics_config.consumers.commands.name = commands_topic
+          produce(commands_topic, payload, headers: headers)
+          get "consumers/commands"
+        end
+
+        it do
+          assert_ok
+          refute_body(no_commands)
+          refute_body(pagination)
+          assert_body(breadcrumbs)
+          assert_body("Incompatible command schema.")
+        end
+      end
+    end
+
+    [
       "type",
       "schema_version",
       "command",
@@ -324,6 +345,28 @@ describe_current do
       it "expect to render the valid command and the incompatible row only for the tombstone" do
         assert_ok
         assert_equal(1, body.scan("Incompatible command schema.").size)
+        assert_body('<span class="badge badge-success">result</span>')
+        assert_body("process_id:shinra:397793:6fa3f39acf46")
+      end
+    end
+
+    context "when undecodable messages sit next to a valid one" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+
+        produce(commands_topic, "{invalid json")
+        produce(commands_topic, "this is not zlib compressed", headers: { "zlib" => "true" })
+        produce(
+          commands_topic,
+          Fixtures.consumers_commands_file("consumers/v1.2.0_trace_result.json")
+        )
+
+        get "consumers/commands"
+      end
+
+      it "expect to render the valid command and the incompatible rows only for the undecodable ones" do
+        assert_ok
+        assert_equal(2, body.scan("Incompatible command schema.").size)
         assert_body('<span class="badge badge-success">result</span>')
         assert_body("process_id:shinra:397793:6fa3f39acf46")
       end
@@ -645,6 +688,27 @@ describe_current do
     end
 
     [
+      ["an invalid JSON payload", "{invalid json", {}],
+      ["a corrupt zlib payload", "this is not zlib compressed", { "zlib" => "true" }]
+    ].each do |name, payload, headers|
+      context "when visiting #{name}" do
+        before do
+          topics_config.consumers.commands.name = commands_topic
+          produce(commands_topic, payload, headers: headers)
+          get "consumers/commands/0"
+        end
+
+        it do
+          assert_ok
+          assert_body(breadcrumbs)
+          refute_body("<td>Type</td>")
+          refute_body('<code class="json"')
+          assert_body(incompatible_message)
+        end
+      end
+    end
+
+    [
       [1],
       "string",
       1,
@@ -836,6 +900,26 @@ describe_current do
         assert_body("<td>Type</td>")
         assert_body('<code class="json"')
         assert_body("<td>consumers.")
+      end
+    end
+
+    [
+      ["an invalid JSON payload", "{invalid json", {}],
+      ["a corrupt zlib payload", "this is not zlib compressed", { "zlib" => "true" }]
+    ].each do |name, payload, headers|
+      context "when the most recent message is #{name}" do
+        before do
+          topics_config.consumers.commands.name = commands_topic
+          produce(commands_topic, payload, headers: headers)
+
+          get "consumers/commands/recent"
+        end
+
+        it do
+          assert_ok
+          assert_body(breadcrumbs)
+          assert_body("Incompatible Command Schema")
+        end
       end
     end
   end
