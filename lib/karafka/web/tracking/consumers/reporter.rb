@@ -16,6 +16,7 @@ module Karafka
             @tracked_at = monotonic_now - 10_000
             @report_contract = Consumers::Contracts::Report.new
             @error_contract = Tracking::Contracts::Error.new
+            @serializer = Web::Serializer.new
           end
 
           # We never report in initializing phase because things are not yet fully configured
@@ -68,11 +69,9 @@ module Karafka
               messages = [
                 {
                   topic: ::Karafka::Web.config.topics.consumers.reports.name,
-                  payload: Zlib::Deflate.deflate(Web::Json.generate(report)),
                   key: process_id,
-                  partition: 0,
-                  headers: { "zlib" => "true" }
-                }
+                  partition: 0
+                }.merge(@serializer.call(report))
               ]
 
               # Report errors that occurred (if any)
@@ -81,11 +80,9 @@ module Karafka
 
                 {
                   topic: Karafka::Web.config.topics.errors.name,
-                  payload: Zlib::Deflate.deflate(Web::Json.generate(error)),
                   # Always dispatch errors from the same process to the same partition
-                  key: process_id,
-                  headers: { "zlib" => "true" }
-                }
+                  key: process_id
+                }.merge(@serializer.call(error))
               end
 
               # Clear the sampler so it tracks new state changes without previous once impacting

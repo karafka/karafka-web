@@ -133,16 +133,15 @@ module Karafka
             #
             # @param payload [Hash] hash with payload
             def produce_request(payload)
+              serialized = Web::Serializer.new.call(payload)
+
               # Requests are user-initiated state changes (pause, resume, seek, quiet, ...), so
               # produce them with acks so the broker confirms receipt rather than dropping them
               Karafka::Web.producers.acked.produce_async(
                 topic: commands_topic,
                 partition: 0,
-                payload: ::Zlib::Deflate.deflate(Web::Json.generate(payload)),
-                headers: {
-                  "zlib" => "true",
-                  "type" => "request"
-                }
+                payload: serialized[:payload],
+                headers: serialized[:headers].merge("type" => "request")
               )
             end
 
@@ -153,15 +152,14 @@ module Karafka
             # @param type [String] type of the reply ('acceptance' or 'result')
             # @param payload [Hash] hash with payload
             def produce_reply(process_id, type, payload)
+              serialized = Web::Serializer.new.call(payload)
+
               producer.produce_async(
                 topic: commands_topic,
                 key: process_id,
                 partition: 0,
-                payload: ::Zlib::Deflate.deflate(Web::Json.generate(payload)),
-                headers: {
-                  "zlib" => "true",
-                  "type" => type
-                }
+                payload: serialized[:payload],
+                headers: serialized[:headers].merge("type" => type)
               )
             end
           end

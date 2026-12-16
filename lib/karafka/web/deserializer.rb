@@ -20,11 +20,7 @@ module Karafka
       def call(message)
         return nil if message.raw_payload.nil?
 
-        raw_payload = if message.headers.key?("zlib")
-          Zlib::Inflate.inflate(message.raw_payload)
-        else
-          message.raw_payload
-        end
+        raw_payload = decompress(message.raw_payload, message.headers)
 
         Web::Json.parse(
           raw_payload,
@@ -35,6 +31,17 @@ module Karafka
           # See https://github.com/karafka/karafka-web/issues/741
           allow_duplicate_key: true
         )
+      end
+
+      # @param raw_payload [String] raw message payload
+      # @param headers [Hash] message headers
+      # @return [String] payload decompressed when the zlib header is present, otherwise as-is
+      #
+      # @note Does not rescue decompression failures. Callers decide how to handle them.
+      def decompress(raw_payload, headers)
+        return raw_payload unless headers.key?("zlib")
+
+        Zlib::Inflate.inflate(raw_payload)
       end
     end
   end

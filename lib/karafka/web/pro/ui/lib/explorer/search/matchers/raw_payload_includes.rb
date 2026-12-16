@@ -45,6 +45,11 @@ module Karafka
                 # @note Ignores encoding issues
                 # @note Decompresses if zlib is used
                 class RawPayloadIncludes < Base
+                  def initialize
+                    super
+                    @deserializer = Web::Deserializer.new
+                  end
+
                   # @param message [Karafka::Messages::Message]
                   # @param phrase [String]
                   # @return [Boolean] does message raw payload contain the phrase
@@ -65,13 +70,9 @@ module Karafka
                   # @param message [Karafka::Messages::Message]
                   # @return [String] decompressed payload
                   def build_matchable_payload(message)
-                    raw_payload = message.raw_payload
-
-                    return raw_payload unless message.raw_headers.key?("zlib")
-
-                    Zlib::Inflate.inflate(raw_payload)
+                    @deserializer.decompress(message.raw_payload, message.raw_headers)
                   rescue Zlib::Error
-                    raw_payload
+                    message.raw_payload
                   end
                 end
               end
