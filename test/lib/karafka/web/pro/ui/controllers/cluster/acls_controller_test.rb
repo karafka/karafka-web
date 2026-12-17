@@ -183,6 +183,36 @@ describe_current do
       end
     end
 
+    context "when filtering on the resource name" do
+      before { get_filtered("cluster/acls", resource_name: "topic-a") }
+
+      it "keeps only the rule with that resource name" do
+        assert_ok
+        assert_body("User:alice")
+        refute_body("User:bob")
+      end
+    end
+
+    context "when filtering on the principal" do
+      before { get_filtered("cluster/acls", principal: "User:alice") }
+
+      it "keeps only the rule with that principal" do
+        assert_ok
+        assert_body("topic-a")
+        refute_body("kafka-cluster")
+      end
+    end
+
+    context "when filtering on the host" do
+      before { get_filtered("cluster/acls", host: "10.0.0.1") }
+
+      it "keeps only the rule with that host" do
+        assert_ok
+        assert_body("kafka-cluster")
+        refute_body("topic-a")
+      end
+    end
+
     context "when sorted by permission" do
       before { get "cluster/acls?sort=permission_type+asc" }
 
@@ -214,6 +244,42 @@ describe_current do
       before { get "cluster/acls?sort=resource_type+desc" }
 
       it "orders the rows in the reverse order" do
+        assert_ok
+        assert_match(/User:alice.*User:bob/m, response.body)
+      end
+    end
+
+    context "when sorted by resource name descending" do
+      before { get "cluster/acls?sort=resource_name+desc" }
+
+      it "orders the rows in the reverse order" do
+        assert_ok
+        assert_match(/User:alice.*User:bob/m, response.body)
+      end
+    end
+
+    context "when sorted by pattern type ascending" do
+      before { get "cluster/acls?sort=resource_pattern_type+asc" }
+
+      it "orders the rows by the selected column" do
+        assert_ok
+        assert_match(/User:alice.*User:bob/m, response.body)
+      end
+    end
+
+    context "when sorted by host ascending" do
+      before { get "cluster/acls?sort=host+asc" }
+
+      it "orders the rows by the selected column" do
+        assert_ok
+        assert_match(/User:alice.*User:bob/m, response.body)
+      end
+    end
+
+    context "when sorted by operation ascending" do
+      before { get "cluster/acls?sort=operation+asc" }
+
+      it "orders the rows by the selected column" do
         assert_ok
         assert_match(/User:alice.*User:bob/m, response.body)
       end
