@@ -4,6 +4,11 @@
 # records of its audit topic. Each test sets `arguments` and points the audit topic at
 # `audit_topic` in its `before`
 module McpToolsHelper
+  # Topics of `#shared_topic` by spec file and role
+  SHARED_TOPICS = {}
+
+  private_constant :SHARED_TOPICS
+
   class << self
     # @param base [Class] spec class including the helper
     def included(base)
@@ -71,8 +76,4 @@ module McpToolsHelper
   def wait_for_messages(topic)
     wait_for_offset_visible(topic, 0, @start_offsets.fetch(topic))
   end
-
-  SHARED_TOPICS = {}
-
-  private_constant :SHARED_TOPICS
 end
