@@ -44,7 +44,7 @@ module Karafka
                 end
 
                 r.get "acls" do
-                  controller.acls
+                  build(Controllers::Cluster::AclsController).index
                 end
 
                 r.on "distribution" do
