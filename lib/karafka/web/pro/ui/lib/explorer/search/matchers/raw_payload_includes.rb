@@ -47,7 +47,7 @@ module Karafka
                 class RawPayloadIncludes < Base
                   def initialize
                     super
-                    @deserializer = Web::Deserializer.new
+                    @deserializer = Web::Serialization::Deserializer.new
                   end
 
                   # @param message [Karafka::Messages::Message]

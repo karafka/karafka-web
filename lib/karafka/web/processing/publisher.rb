@@ -34,7 +34,7 @@ module Karafka
           # @param consumers_metrics [Hash] consumers current metrics
           # @return [Array<Hash>]
           def prepare_data(consumers_state, consumers_metrics)
-            serializer = Web::Serializer.new
+            serializer = Web::Serialization::Serializer.new
 
             [
               {

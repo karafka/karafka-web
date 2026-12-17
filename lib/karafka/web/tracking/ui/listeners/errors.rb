@@ -68,7 +68,7 @@ module Karafka
                 {
                   topic: ::Karafka::Web.config.topics.errors.name,
                   key: process_id
-                }.merge(Web::Serializer.new.call(error_data))
+                }.merge(Web::Serialization::Serializer.new.call(error_data))
               )
             end
           end

@@ -16,7 +16,7 @@ module Karafka
             @tracked_at = monotonic_now - 10_000
             @report_contract = Consumers::Contracts::Report.new
             @error_contract = Tracking::Contracts::Error.new
-            @serializer = Web::Serializer.new
+            @serializer = Web::Serialization::Serializer.new
           end
 
           # We never report in initializing phase because things are not yet fully configured

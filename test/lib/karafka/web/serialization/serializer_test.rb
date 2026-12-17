@@ -19,7 +19,7 @@ describe_current do
     it "expect the Deserializer to read the produced message back" do
       message = stub(raw_payload: serialized[:payload], headers: serialized[:headers])
 
-      assert_equal(data, Karafka::Web::Deserializer.new.call(message))
+      assert_equal(data, Karafka::Web::Serialization::Deserializer.new.call(message))
     end
 
     it "expect each call to get its own headers hash" do

@@ -133,7 +133,7 @@ module Karafka
             #
             # @param payload [Hash] hash with payload
             def produce_request(payload)
-              serialized = Web::Serializer.new.call(payload)
+              serialized = Web::Serialization::Serializer.new.call(payload)
 
               # Requests are user-initiated state changes (pause, resume, seek, quiet, ...), so
               # produce them with acks so the broker confirms receipt rather than dropping them
@@ -152,7 +152,7 @@ module Karafka
             # @param type [String] type of the reply ('acceptance' or 'result')
             # @param payload [Hash] hash with payload
             def produce_reply(process_id, type, payload)
-              serialized = Web::Serializer.new.call(payload)
+              serialized = Web::Serialization::Serializer.new.call(payload)
 
               producer.produce_async(
                 topic: commands_topic,
