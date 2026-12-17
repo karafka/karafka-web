@@ -65,10 +65,10 @@ module Karafka
             # @param error_data [Hash] error data to dispatch
             def dispatch(error_data)
               ::Karafka::Web.producer.produce_async(
-                topic: ::Karafka::Web.config.topics.errors.name,
-                payload: Zlib::Deflate.deflate(Web::Json.generate(error_data)),
-                key: process_id,
-                headers: { "zlib" => "true" }
+                {
+                  topic: ::Karafka::Web.config.topics.errors.name,
+                  key: process_id
+                }.merge(Web::Serialization::Serializer.new.call(error_data))
               )
             end
           end
