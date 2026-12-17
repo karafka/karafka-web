@@ -104,7 +104,7 @@ module Karafka
 
                   # Special validation for timestamp to make sure it is not older than 2010
                   # Since Kafka is not that old, timestamps should never be less than that.
-                  # While all the others will use standard "is invalid" because they also have a
+                  # While all the others will use standard "must be valid" because they also have a
                   # frontend HTML5 validation. This one is specific because we want to allow setting
                   # 0 as long as we don't select the timestamp as a value. Then we want to make sure
                   # that user provides the message timestamp which is in ms
