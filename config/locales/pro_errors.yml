@@ -51,14 +51,14 @@ en:
       partition_format: must be a string
       headers_format: must be a string
       payload_file_format: must be a file
-      headers_invalid_format: 'must be in the `key: value` format, one per line'
-      partition_out_of_range: must be an existing partition for this topic
+      headers_invalid_format: 'Each header must be on its own line in the `key: value` format.'
+      partition_out_of_range: 'Selected partition does not exist for this topic'
     republishing_form:
       missing: must be present
       target_topic_format: must be a non-empty string
-      target_topic_unknown: must be an existing topic
+      target_topic_unknown: 'Target topic does not exist'
       target_partition_format: must be a string
-      target_partition_out_of_range: must be an existing partition for the target topic
+      target_partition_out_of_range: 'Selected partition does not exist for the target topic'
     seek_form:
       missing: must be present
       offset_format: must be an integer between 0 and 9223372036854775807

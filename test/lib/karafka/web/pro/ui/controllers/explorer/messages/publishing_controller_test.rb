@@ -224,7 +224,7 @@ describe_current do
       it "re-renders the form with an error instead of producing" do
         assert_ok
         assert_body("message-publish-form")
-        assert_body("must be in the `key: value` format, one per line")
+        assert_body("Each header must be on its own line")
       end
     end
 
@@ -236,7 +236,7 @@ describe_current do
       it "re-renders the form with an error instead of producing" do
         assert_ok
         assert_body("message-publish-form")
-        assert_body("must be an existing partition for this topic")
+        assert_body("Selected partition does not exist")
       end
     end
 

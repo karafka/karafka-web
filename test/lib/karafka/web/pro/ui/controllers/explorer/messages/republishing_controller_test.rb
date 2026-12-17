@@ -324,7 +324,7 @@ describe_current do
       it "re-renders the form with an error instead of producing" do
         assert_ok
         assert_body("message-republish-form")
-        assert_body("must be an existing topic")
+        assert_body("Target topic does not exist")
       end
     end
 
@@ -344,7 +344,7 @@ describe_current do
       it "re-renders the form with an error instead of producing" do
         assert_ok
         assert_body("message-republish-form")
-        assert_body("must be an existing partition for the target topic")
+        assert_body("does not exist for the target topic")
       end
     end
 
