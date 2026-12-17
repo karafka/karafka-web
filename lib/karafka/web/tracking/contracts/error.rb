@@ -24,7 +24,7 @@ module Karafka
             required(:id) { |val| val.is_a?(String) && !val.empty? }
             # Tags may not be present for producers because they may operate from outside of
             # karafka taggable process
-            optional(:tags) { |val| val.is_a?(Karafka::Core::Taggable::Tags) }
+            optional(:tags) { |val| val.is_a?(Array) && val.all?(String) }
           end
         end
       end

@@ -143,6 +143,192 @@ describe_current do
       end
     end
 
+    context "when the topic holds a tombstone message" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+        produce(commands_topic, nil)
+        get "consumers/commands"
+      end
+
+      it do
+        assert_ok
+        refute_body(no_commands)
+        refute_body(pagination)
+        assert_body(breadcrumbs)
+        assert_body("Incompatible command schema.")
+      end
+    end
+
+    context "when the topic holds a compacted offset" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+        produce(commands_topic, nil)
+
+        Karafka::Web::Ui::Models::Message.stubs(:offset_page).returns([false, [[0, 0]], false])
+
+        get "consumers/commands"
+      end
+
+      it do
+        assert_ok
+        refute_body(no_commands)
+        assert_body(breadcrumbs)
+        assert_body("This offset does not contain meaningful data.")
+      end
+    end
+
+    [
+      [1],
+      "string",
+      1,
+      1.5,
+      true
+    ].each do |payload|
+      context "when the topic holds a #{payload.class} json payload" do
+        before do
+          topics_config.consumers.commands.name = commands_topic
+          produce(commands_topic, payload.to_json)
+          get "consumers/commands"
+        end
+
+        it do
+          assert_ok
+          refute_body(no_commands)
+          refute_body(pagination)
+          assert_body(breadcrumbs)
+          assert_body("Incompatible command schema.")
+        end
+      end
+    end
+
+    [
+      "type",
+      "schema_version",
+      "command",
+      "dispatched_at"
+    ].each do |missing|
+      context "when a request is missing the #{missing} key" do
+        before do
+          topics_config.consumers.commands.name = commands_topic
+          data = Fixtures.consumers_commands_json("consumers/current")
+          data.delete(missing.to_sym)
+          produce(commands_topic, data.to_json)
+          get "consumers/commands"
+        end
+
+        it do
+          assert_ok
+          refute_body(no_commands)
+          refute_body(pagination)
+          assert_body(breadcrumbs)
+          assert_body("Incompatible command schema.")
+        end
+      end
+    end
+
+    [
+      "type",
+      "schema_version",
+      "command",
+      "dispatched_at",
+      "process"
+    ].each do |missing|
+      context "when a result is missing the #{missing} key" do
+        before do
+          topics_config.consumers.commands.name = commands_topic
+          data = Fixtures.consumers_commands_json("consumers/v1.2.0_trace_result")
+          data.delete(missing.to_sym)
+          produce(commands_topic, data.to_json)
+          get "consumers/commands"
+        end
+
+        it do
+          assert_ok
+          refute_body(no_commands)
+          refute_body(pagination)
+          assert_body(breadcrumbs)
+          assert_body("Incompatible command schema.")
+        end
+      end
+    end
+
+    context "when an acceptance is missing the process key" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+        data = Fixtures.consumers_commands_json("consumers/v1.2.0_trace_result")
+        data.delete(:process)
+        data[:type] = "acceptance"
+        produce(commands_topic, data.to_json)
+        get "consumers/commands"
+      end
+
+      it do
+        assert_ok
+        refute_body(no_commands)
+        refute_body(pagination)
+        assert_body(breadcrumbs)
+        assert_body("Incompatible command schema.")
+      end
+    end
+
+    context "when an acceptance has a process without an id" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+        data = Fixtures.consumers_commands_json("consumers/v1.2.0_trace_result")
+        data[:process] = {}
+        data[:type] = "acceptance"
+        produce(commands_topic, data.to_json)
+        get "consumers/commands"
+      end
+
+      it do
+        assert_ok
+        refute_body(no_commands)
+        refute_body(pagination)
+        assert_body(breadcrumbs)
+        assert_body("Incompatible command schema.")
+      end
+    end
+
+    context "when a request has string matchers" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+        data = Fixtures.consumers_commands_json("consumers/v1.2.0_quiet")
+        data[:matchers] = "x"
+        produce(commands_topic, data.to_json)
+        get "consumers/commands"
+      end
+
+      it do
+        assert_ok
+        refute_body(no_commands)
+        refute_body(pagination)
+        assert_body(breadcrumbs)
+        assert_body("Incompatible command schema.")
+      end
+    end
+
+    context "when a malformed message sits next to a valid one" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+
+        produce(commands_topic, nil)
+        produce(
+          commands_topic,
+          Fixtures.consumers_commands_file("consumers/v1.2.0_trace_result.json")
+        )
+
+        get "consumers/commands"
+      end
+
+      it "expect to render the valid command and the incompatible row only for the tombstone" do
+        assert_ok
+        assert_equal(1, body.scan("Incompatible command schema.").size)
+        assert_body('<span class="badge badge-success">result</span>')
+        assert_body("process_id:shinra:397793:6fa3f39acf46")
+      end
+    end
+
     context "when there are active commands" do
       before { get "consumers/commands" }
 
@@ -439,6 +625,160 @@ describe_current do
           refute_body('<code class="json"')
           assert_body(incompatible_message)
         end
+      end
+    end
+
+    context "when visiting a tombstone message" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+        produce(commands_topic, nil)
+        get "consumers/commands/0"
+      end
+
+      it do
+        assert_ok
+        assert_body(breadcrumbs)
+        refute_body("<td>Type</td>")
+        refute_body('<code class="json"')
+        assert_body(incompatible_message)
+      end
+    end
+
+    [
+      [1],
+      "string",
+      1,
+      1.5,
+      true
+    ].each do |payload|
+      context "when visiting a #{payload.class} json payload" do
+        before do
+          topics_config.consumers.commands.name = commands_topic
+          produce(commands_topic, payload.to_json)
+          get "consumers/commands/0"
+        end
+
+        it do
+          assert_ok
+          assert_body(breadcrumbs)
+          refute_body("<td>Type</td>")
+          refute_body('<code class="json"')
+          assert_body(incompatible_message)
+        end
+      end
+    end
+
+    [
+      "command",
+      "dispatched_at"
+    ].each do |missing|
+      context "when visiting a request missing the #{missing} key" do
+        before do
+          topics_config.consumers.commands.name = commands_topic
+          data = Fixtures.consumers_commands_json("consumers/current")
+          data.delete(missing.to_sym)
+          produce(commands_topic, data.to_json)
+          get "consumers/commands/0"
+        end
+
+        it do
+          assert_ok
+          assert_body(breadcrumbs)
+          refute_body("<td>Type</td>")
+          refute_body('<code class="json"')
+          assert_body(incompatible_message)
+        end
+      end
+    end
+
+    [
+      "command",
+      "dispatched_at",
+      "process",
+      "result"
+    ].each do |missing|
+      context "when visiting a trace result missing the #{missing} key" do
+        before do
+          topics_config.consumers.commands.name = commands_topic
+          data = Fixtures.consumers_commands_json("consumers/v1.2.0_trace_result")
+          data.delete(missing.to_sym)
+          produce(commands_topic, data.to_json)
+          get "consumers/commands/0"
+        end
+
+        it do
+          assert_ok
+          assert_body(breadcrumbs)
+          refute_body("<td>Type</td>")
+          refute_body('<code class="json"')
+          assert_body(incompatible_message)
+        end
+      end
+    end
+
+    context "when visiting a trace result whose process has no id" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+        data = Fixtures.consumers_commands_json("consumers/v1.2.0_trace_result")
+        data[:process] = {}
+        produce(commands_topic, data.to_json)
+        get "consumers/commands/0"
+      end
+
+      it do
+        assert_ok
+        assert_body(breadcrumbs)
+        refute_body("<td>Type</td>")
+        refute_body('<code class="json"')
+        assert_body(incompatible_message)
+      end
+    end
+
+    context "when visiting a request with string matchers" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+        data = Fixtures.consumers_commands_json("consumers/v1.2.0_quiet")
+        data[:matchers] = "x"
+        produce(commands_topic, data.to_json)
+        get "consumers/commands/0"
+      end
+
+      it do
+        assert_ok
+        assert_body(breadcrumbs)
+        refute_body("<td>Type</td>")
+        refute_body('<code class="json"')
+        assert_body(incompatible_message)
+      end
+    end
+
+    context "when visiting a trace result whose result is not a hash of hashes" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+        data = Fixtures.consumers_commands_json("consumers/v1.2.0_trace_result")
+        data[:result] = { "thread" => "not-a-hash" }
+        produce(commands_topic, data.to_json)
+        get "consumers/commands/0"
+      end
+
+      it do
+        assert_ok
+        assert_body(incompatible_message)
+      end
+    end
+
+    context "when visiting a trace result with a non-hash value next to a valid one" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+        data = Fixtures.consumers_commands_json("consumers/v1.2.0_trace_result")
+        data[:result] = { "a" => { backtrace: "f" }, "b" => "x" }
+        produce(commands_topic, data.to_json)
+        get "consumers/commands/0"
+      end
+
+      it do
+        assert_ok
+        assert_body(incompatible_message)
       end
     end
 

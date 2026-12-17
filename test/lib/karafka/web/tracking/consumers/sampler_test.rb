@@ -24,7 +24,8 @@ describe_current do
     it { assert(process[:cpus] > 0) }
     it { assert_equal(0, process[:threads]) }
     it { assert_equal([-1, -1, -1], process[:cpu_usage]) }
-    it { assert_equal(Karafka::Process.tags, process[:tags]) }
+    it { assert_equal(Karafka::Process.tags.to_a, process[:tags]) }
+    it { assert_kind_of(Array, process[:tags]) }
     it { assert_includes(versions[:ruby], "ruby") }
     it { assert_equal(Karafka::VERSION, versions[:karafka]) }
     it { assert_equal(Karafka::Core::VERSION, versions[:karafka_core]) }
@@ -84,6 +85,56 @@ describe_current do
     it { refute_equal(0, process[:memory_total_usage]) }
     it { refute_equal(0, process[:threads]) }
     it { refute_equal([-1, -1, -1], process[:cpu_usage]) }
+  end
+
+  describe "#to_report tags" do
+    let(:tags) { ::Karafka::Core::Taggable::Tags.new }
+    let(:other_tags) { ::Karafka::Core::Taggable::Tags.new }
+
+    before do
+      tags.add(:worker, "worker1")
+      other_tags.add(:worker, "worker2")
+      sampler.jobs[:one] = { type: "consume", tags: tags }
+      sampler.jobs[:two] = { type: "consume", tags: other_tags }
+    end
+
+    it "expect to report process tags as an array" do
+      assert_kind_of(Array, sampler.to_report[:process][:tags])
+    end
+
+    it "expect job tags added after capture to reach the report" do
+      tags.add(:late, "late")
+
+      assert_equal(["worker1", "late"], sampler.to_report[:jobs][0][:tags])
+    end
+
+    it "expect each job to get its own tags array" do
+      report_jobs = sampler.to_report[:jobs]
+
+      assert_kind_of(Array, report_jobs[0][:tags])
+      assert_equal(["worker1"], report_jobs[0][:tags])
+      assert_equal(["worker2"], report_jobs[1][:tags])
+    end
+
+    it "expect the stored job hashes to keep the live Tags objects" do
+      sampler.to_report
+
+      assert_same(tags, sampler.jobs[:one][:tags])
+      assert_same(other_tags, sampler.jobs[:two][:tags])
+    end
+
+    it "expect the generated report JSON to equal what Tags produced" do
+      report = sampler.to_report
+      legacy = report.merge(
+        process: report[:process].merge(tags: Karafka::Process.tags),
+        jobs: [{ type: "consume", tags: tags }, { type: "consume", tags: other_tags }]
+      )
+
+      assert_equal(
+        Karafka::Web::Json.generate(report),
+        Karafka::Web::Json.generate(legacy)
+      )
+    end
   end
 
   describe "system metrics collector selection" do

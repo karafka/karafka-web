@@ -70,10 +70,13 @@ module Karafka
                   # Check if exports are allowed
                   deny! unless visibility_filter.export?(message)
 
-                  # Payload may deserialize correctly but still not be serializable back to JSON,
-                  # for example when it contains non-UTF-8 byte sequences. In such cases there is
-                  # no JSON representation that could be exported
-                  payload_json = Lib::SafeRunner.new { message.payload.to_json }.tap(&:call)
+                  # Payload may still deserialize correctly but not be serializable back to JSON,
+                  # for example when it contains non-UTF-8 byte sequences. In such cases there is no
+                  # JSON representation to export
+                  payload_json = Lib::SafeRunner.new do
+                    payload = Lib::Explorer::Exporting::Normalizer.call(message.payload)
+                    Web::Json.generate(payload)
+                  end.tap(&:call)
 
                   not_found!(topic_id) unless payload_json.success?
 
