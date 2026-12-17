@@ -57,3 +57,45 @@
     </table>
   </div>
 </div>
+
+<% policy = ::Karafka::Web.config.ui.policies.consumer_groups %>
+<% denied = 'This action is not allowed by the Web UI policies' %>
+
+<div class="col-span-12 mt-6 flex gap-2 justify-end">
+  <%==
+    action_link_button(
+      'Reset Offsets',
+      health_consumer_group_path(@consumer_group.id, 'reset'),
+      classes: 'btn-warning btn-sm',
+      title: 'Reset the committed offsets of this consumer group',
+      disabled_reason: policy.reset_offsets?(@consumer_group.id) ? nil : denied
+    )
+  %>
+  <%==
+    action_link_button(
+      'Copy',
+      health_consumer_group_path(@consumer_group.id, 'copy'),
+      classes: 'btn-sm',
+      title: 'Copy the committed offsets of this consumer group to another one',
+      disabled_reason: policy.copy?(@consumer_group.id) ? nil : denied
+    )
+  %>
+  <%==
+    action_link_button(
+      'Rename',
+      health_consumer_group_path(@consumer_group.id, 'rename'),
+      classes: 'btn-sm',
+      title: 'Rename this consumer group',
+      disabled_reason: policy.rename?(@consumer_group.id) ? nil : denied
+    )
+  %>
+  <%==
+    action_link_button(
+      icon(:trash),
+      health_consumer_group_path(@consumer_group.id, 'delete'),
+      classes: 'btn-error btn-sm',
+      title: 'Delete this consumer group',
+      disabled_reason: policy.delete?(@consumer_group.id) ? nil : denied
+    )
+  %>
+</div>

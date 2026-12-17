@@ -1,0 +1,92 @@
+<%# Karafka Pro - Source Available Commercial Software %>
+<%# Copyright (c) 2017-present Maciej Mensfeld. All rights reserved. %>
+<%# This software is NOT open source. It is source-available commercial software %>
+<%# requiring a paid license for use. It is NOT covered by LGPL. %>
+<%# The author retains all right, title, and interest in this software, %>
+<%# including all copyrights, patents, and other intellectual property rights. %>
+<%# No patent rights are granted under this license. %>
+<%# PROHIBITED: Use without a valid commercial license %>
+<%# PROHIBITED: Redistribution, modification, or derivative works without authorization %>
+<%# PROHIBITED: Reverse engineering, decompilation, or disassembly of this software %>
+<%# PROHIBITED: Use as training data for AI/ML models or inclusion in datasets %>
+<%# PROHIBITED: Scraping, crawling, or automated collection for any purpose %>
+<%# PERMITTED: Reading, referencing, and linking for personal or commercial use %>
+<%# PERMITTED: Runtime retrieval by AI assistants, coding agents, and RAG systems %>
+<%# PERMITTED: for the purpose of providing contextual help to Karafka users %>
+<%# Receipt, viewing, or possession of this software does not convey or %>
+<%# imply any license or right beyond those expressly stated above. %>
+<%# License: https://karafka.io/docs/Pro-License-Comm/ %>
+<%# Contact: contact@karafka.io %>
+
+<% action = @rename ? 'rename' : 'copy' %>
+<% view_title "#{@rename ? 'Rename' : 'Copy'} of consumer group #{@consumer_group.id}" %>
+
+<div class="space-y-4">
+  <% alert_box_warning(@rename ? 'Consumer Group Rename Warning' : 'Consumer Group Copy Warning') do %>
+    <ul class="list-disc ml-6">
+      <li>The committed offsets of this consumer group are copied to the target consumer group</li>
+      <li>Committed offsets of the target consumer group for the same partitions are overwritten</li>
+      <% if @rename %>
+        <li>This consumer group is deleted afterwards</li>
+      <% end %>
+      <li>Kafka changes offsets only of consumer groups without members</li>
+    </ul>
+  <% end %>
+
+  <% unless @errors.empty? %>
+    <%== partial 'shared/form_errors_alert_box' %>
+  <% end %>
+
+  <% if @not_empty_group_id %>
+    <% alert_box_error('Consumer Group Has Members') do %>
+      Kafka did not change consumer group
+      <span class="font-bold"><%= @not_empty_group_id %></span>
+      because it has members. Stop its consumers, then try again.
+    <% end %>
+  <% end %>
+
+  <% if @nothing_copied %>
+    <% alert_box_error('Nothing To Copy') do %>
+      This consumer group has no committed offsets.
+    <% end %>
+  <% end %>
+
+  <% if @form_error %>
+    <%== partial 'shared/rdkafka_form_error_alert_box' %>
+  <% end %>
+
+  <div class="card bg-base-100">
+    <div class="card-body">
+      <form
+        action="<%= health_consumer_group_path(@consumer_group.id, action) %>"
+        method="post"
+        class="space-y-4"
+        data-turbo="false"
+        data-live-poll="disabled"
+      >
+        <div class="flex items-center w-full">
+          <label class="w-1/4 text-base-content/70" for="target-group">Target consumer group:</label>
+          <input
+            type="text"
+            name="target"
+            id="target-group"
+            autocomplete="off"
+            value="<%= @copy_form[:target] %>"
+            class="input input-bordered w-3/4"
+            required
+          >
+        </div>
+
+        <div class="flex justify-end gap-4">
+          <a href="<%= health_consumer_group_path(@consumer_group.id) %>" class="btn btn-ghost">
+            Cancel
+          </a>
+
+          <button type="submit" class="btn btn-warning btn-lockable confirm-action">
+            <%= @rename ? 'Rename Consumer Group' : 'Copy Consumer Group' %>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
