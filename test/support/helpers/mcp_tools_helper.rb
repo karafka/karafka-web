@@ -9,7 +9,7 @@ module McpToolsHelper
     def included(base)
       base.class_eval do
         let(:server) { Karafka::Web::Pro::Mcp::Server.new(Karafka::Web::Pro::Mcp::Audit.new({})) }
-        let(:audit_topic) { create_topic }
+        let(:audit_topic) { shared_topic(:audit) }
         let(:payload) { rpc("tools/call", { name: described_class.name, arguments: arguments }) }
         let(:result) { payload.fetch("result") }
         let(:rpc_error) { payload.fetch("error") }
@@ -18,11 +18,9 @@ module McpToolsHelper
         # Rejections and read-only tool results are written with `produce_async`, so they can
         # reach the topic after the call returns
         let(:records) do
-          wait_for_offset_visible(audit_topic, 0, 0)
+          wait_for_messages(audit_topic)
 
-          Karafka::Admin
-            .read_topic(audit_topic, 0, 100)
-            .map { |message| JSON.parse(message.raw_payload) }
+          messages_since_start(audit_topic).map { |message| JSON.parse(message.raw_payload) }
         end
       end
     end
@@ -37,4 +35,44 @@ module McpToolsHelper
 
     JSON.parse(server.call(request.to_json)[2].join)
   end
+
+  # Creating a topic takes most of a test's time, so the tests of one file share their topics.
+  # Each test reads only the messages that come after the offset the topic had when that test
+  # first used it.
+  #
+  # @param name [Symbol] role of the topic in the tests of this file
+  # @return [String] topic name
+  def shared_topic(name)
+    file_spec = self.class
+    file_spec = file_spec.superclass while file_spec.superclass < Minitest::Spec
+
+    topic = (SHARED_TOPICS[[file_spec, name]] ||= create_topic)
+
+    @start_offsets ||= {}
+    @start_offsets[topic] ||= begin
+      # Records of the previous test sent with `produce_async` must not land after this offset
+      Karafka::Web.producer.flush_sync
+      Karafka::Admin.read_watermark_offsets(topic, 0).last
+    end
+
+    topic
+  end
+
+  # @param topic [String] topic from `#shared_topic`
+  # @param count [Integer] max messages to read
+  # @return [Array<Karafka::Messages::Message>] messages this test produced to the topic
+  def messages_since_start(topic, count = 100)
+    Karafka::Admin.read_topic(topic, 0, count, @start_offsets.fetch(topic))
+  end
+
+  # Waits until the first message this test produced to the topic is readable
+  #
+  # @param topic [String] topic from `#shared_topic`
+  def wait_for_messages(topic)
+    wait_for_offset_visible(topic, 0, @start_offsets.fetch(topic))
+  end
+
+  SHARED_TOPICS = {}
+
+  private_constant :SHARED_TOPICS
 end

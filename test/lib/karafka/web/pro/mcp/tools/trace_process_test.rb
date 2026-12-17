@@ -34,9 +34,9 @@ describe_current do
   let(:process_id) { SecureRandom.uuid }
   let(:arguments) { { process_id: process_id } }
 
-  let(:commands_topic) { create_topic }
+  let(:commands_topic) { shared_topic(:commands) }
   let(:commands) do
-    Karafka::Admin.read_topic(commands_topic, 0, 10).map(&:payload)
+    messages_since_start(commands_topic, 10).map(&:payload)
   end
 
   before do
@@ -100,7 +100,7 @@ describe_current do
 
     it "sends the same command as the Web UI action" do
       refute(result["isError"])
-      sleep(1)
+      wait_for_messages(commands_topic)
       command = commands.last
 
       assert_equal({ name: command_name }, command[:command])

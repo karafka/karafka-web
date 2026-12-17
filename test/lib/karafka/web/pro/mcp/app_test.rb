@@ -31,6 +31,7 @@
 describe_current do
   include Rack::Test::Methods
   include ControllerHelper
+  include McpToolsHelper
 
   let(:app) { described_class }
   let(:json_headers) { { "CONTENT_TYPE" => "application/json" } }
@@ -163,13 +164,11 @@ describe_current do
   end
 
   describe "audit log" do
-    let(:audit_topic) { create_topic }
+    let(:audit_topic) { shared_topic(:audit) }
     let(:records) do
       Karafka.producer.client.flush
 
-      Karafka::Admin
-        .read_topic(audit_topic, 0, 100)
-        .map { |message| JSON.parse(message.raw_payload) }
+      messages_since_start(audit_topic).map { |message| JSON.parse(message.raw_payload) }
     end
     let(:call) { { name: "karafka_overview", arguments: {} } }
     let(:agent) { { "HTTP_USER_AGENT" => "claude-code/2.0", "REMOTE_ADDR" => "10.1.1.1" } }

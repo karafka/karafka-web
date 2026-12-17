@@ -32,10 +32,10 @@ describe_current do
   include McpToolsHelper
 
   let(:topic) { create_topic }
-  let(:target_topic) { create_topic }
+  let(:target_topic) { shared_topic(:target) }
   let(:arguments) { { topic: topic, partition: 0, offset: 0, target_topic: target_topic } }
   let(:policy) { Karafka::Web.config.ui.policies.messages }
-  let(:copies) { Karafka::Admin.read_topic(target_topic, 0, 10) }
+  let(:copies) { messages_since_start(target_topic, 10) }
 
   before do
     Karafka::Web.config.topics.trails.name = audit_topic

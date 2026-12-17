@@ -33,13 +33,13 @@ describe_current do
 
   let(:consumer_group_id) { "example_app6_app" }
   let(:topic_name) { "default" }
-  let(:states_topic) { create_topic }
-  let(:reports_topic) { create_topic }
+  let(:states_topic) { shared_topic(:states) }
+  let(:reports_topic) { shared_topic(:reports) }
   let(:arguments) { { consumer_group_id: consumer_group_id, topic_name: topic_name, partition: 0, offset: 10 } }
 
-  let(:commands_topic) { create_topic }
+  let(:commands_topic) { shared_topic(:commands) }
   let(:commands) do
-    Karafka::Admin.read_topic(commands_topic, 0, 10).map(&:payload)
+    messages_since_start(commands_topic, 10).map(&:payload)
   end
 
   before do
@@ -123,7 +123,7 @@ describe_current do
   context "when called" do
     it "sends the same command as the Web UI action" do
       refute(result["isError"])
-      sleep(1)
+      wait_for_messages(commands_topic)
       command = commands.last
 
       assert_equal({

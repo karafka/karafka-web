@@ -29,6 +29,8 @@
 # Contact: contact@karafka.io
 
 describe_current do
+  include McpToolsHelper
+
   let(:server) { described_class.new(Karafka::Web::Pro::Mcp::Audit.new({})) }
   let(:response) { server.call(request.is_a?(String) ? request : request.to_json) }
   let(:status) { response[0] }
@@ -350,7 +352,7 @@ describe_current do
   describe "audit log" do
     let(:server) { described_class.new(Karafka::Web::Pro::Mcp::Audit.new(env)) }
     let(:env) { { "REMOTE_ADDR" => "10.0.0.2", "HTTP_USER_AGENT" => "agent/2.0" } }
-    let(:audit_topic) { create_topic }
+    let(:audit_topic) { shared_topic(:audit) }
     let(:rpc_method) { "tools/call" }
     let(:params) { { name: tool_name, arguments: arguments } }
     let(:tool_name) { "karafka_overview" }
@@ -358,9 +360,7 @@ describe_current do
     let(:records) do
       Karafka.producer.client.flush
 
-      Karafka::Admin
-        .read_topic(audit_topic, 0, 100)
-        .map { |message| JSON.parse(message.raw_payload) }
+      messages_since_start(audit_topic).map { |message| JSON.parse(message.raw_payload) }
     end
     let(:failing) { stub }
     let(:executions) { [] }

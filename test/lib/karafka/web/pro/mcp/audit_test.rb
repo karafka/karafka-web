@@ -29,17 +29,17 @@
 # Contact: contact@karafka.io
 
 describe_current do
+  include McpToolsHelper
+
   let(:audit) { described_class.new(env) }
-  let(:audit_topic) { create_topic }
+  let(:audit_topic) { shared_topic(:audit) }
   let(:env) { { "REMOTE_ADDR" => "10.0.0.1", "HTTP_USER_AGENT" => "agent/1.0" } }
   let(:call_id) { SecureRandom.uuid }
   let(:arguments) { { "limit" => 5 } }
   let(:records) do
     Karafka.producer.client.flush
 
-    Karafka::Admin
-      .read_topic(audit_topic, 0, 100)
-      .map { |message| JSON.parse(message.raw_payload) }
+    messages_since_start(audit_topic).map { |message| JSON.parse(message.raw_payload) }
   end
   let(:record) { records.last }
   # The shared setup aliases default to acked, so these distinct doubles tell which producer a
