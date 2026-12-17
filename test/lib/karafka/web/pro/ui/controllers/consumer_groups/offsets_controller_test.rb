@@ -34,7 +34,7 @@ describe_current do
   let(:topic) { create_topic(partitions: 2) }
   let(:consumer_group_id) { SecureRandom.uuid }
   let(:policy) { Karafka::Web.config.ui.policies.consumer_groups }
-  let(:path) { "health/consumer_groups/#{consumer_group_id}/topics/#{topic}/delete" }
+  let(:path) { "consumer_groups/#{consumer_group_id}/topics/#{topic}/delete" }
   let(:committed) do
     Karafka::Admin::ConsumerGroups
       .read_lags_with_offsets({ consumer_group_id => [topic] })
@@ -61,7 +61,7 @@ describe_current do
       before { policy.stubs(:delete_offsets?).returns(true) }
 
       context "when the topic does not exist" do
-        before { get "health/consumer_groups/#{consumer_group_id}/topics/non-existing/delete" }
+        before { get "consumer_groups/#{consumer_group_id}/topics/non-existing/delete" }
 
         it do
           refute(response.ok?)
@@ -77,7 +77,7 @@ describe_current do
           assert_body("Offsets Deletion Warning")
           assert_body("<td>28</td>")
           assert_body(%(action="/#{path}"))
-          assert_body(%(href="/health/consumer_groups/#{consumer_group_id}/topics"))
+          assert_body(%(href="/consumer_groups/#{consumer_group_id}/topics"))
           assert_body("Delete Offsets")
           assert_body('data-live-poll="disabled"')
           assert_equal({ 0 => 1, 1 => 2 }, committed)
@@ -104,7 +104,7 @@ describe_current do
 
         it "deletes the offsets and redirects to the consumer group topics" do
           assert_equal(302, response.status)
-          assert(response.location.end_with?("/health/consumer_groups/#{consumer_group_id}/topics"))
+          assert(response.location.end_with?("/consumer_groups/#{consumer_group_id}/topics"))
           assert_includes(flash[:success], "have been deleted")
           assert_equal({ 0 => -1, 1 => -1 }, committed)
         end
@@ -113,7 +113,7 @@ describe_current do
       context "when the consumer group id has characters that are special in URLs and HTML" do
         let(:consumer_group_id) { "<b>a b/c?d#e%f</b>-#{SecureRandom.uuid}" }
         let(:encoded_id) { URI.encode_uri_component(consumer_group_id) }
-        let(:path) { "health/consumer_groups/#{encoded_id}/topics/#{topic}/delete" }
+        let(:path) { "consumer_groups/#{encoded_id}/topics/#{topic}/delete" }
 
         before do
           get path
@@ -125,7 +125,7 @@ describe_current do
         it "deletes its offsets and escapes it in the flash" do
           assert_equal(200, @edit_status)
           assert_equal(302, response.status)
-          assert(response.location.end_with?("/health/consumer_groups/#{encoded_id}/topics"))
+          assert(response.location.end_with?("/consumer_groups/#{encoded_id}/topics"))
           assert_includes(flash[:success], "&lt;b&gt;a b/c?d#e%f&lt;/b&gt;")
           refute_includes(flash[:success], "<b>a b")
           assert_equal({ 0 => -1, 1 => -1 }, committed)
@@ -163,7 +163,7 @@ describe_current do
       context "when the consumer group id is not ASCII" do
         let(:consumer_group_id) { "zażółć gęślą-#{SecureRandom.uuid}" }
         let(:path) do
-          "health/consumer_groups/#{URI.encode_uri_component(consumer_group_id)}" \
+          "consumer_groups/#{URI.encode_uri_component(consumer_group_id)}" \
             "/topics/#{topic}/delete"
         end
 

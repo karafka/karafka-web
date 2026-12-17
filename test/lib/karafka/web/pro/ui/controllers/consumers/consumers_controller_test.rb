@@ -1208,7 +1208,7 @@ describe_current do
         assert_body("Memberships (2)")
         assert_body("karafka-1c5e2b3a-7d4f-4e8a-b6c9-0f2a3d4e5b6c")
         assert_body(
-          "/health/consumer_groups/example_app6_app/members" \
+          "/consumer_groups/example_app6_app/members" \
           "?filter[field]=member_id&amp;filter[value]=karafka-1c5e2b3a-7d4f-4e8a-b6c9-0f2a3d4e5b6c"
         )
         assert_body("my-static-instance-8b1f6c2e-3f2d-4a8e-9c1b-2d7e5f4a9b10")

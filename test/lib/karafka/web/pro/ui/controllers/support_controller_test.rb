@@ -40,4 +40,30 @@ describe_current do
       refute_body("Karafka Pro")
     end
   end
+
+  describe "navigation" do
+    before { get "support" }
+
+    it "expect to group the items into sections in order" do
+      assert_ok
+
+      labels = %w[
+        Dashboard Applications Consumers Jobs Routing Health Kafka Cluster Topics Groups
+        Messages Explorer Errors DLQ Recurring\ Tasks Scheduled\ Messages Status Support
+      ]
+
+      positions = labels.map do |label|
+        body.index(">#{label}</span>") || body.index(">#{label}</li>")
+      end
+
+      assert_empty(labels.zip(positions).select { |_, position| position.nil? })
+      assert_equal(positions.sort, positions)
+    end
+
+    it "expect to link Groups to the consumer groups" do
+      assert_body('href="/consumer_groups"')
+      refute_body(">Cron<")
+      refute_body(">Schedules<")
+    end
+  end
 end

@@ -637,7 +637,7 @@ describe_current do
 
       it "expect the consumer group to link to its cluster consumer group page" do
         assert_ok
-        assert_body("health/consumer_groups/example_app6_app")
+        assert_body('href="/consumer_groups/example_app6_app/overview"')
       end
 
       context "when deleting offsets is allowed" do

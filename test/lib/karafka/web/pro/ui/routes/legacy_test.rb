@@ -51,6 +51,67 @@ describe_current do
     end
   end
 
+  describe "old health consumer groups paths" do
+    context "when visiting the legacy consumer groups list" do
+      before { get "health/consumer_groups" }
+
+      it "expect to redirect to the consumer groups page" do
+        assert_equal(302, response.status)
+        assert(response.location.end_with?("/consumer_groups"))
+      end
+    end
+
+    context "when visiting the legacy consumer groups list with a filter and a page" do
+      before { get "health/consumer_groups?filter%5Bfield%5D=state&filter%5Bvalue%5D=stable&page=2" }
+
+      it "expect to keep the query string" do
+        assert_equal(302, response.status)
+        assert(
+          response.location.end_with?(
+            "/consumer_groups?filter%5Bfield%5D=state&filter%5Bvalue%5D=stable&page=2"
+          )
+        )
+      end
+    end
+
+    %w[overview members topics offsets].each do |page|
+      context "when visiting the legacy consumer group #{page} page" do
+        before { get "health/consumer_groups/my%2Fgroup/#{page}" }
+
+        it "expect to redirect to the same page with the group id kept encoded" do
+          assert_equal(302, response.status)
+          assert(response.location.end_with?("/consumer_groups/my%2Fgroup/#{page}"))
+        end
+      end
+    end
+
+    context "when visiting the legacy bare consumer group path" do
+      before { get "health/consumer_groups/my-group" }
+
+      it "expect to redirect to the consumer group path" do
+        assert_equal(302, response.status)
+        assert(response.location.end_with?("/consumer_groups/my-group"))
+      end
+    end
+
+    context "when visiting the legacy offsets deletion page" do
+      before { get "health/consumer_groups/my-group/topics/orders/delete" }
+
+      it "expect to redirect to the offsets deletion page" do
+        assert_equal(302, response.status)
+        assert(response.location.end_with?("/consumer_groups/my-group/topics/orders/delete"))
+      end
+    end
+
+    context "when sending a delete to the legacy offsets deletion path" do
+      before { delete "health/consumer_groups/my-group/topics/orders/delete" }
+
+      it "expect not to delete anything and not to redirect" do
+        assert_equal(404, response.status)
+      end
+    end
+  end
+
   describe "old dlq path" do
     context "when visiting the legacy dlq path" do
       before { get "dlq" }

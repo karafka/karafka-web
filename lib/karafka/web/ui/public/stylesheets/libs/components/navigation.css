@@ -197,6 +197,23 @@
   }
 }
 
+/* Hidden in the collapsed icon bar, as labels are, so the titles do not widen it */
+@utility sidebar-nav-section {
+  @apply pt-4 pb-1 pl-3 pr-3 text-xs font-semibold uppercase tracking-wider text-gray-400;
+
+  .drawer-side.collapsed:hover & {
+    @apply lg:block;
+  }
+
+  .drawer-side.collapsed & {
+    @apply lg:hidden;
+  }
+}
+
+@utility sidebar-nav-divider {
+  @apply my-2 border-t border-gray-700;
+}
+
 @utility btn-toggle-nav-collapsed {
   & svg {
     @apply my-2;
