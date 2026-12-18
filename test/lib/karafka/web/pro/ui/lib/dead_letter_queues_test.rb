@@ -32,8 +32,13 @@ describe_current do
   let(:routed_dlq_topic) { create_topic }
   let(:pattern_dlq_topic) { create_topic(topic_name: "#{generate_topic_name}-dlq") }
   let(:other_topic) { create_topic }
+  let(:ui) { Karafka::Web.config.ui }
+  let(:original_patterns) { ui.dead_letter_queue_patterns }
 
   before do
+    original_patterns
+    ui.dead_letter_queue_patterns = [/(dlq)|(dead_letter)/i]
+
     dlq_topic = routed_dlq_topic
     source_topic = other_topic
     pattern_dlq_topic
@@ -45,6 +50,8 @@ describe_current do
       end
     end
   end
+
+  after { ui.dead_letter_queue_patterns = original_patterns }
 
   describe "#topics" do
     let(:names) { described_class.topics.map { |topic| topic[:topic_name] } }
@@ -58,9 +65,7 @@ describe_current do
     it { assert_equal(names.sort, names) }
 
     context "when no pattern is configured" do
-      before { Karafka::Web.config.ui.dead_letter_queue_patterns = [] }
-
-      after { Karafka::Web.config.ui.dead_letter_queue_patterns = [/(dlq)|(dead_letter)/i] }
+      before { ui.dead_letter_queue_patterns = [] }
 
       it "lists only the routed DLQ topics" do
         assert_includes(names, routed_dlq_topic)
