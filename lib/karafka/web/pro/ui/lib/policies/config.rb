@@ -48,6 +48,9 @@ module Karafka
 
               setting :consumer_groups, default: Policies::ConsumerGroups.new
 
+              # Policies controller related to the runtime settings changes
+              setting :settings, default: Policies::Settings.new
+
               configure
             end
           end

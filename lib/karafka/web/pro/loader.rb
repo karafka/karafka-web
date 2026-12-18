@@ -61,9 +61,17 @@ module Karafka
             # Karafka::Pro::Loader prepends its defaults injector onto the OSS one.
             Web::Config::DefaultsInjector.singleton_class.prepend(Config::DefaultsInjector)
 
-            # Expand the config with commanding configuration
+            # Expand the config with commanding and MCP configuration
             config.instance_eval do
               setting(:commanding, default: Commanding::Config.config)
+              setting(:mcp, default: Mcp::Config.config)
+            end
+
+            # Expand the topics config with the trails topic, the shared log of changes, and the
+            # settings topic
+            config.topics.instance_eval do
+              setting(:trails, default: Trails::Config.config)
+              setting(:settings, default: Settings::Config.config)
             end
 
             # Expand UI config with extra search capabilities settings
@@ -73,6 +81,12 @@ module Karafka
               setting(:search, default: Ui::Lib::Explorer::Search::Config.config)
               setting(:health, default: Ui::Lib::Health::Config.config)
               setting(:cluster, default: Ui::Lib::Cluster::Config.config)
+
+              setting :settings do
+                # Should the settings topic narrow the MCP config at runtime and the Settings page
+                # be available. When off, nothing is read and the boot config alone applies
+                setting(:active, default: false)
+              end
 
               setting :topics do
                 setting :management do
@@ -93,6 +107,9 @@ module Karafka
             Ui::Lib::Explorer::Search.post_setup(config)
             Ui::Lib::Health.post_setup(config)
             Ui::Lib::Cluster.post_setup(config)
+            Trails.post_setup(config)
+            Settings.post_setup(config)
+            Mcp::Contracts::Config.new.validate!(config.to_h)
 
             config.commanding.listeners.each do |listener|
               ::Karafka::App.monitor.subscribe(listener)

@@ -49,6 +49,7 @@ module Karafka
                     required(:messages) { |val| !val.nil? }
                     required(:requests) { |val| !val.nil? }
                     required(:consumer_groups) { |val| !val.nil? }
+                    required(:settings) { |val| !val.nil? }
                   end
                 end
               end

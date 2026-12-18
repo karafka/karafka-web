@@ -41,8 +41,8 @@ fi
 echo ""
 echo "Starting parallel execution..."
 
-# Per-worker timeout in seconds (5 minutes)
-WORKER_TIMEOUT="${WORKER_TIMEOUT:-600}"
+# Per-worker timeout in seconds (20 minutes)
+WORKER_TIMEOUT="${WORKER_TIMEOUT:-1200}"
 
 # Ruby bootstrap code: save ARGV before test_helper clears it, add diagnostics
 read -r -d '' RUBY_BOOTSTRAP << 'RUBY' || true

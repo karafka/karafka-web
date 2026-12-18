@@ -111,4 +111,14 @@ describe_current do
       assert_includes(topics, errors_topic)
     end
   end
+
+  context "when running without Pro" do
+    it "expect not to create the trails and settings topics" do
+      out, = capture_io { create }
+
+      assert_includes(out, Karafka::Web.config.topics.errors.name)
+      refute_includes(out, "karafka_trails")
+      refute_includes(out, "karafka_settings")
+    end
+  end
 end
