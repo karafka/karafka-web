@@ -77,7 +77,7 @@ module Karafka
         def migrate
           any_migrations = false
 
-          Migrations::Base.sorted_descendants.each do |migration_class|
+          Schemas::Migrations::Base.sorted_descendants.each do |migration_class|
             # Skip report migrations - they are applied per-message by ReportsMigrator
             next if migration_class.type == :consumers_reports
 
