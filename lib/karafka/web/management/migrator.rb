@@ -31,9 +31,6 @@ module Karafka
       #   instance that is going to be terminated would get a temporary assignment with already
       #   migrated state.
       class Migrator
-        # Include this so we can reference the schema versions easily
-        include Processing::Consumers::Aggregators
-
         # Picks needed data from Kafka, alters it with migrations and puts the updated data
         # back into Kafka. This ensures, that our Web UI topics that hold aggregated data are
         # always aligned with the Web UI expectations
@@ -54,7 +51,7 @@ module Karafka
         def ensure_migrable!
           states_version = ::Gem::Version.new(consumers_states[:schema_version])
 
-          if states_version > ::Gem::Version.new(State::SCHEMA_VERSION)
+          if states_version > ::Gem::Version.new(Schemas::CONSUMERS_STATES_VERSION)
             raise(
               Errors::Management::IncompatibleSchemaError,
               "consumers state newer than supported"
@@ -63,7 +60,7 @@ module Karafka
 
           metrics_version = ::Gem::Version.new(consumers_metrics[:schema_version])
 
-          if metrics_version > ::Gem::Version.new(Metrics::SCHEMA_VERSION)
+          if metrics_version > ::Gem::Version.new(Schemas::CONSUMERS_METRICS_VERSION)
             raise(
               Errors::Management::IncompatibleSchemaError,
               "consumers metrics newer than supported"
@@ -95,8 +92,8 @@ module Karafka
 
         # Publishes all the states migrated records
         def publish
-          consumers_states[:schema_version] = State::SCHEMA_VERSION
-          consumers_metrics[:schema_version] = Metrics::SCHEMA_VERSION
+          consumers_states[:schema_version] = Schemas::CONSUMERS_STATES_VERSION
+          consumers_metrics[:schema_version] = Schemas::CONSUMERS_METRICS_VERSION
 
           # Migrator may run in the context of the processing consumer prior to any states
           # fetching related to processing. We use sync to make sure, that the following
