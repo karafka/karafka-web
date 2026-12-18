@@ -123,7 +123,7 @@ module Karafka
                 Commanding::Contracts::Message.new.call(message.payload).success?
               # The topic can hold foreign messages that fail to deserialize; they should not
               # take the whole page down. Anything else is a real bug, so let it raise.
-              rescue *Web::Deserializer::ERRORS
+              rescue *Web::Serialization::Deserializer::ERRORS
                 false
               end
 

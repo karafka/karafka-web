@@ -145,4 +145,31 @@ describe_current do
       end
     end
   end
+
+  describe "#decompress" do
+    context "when the zlib header is present" do
+      let(:headers) { { "zlib" => "true" } }
+      let(:raw_payload) { Zlib::Deflate.deflate('{"key":"value"}') }
+
+      it "returns the inflated payload as a String, not parsed" do
+        assert_equal('{"key":"value"}', described_class.new.decompress(raw_payload, headers))
+      end
+    end
+
+    context "when the zlib header is absent" do
+      it "returns the payload as-is" do
+        assert_same(raw_payload, described_class.new.decompress(raw_payload, headers))
+      end
+    end
+
+    context "when the zlib header is present but the payload is not compressed" do
+      let(:headers) { { "zlib" => "true" } }
+
+      it "raises a Zlib::DataError" do
+        assert_raises(Zlib::DataError) do
+          described_class.new.decompress(raw_payload, headers)
+        end
+      end
+    end
+  end
 end

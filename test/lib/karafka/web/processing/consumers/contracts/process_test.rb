@@ -114,8 +114,8 @@ describe_current do
       result = contract.call(valid_params)
 
       refute(result.success?)
-      assert_includes(result.errors[:dispatched_at], "is invalid")
-      assert_includes(result.errors[:offset], "is invalid")
+      assert_includes(result.errors[:dispatched_at], "must be valid")
+      assert_includes(result.errors[:offset], "must be valid")
     end
   end
 end

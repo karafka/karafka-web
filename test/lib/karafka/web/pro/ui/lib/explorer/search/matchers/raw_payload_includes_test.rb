@@ -95,6 +95,19 @@ describe_current do
       end
     end
 
+    context "when message has a zlib header but the deflate stream is corrupt" do
+      let(:raw_payload) do
+        Zlib.deflate("This is a test phrase in the message.").tap do |data|
+          data[5] = (data[5].ord ^ 0xFF).chr
+        end
+      end
+      let(:headers) { { "zlib" => "true" } }
+
+      it "returns false without raising" do
+        refute(matcher.call(msg, phrase))
+      end
+    end
+
     context "when message has no zlib header and payload is zlibed" do
       let(:raw_payload) { Zlib.deflate("This is a test phrase in the message.") }
 

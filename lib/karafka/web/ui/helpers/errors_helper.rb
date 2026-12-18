@@ -44,7 +44,7 @@ module Karafka
             payload
           # A foreign payload can fail to deserialize (invalid JSON, or a corrupt zlib body); those
           # should not take the whole page down. Anything else is a real bug, so let it raise.
-          rescue *Web::Deserializer::ERRORS
+          rescue *Web::Serialization::Deserializer::ERRORS
             false
           end
 

@@ -34,22 +34,20 @@ module Karafka
           # @param consumers_metrics [Hash] consumers current metrics
           # @return [Array<Hash>]
           def prepare_data(consumers_state, consumers_metrics)
+            serializer = Web::Serialization::Serializer.new
+
             [
               {
                 topic: Karafka::Web.config.topics.consumers.states.name,
-                payload: Zlib::Deflate.deflate(Web::Json.generate(consumers_state)),
                 # This will ensure that the consumer states are compacted
                 key: Karafka::Web.config.topics.consumers.states.name,
-                partition: 0,
-                headers: { "zlib" => "true" }
-              },
+                partition: 0
+              }.merge(serializer.call(consumers_state)),
               {
                 topic: Karafka::Web.config.topics.consumers.metrics.name,
-                payload: Zlib::Deflate.deflate(Web::Json.generate(consumers_metrics)),
                 key: Karafka::Web.config.topics.consumers.metrics.name,
-                partition: 0,
-                headers: { "zlib" => "true" }
-              }
+                partition: 0
+              }.merge(serializer.call(consumers_metrics))
             ]
           end
         end
