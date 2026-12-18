@@ -121,6 +121,10 @@ module Karafka
                 return false if message.is_a?(Array)
 
                 Commanding::Contracts::Message.new.call(message.payload).success?
+              # The topic can hold foreign messages that fail to deserialize; they should not
+              # take the whole page down. Anything else is a real bug, so let it raise.
+              rescue *Web::Serialization::Deserializer::ERRORS
+                false
               end
 
               # @return [String] consumers commands topic name
