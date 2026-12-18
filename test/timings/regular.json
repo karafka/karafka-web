@@ -179,5 +179,6 @@
   "test/lib/karafka/web/tracking/helpers/ttls/windows_test.rb": 0.0,
   "test/lib/karafka/web/cli/help_test.rb": 0.0,
   "test/lib/karafka/web/config/defaults_injector_test.rb": 0.01,
+  "test/lib/karafka/web/schemas_test.rb": 0.01,
   "test/lib/karafka/web/schemas/migrations/base_test.rb": 0.009
 }

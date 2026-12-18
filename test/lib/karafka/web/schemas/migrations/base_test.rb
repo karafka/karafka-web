@@ -23,4 +23,22 @@ describe_current do
       it { refute(migration.applicable?("1.10.0")) }
     end
   end
+
+  describe ".sorted_descendants" do
+    let(:migration_paths) do
+      Dir[
+        Karafka::Web.gem_root.join("lib", "karafka", "web", "schemas", "migrations", "*", "*.rb")
+      ]
+    end
+
+    it "returns every migration file from the oldest to the latest" do
+      refute_empty(migration_paths)
+
+      expected_indexes = migration_paths
+        .map { |path| ::File.basename(path).split("_").first.to_i }
+        .sort
+
+      assert_equal(expected_indexes, described_class.sorted_descendants.map(&:index))
+    end
+  end
 end
