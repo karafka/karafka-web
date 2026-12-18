@@ -82,7 +82,7 @@ stop_server = lambda do |pid|
   Process.wait(pid)
 end
 
-current_state = -> { Karafka::Web::Processing::Consumers::State.current! }
+current_state = -> { Karafka::Web::States::ConsumersState.current! }
 
 wait_for = lambda do |description, &condition|
   Timeout.timeout(120) { sleep(0.5) until condition.call }

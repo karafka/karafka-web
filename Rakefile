@@ -21,6 +21,8 @@ Minitest::TestTask.create(:test) do |t|
       "test/lib/karafka/web/contracts/**/*_test.rb",
       "test/lib/karafka/web/management/**/*_test.rb",
       "test/lib/karafka/web/processing/**/*_test.rb",
+      "test/lib/karafka/web/schemas/**/*_test.rb",
+      "test/lib/karafka/web/states/**/*_test.rb",
       "test/lib/karafka/web/tracking/**/*_test.rb",
       "test/lib/karafka/web/ui/**/*_test.rb"
     ]

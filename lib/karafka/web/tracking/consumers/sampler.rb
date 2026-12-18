@@ -12,11 +12,6 @@ module Karafka
           attr_reader :counters, :consumer_groups, :subscription_groups, :errors,
             :pauses, :jobs, :windows, :processing_times
 
-          # Current schema version
-          # This is used for detecting incompatible changes and not using outdated data during
-          # upgrades
-          SCHEMA_VERSION = "1.8.0"
-
           # Default max.poll.interval.ms value in milliseconds (5 minutes)
           # This is the librdkafka default when not explicitly configured
           DEFAULT_POLL_INTERVAL_MS = 300_000
@@ -103,7 +98,7 @@ module Karafka
           # @return [Hash] report hash with all the details about consumer operations
           def to_report
             {
-              schema_version: SCHEMA_VERSION,
+              schema_version: Schemas::CONSUMERS_REPORTS_VERSION,
               type: "consumer",
               dispatched_at: float_now,
 
