@@ -2,7 +2,8 @@
 
 module Karafka
   module Web
-    module Processing
+    # Namespace for reading and publishing the aggregated consumers states and metrics data
+    module States
       # Object responsible for publishing states data back into Kafka so it can be used in the UI
       class Publisher
         class << self

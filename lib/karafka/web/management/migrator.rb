@@ -98,7 +98,7 @@ module Karafka
           # Migrator may run in the context of the processing consumer prior to any states
           # fetching related to processing. We use sync to make sure, that the following
           # processing related states fetched fetch the new states
-          Processing::Publisher.publish!(
+          States::Publisher.publish!(
             consumers_states,
             consumers_metrics
           )
@@ -106,12 +106,12 @@ module Karafka
 
         # @return [Hash] current consumers states most recent state
         def consumers_states
-          @consumers_states ||= Processing::Consumers::State.current!
+          @consumers_states ||= States::ConsumersState.current!
         end
 
         # @return [Hash] current consumers metrics most recent state
         def consumers_metrics
-          @consumers_metrics ||= Processing::Consumers::Metrics.current!
+          @consumers_metrics ||= States::ConsumersMetrics.current!
         end
       end
     end

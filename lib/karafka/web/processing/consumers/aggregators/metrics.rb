@@ -54,7 +54,7 @@ module Karafka
 
             # @return [Hash] the initial metric taken from Kafka
             def metrics
-              @metrics ||= Consumers::Metrics.current!
+              @metrics ||= States::ConsumersMetrics.current!
             end
 
             # Evicts outdated reports.

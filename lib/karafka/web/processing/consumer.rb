@@ -150,7 +150,7 @@ module Karafka
         def flush
           @flushed_at = monotonic_now
 
-          Publisher.publish(
+          States::Publisher.publish(
             @state,
             @metrics
           )

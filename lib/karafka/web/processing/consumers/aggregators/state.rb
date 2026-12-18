@@ -80,7 +80,7 @@ module Karafka
 
             # @return [Hash] hash with current state from Kafka
             def state
-              @state ||= Consumers::State.current!
+              @state ||= States::ConsumersState.current!
             end
 
             # Builds a fresh, per-call context shared across pipeline steps.
