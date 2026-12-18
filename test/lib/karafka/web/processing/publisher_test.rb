@@ -154,6 +154,20 @@ describe_current do
       assert_equal(Karafka::Web.config.topics.consumers.metrics.name, expected_messages[1][:topic])
       assert_equal(Karafka::Web.config.topics.consumers.metrics.name, expected_messages[1][:key])
     end
+
+    it "publishes to partition 0" do
+      expected_messages = nil
+
+      producer.stubs(:produce_many_sync).with { |messages|
+        expected_messages = messages
+        true
+      }
+
+      described_class.publish!(consumers_state, consumers_metrics)
+
+      assert_equal(0, expected_messages[0][:partition])
+      assert_equal(0, expected_messages[1][:partition])
+    end
   end
 
   context "when handling large state data" do

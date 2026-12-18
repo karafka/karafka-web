@@ -41,6 +41,6 @@ describe_current do
   it "names the failing argument" do
     result = contract.call({ partition: 0, offset: -1 })
 
-    assert_equal("needs to be an integer that is 0 or greater", result.errors[:offset])
+    assert_equal("must be an integer that is 0 or greater", result.errors[:offset])
   end
 end

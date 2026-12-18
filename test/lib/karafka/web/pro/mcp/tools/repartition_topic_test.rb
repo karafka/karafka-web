@@ -102,7 +102,7 @@ describe_current do
   context "when the count is not an integer" do
     let(:arguments) { { topic_name: topic_name, partition_count: "3" } }
 
-    it { assert_equal("partition_count needs to be an integer that is 1 or greater", rpc_error["message"]) }
+    it { assert_equal("partition_count must be an integer that is 1 or greater", rpc_error["message"]) }
   end
 
   context "when the audit intent cannot be written" do

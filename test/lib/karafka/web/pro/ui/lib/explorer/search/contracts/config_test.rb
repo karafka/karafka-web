@@ -87,7 +87,7 @@ describe_current do
 
       refute(result.success?)
       assert_equal(
-        "must respond to #name and its instance to #call",
+        "must be a class that responds to #name and whose instances respond to #call",
         result.errors[:"ui.search.matchers"]
       )
     end

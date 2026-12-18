@@ -131,7 +131,7 @@ module Karafka
 
               return EMPTY unless message
 
-              document = Web::Deserializer.new.call(message)
+              document = Web::Serialization::Deserializer.new.call(message)
 
               valid?(document) ? document : false
             rescue Rdkafka::RdkafkaError, Rdkafka::Config::ConfigError, Web::Json::ParserError,

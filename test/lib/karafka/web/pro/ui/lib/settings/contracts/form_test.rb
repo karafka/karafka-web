@@ -40,7 +40,7 @@ describe_current do
 
       it do
         assert_equal(
-          "needs to be an integer that is 0 or greater",
+          "must be an integer that is 0 or greater",
           contract.call(form).errors[:version]
         )
       end

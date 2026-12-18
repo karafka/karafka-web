@@ -108,7 +108,7 @@ describe_current do
     let(:base_arguments) { { consumer_group_id: consumer_group_id, topic_name: topic_name, duration: -1 } }
 
     it "refuses the call without sending a command" do
-      assert_equal("duration needs to be an integer that is 0 or greater", rpc_error["message"])
+      assert_equal("duration must be an integer that is 0 or greater", rpc_error["message"])
       assert_empty(commands)
     end
   end

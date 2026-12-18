@@ -52,7 +52,7 @@ module Karafka
             kafka_config.merge!(::Karafka::Web.config.processing.kafka)
 
             ::Karafka::App.routes.draw do
-              payload_deserializer = ::Karafka::Web::Deserializer.new
+              payload_deserializer = ::Karafka::Web::Serialization::Deserializer.new
 
               consumer_group ::Karafka::Web.config.group_id do
                 # Topic we listen on to materialize the states

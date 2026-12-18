@@ -38,6 +38,6 @@ describe_current do
   it "names the failing argument" do
     result = contract.call({ topic_id: "" })
 
-    assert_equal("needs to be a non-empty string", result.errors[:topic_id])
+    assert_equal("must be a non-empty string", result.errors[:topic_id])
   end
 end

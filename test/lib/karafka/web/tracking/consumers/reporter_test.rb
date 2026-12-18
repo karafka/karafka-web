@@ -132,5 +132,25 @@ describe_current do
         assert_equal(untagged_error, JSON.parse(payloads[2], symbolize_names: true))
       end
     end
+
+    context "when the report and the errors are dispatched" do
+      it "expect every message to use the zlib wire format" do
+        reporter.report!
+
+        assert_equal(3, dispatched.size)
+
+        report_message, *error_messages = dispatched
+
+        assert_equal({ "zlib" => "true" }, report_message[:headers])
+        assert_equal(report[:process][:id], report_message[:key])
+        assert_equal(0, report_message[:partition])
+
+        error_messages.each do |message|
+          assert_equal({ "zlib" => "true" }, message[:headers])
+          assert_equal(report[:process][:id], message[:key])
+          refute(message.key?(:partition))
+        end
+      end
+    end
   end
 end

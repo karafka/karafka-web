@@ -106,7 +106,7 @@ describe_current do
   context "when the task id is the all tasks marker" do
     let(:arguments) { { task_id: "*" } }
 
-    it { assert_equal("task_id needs to be a task id", rpc_error["message"]) }
+    it { assert_equal("task_id must be a task id", rpc_error["message"]) }
   end
 
   context "when called" do

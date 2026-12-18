@@ -266,8 +266,8 @@ describe_current do
 
       it "records the rejections with the contract errors" do
         assert_equal(%w[rejected rejected], records.map { |record| record["outcome"] })
-        assert_equal("topic_name needs to be a valid Kafka topic name", records.first["error"])
-        assert_equal("topic_id needs to be a non-empty string", records.last["error"])
+        assert_equal("topic_name must be a valid Kafka topic name", records.first["error"])
+        assert_equal("topic_id must be a non-empty string", records.last["error"])
       end
     end
 

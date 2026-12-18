@@ -45,6 +45,6 @@ describe_current do
   it "names the failing argument" do
     result = contract.call({ topic_name: "a b" })
 
-    assert_equal("needs to be a valid Kafka topic name", result.errors[:topic_name])
+    assert_equal("must be a valid Kafka topic name", result.errors[:topic_name])
   end
 end
