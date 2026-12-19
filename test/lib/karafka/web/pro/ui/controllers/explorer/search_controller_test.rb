@@ -169,7 +169,7 @@ describe_current do
       refute_body("Partition 1")
       refute_body(no_search_criteria)
       refute_body(search_modal_errors)
-      refute_body("matcher: must be valid")
+      refute_body("matcher: must be one of the existing matchers names")
       refute_body(pagination)
     end
   end
@@ -205,7 +205,7 @@ describe_current do
       refute_body(nothing_found)
       refute_body(no_search_criteria)
       refute_body(search_modal_errors)
-      refute_body("matcher: must be valid")
+      refute_body("matcher: must be one of the existing matchers names")
       refute_body(pagination)
     end
   end
@@ -247,7 +247,7 @@ describe_current do
       assert_body(nothing_found)
       refute_body(no_search_criteria)
       refute_body(search_modal_errors)
-      refute_body("matcher: must be valid")
+      refute_body("matcher: must be one of the existing matchers names")
       refute_body(pagination)
     end
   end
@@ -288,7 +288,7 @@ describe_current do
       refute_body(nothing_found)
       refute_body(no_search_criteria)
       refute_body(search_modal_errors)
-      refute_body("matcher: must be valid")
+      refute_body("matcher: must be one of the existing matchers names")
       refute_body(pagination)
     end
   end
@@ -333,7 +333,7 @@ describe_current do
       assert_body(nothing_found)
       refute_body(no_search_criteria)
       refute_body(search_modal_errors)
-      refute_body("matcher: must be valid")
+      refute_body("matcher: must be one of the existing matchers names")
       refute_body(pagination)
     end
   end
@@ -409,7 +409,7 @@ describe_current do
       refute_body(nothing_found)
       refute_body(no_search_criteria)
       refute_body(search_modal_errors)
-      refute_body("matcher: must be valid")
+      refute_body("matcher: must be one of the existing matchers names")
       refute_body(pagination)
     end
   end
