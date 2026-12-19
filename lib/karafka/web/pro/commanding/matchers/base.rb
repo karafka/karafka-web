@@ -34,7 +34,7 @@ module Karafka
       module Commanding
         # Namespace for individual matcher implementations used by the Matcher class.
         # Each sub-matcher is responsible for checking a single criterion
-        # (e.g., consumer_group_id, topic).
+        # (e.g., process_id, assignment).
         module Matchers
           # Base class for all sub-matchers.
           #
@@ -46,7 +46,7 @@ module Karafka
           # - `matches?` - returns true if the criterion matches (only called if apply? is true)
           #
           # Required matchers (MessageType, SchemaVersion) always apply.
-          # Optional matchers (ProcessId, ConsumerGroupId, Topic) decide if they should be applied
+          # Optional matchers (ProcessId, Assignment) decide if they should be applied
           #   based on the message details
           class Base
             class << self
