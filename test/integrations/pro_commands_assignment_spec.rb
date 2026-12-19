@@ -147,12 +147,15 @@ begin
   # commanding listener assigns from latest, so a command sent before it started listening is
   # never seen and has to be sent again
   wait_for_acceptance = lambda do |name, params, matchers|
-    deadline = Process::CLOCK_MONOTONIC + 90
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 90
 
     until accepted_commands.call.any? { |command|
       command[:name] == name && matchers.all? { |key, value| command[key] == value }
     }
-      assert(deadline > Process::CLOCK_MONOTONIC, "#{name} should be accepted")
+      assert(
+        deadline > Process.clock_gettime(Process::CLOCK_MONOTONIC),
+        "#{name} should be accepted"
+      )
 
       Karafka::Web::Pro::Commanding::Dispatcher.request(name, params, matchers: matchers)
       sleep(1)
