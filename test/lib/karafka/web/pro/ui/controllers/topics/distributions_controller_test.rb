@@ -344,6 +344,7 @@ describe_current do
             assert_ok
             assert_body("Topic")
             assert_body("Increase Partitions")
+            assert_body("partition_count: Must be greater than the current partition count")
           end
         end
 
@@ -371,7 +372,7 @@ describe_current do
             assert_ok
             assert_body("Increase Partitions")
             assert_body("Please Correct the Following Errors")
-            assert_body("1 or greater")
+            assert_body("partition_count: must be an integer that is 1 or greater")
           end
         end
       end

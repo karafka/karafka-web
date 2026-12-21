@@ -261,16 +261,27 @@ describe_current do
 
     context "with parameter validation" do
       [
-        { topic_name: "" },
-        { partitions_count: 0 },
-        { replication_factor: 0 }
-      ].each do |params_override|
+        [
+          { topic_name: "" },
+          "topic_name: must be present, at most 249 characters, contain only letters, " \
+          "digits, dots, hyphens and underscores, and cannot be &quot;.&quot; or &quot;..&quot;"
+        ],
+        [
+          { partitions_count: 0 },
+          "partitions_count: must be an integer that is 1 or greater"
+        ],
+        [
+          { replication_factor: 0 },
+          "replication_factor: must be an integer that is 1 or greater"
+        ]
+      ].each do |params_override, expected_error|
         context "with invalid #{params_override.keys.first}" do
           before { post "topics", default_params.merge(params_override) }
 
           it "renders form" do
             assert_ok
             assert_body("Creating New Topic")
+            assert_body(expected_error)
           end
         end
       end
