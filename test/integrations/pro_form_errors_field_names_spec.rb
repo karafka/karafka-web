@@ -74,7 +74,7 @@ response = Rack::MockRequest.new(app).post(
   form_env.merge(input: "topic_name=#{topic_name}&partitions_count=0&replication_factor=1")
 )
 
-assert_equal(200, response.status, "Create form re-render status\n#{response.body[0, 2_000]}")
+assert_equal(200, response.status, "Create form re-render status")
 create_line = response.body.include?("partitions_count: must be an integer that is 1 or greater")
 
 assert(create_line, "Create form error line should name the partitions_count field")
@@ -84,7 +84,7 @@ response = Rack::MockRequest.new(app).put(
   form_env.merge(input: "property_value=")
 )
 
-assert_equal(200, response.status, "Config form re-render status\n#{response.body[0, 2_000]}")
+assert_equal(200, response.status, "Config form re-render status")
 config_line = response.body.include?("property_value: must be a non-empty value")
 
 assert(config_line, "Config form error line should name the property_value field")
@@ -94,7 +94,7 @@ response = Rack::MockRequest.new(app).put(
   form_env.merge(input: "partition_count=0")
 )
 
-assert_equal(200, response.status, "Increase form re-render status\n#{response.body[0, 2_000]}")
+assert_equal(200, response.status, "Increase form re-render status")
 increase_line = response.body.include?(
   "partition_count: must be an integer that is 1 or greater"
 )

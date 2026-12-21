@@ -287,6 +287,26 @@ describe_current do
       end
     end
 
+    context "when several fields are invalid in one submit" do
+      before do
+        post(
+          "topics",
+          default_params.merge(topic_name: "", partitions_count: "0", replication_factor: "0")
+        )
+      end
+
+      it "renders one field-named line per error" do
+        assert_ok
+        assert_body("Creating New Topic")
+        assert_body(
+          "topic_name: must be present, at most 249 characters, contain only letters, " \
+          "digits, dots, hyphens and underscores, and cannot be &quot;.&quot; or &quot;..&quot;"
+        )
+        assert_body("partitions_count: must be an integer that is 1 or greater")
+        assert_body("replication_factor: must be an integer that is 1 or greater")
+      end
+    end
+
     context "with topic name validation" do
       {
         "valid-topic" => true,
