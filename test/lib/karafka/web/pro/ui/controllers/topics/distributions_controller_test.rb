@@ -344,6 +344,7 @@ describe_current do
             assert_ok
             assert_body("Topic")
             assert_body("Increase Partitions")
+            assert_body("must be greater than the current partition count")
           end
         end
 
