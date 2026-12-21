@@ -4,35 +4,14 @@
 # version does not know as an incompatible row instead of failing with 500.
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092) and a Pro license in
-# `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it prints a skip notice and passes, because
+# `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it passes without checking anything, because
 # Pro cannot load without one.
 
 require "bundler/setup"
 require "securerandom"
 require "rack/mock"
 
-if ENV["KARAFKA_PRO_LICENSE_TOKEN"].to_s.empty?
-  puts "Pro commands unknown type: SKIPPED (needs KARAFKA_PRO_LICENSE_TOKEN)"
-  exit 0
-end
-
-# Karafka picks Pro up while it loads, so the license has to be set before we require it
-module Karafka
-  License = Module.new do
-    class << self
-      def token
-        ENV.fetch("KARAFKA_PRO_LICENSE_TOKEN")
-      end
-
-      # Karafka needs both methods but verifies only the token, so a fallback covers environments
-      # that set no version
-      def version
-        ENV.fetch("KARAFKA_PRO_LICENSE_VERSION", "0")
-      end
-    end
-  end
-end
-
+require_relative "pro_license_helper"
 require "karafka"
 require "karafka/web"
 require_relative "helper"
