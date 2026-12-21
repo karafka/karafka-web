@@ -6,17 +6,14 @@
 # (confluentinc/librdkafka#5654).
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092) and a Pro license in
-# `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it prints a skip notice and passes, because
-# Pro cannot load without one.
+# `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it passes silently, because Pro cannot load
+# without one.
 
 require "bundler/setup"
 require "securerandom"
 require "rack/mock"
 
-if ENV["KARAFKA_PRO_LICENSE_TOKEN"].to_s.empty?
-  puts "Pro cluster ACLs: SKIPPED (needs KARAFKA_PRO_LICENSE_TOKEN)"
-  exit 0
-end
+exit 0 if ENV["KARAFKA_PRO_LICENSE_TOKEN"].to_s.empty?
 
 # Karafka picks Pro up while it loads, so the license has to be set before we require it
 module Karafka
@@ -63,11 +60,9 @@ Karafka::Web.enable!
 
 response = Rack::MockRequest.new(Karafka::Web::Pro::Ui::App).get("/cluster/acls")
 
-assert_equal(200, response.status, "GET /cluster/acls response status\n#{response.body[0, 2_000]}")
+assert_equal(200, response.status, "GET /cluster/acls response status")
 assert_equal(
   1,
   response.body.scan("No ACLs to show").size,
   "Neutral empty-state messages on a cluster without an authorizer"
 )
-
-puts "Pro cluster ACLs: OK"
