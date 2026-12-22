@@ -250,6 +250,12 @@ Minitest::Spec.class_eval do
       Karafka::Web.config.commanding.active = true
       Karafka::Web.config.ui.topics.management.active = true
     end
+
+    # They decide which MCP tools are listed and other specs of the same process may change them
+    if Karafka.pro? && described_class.to_s.start_with?("Karafka::Web::Pro::Mcp")
+      Karafka::Web.config.commanding.active = false
+      Karafka::Web.config.ui.topics.management.active = true
+    end
   end
 
   # Restore them as some tests modify those and validate controller responses.
