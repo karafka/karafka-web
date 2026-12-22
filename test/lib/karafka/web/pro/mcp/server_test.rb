@@ -173,6 +173,9 @@ describe_current do
     let(:rpc_method) { "tools/list" }
     let(:tools) { result.fetch("tools") }
 
+    # Other specs of the same process may leave it on and it decides which tools are listed
+    before { Karafka::Web.config.commanding.active = false }
+
     it "lists the read-only tools" do
       assert_equal(
         %w[
