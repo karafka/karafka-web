@@ -42,8 +42,7 @@ describe_current do
     messages_since_start(audit_topic).map { |message| JSON.parse(message.raw_payload) }
   end
   let(:record) { records.last }
-  # The shared setup aliases default to acked, so these distinct doubles tell which producer a
-  # write goes to
+  # Distinct doubles, to tell which producer a write goes to
   let(:default_producer) { stub }
   let(:acked_producer) { stub }
   let(:fully_acked_producer) { stub }
@@ -51,6 +50,26 @@ describe_current do
   before { Karafka::Web.config.topics.trails.name = audit_topic }
 
   after { Karafka::Web.config.mcp.audit.actor = nil }
+
+  context "when a read-only tool record was the first one in the topic" do
+    let(:audit_topic) { create_topic }
+    let(:reports) { [] }
+
+    before do
+      producer = Karafka::Web.producers.fully_acked
+      produce = producer.method(:produce_sync)
+
+      producer.stubs(:produce_sync).with { |message| reports << message }.returns(true)
+      audit.result(call_id, "karafka_test", arguments, outcome: "ok", sync: false)
+      audit.intent(call_id, "karafka_test_change", arguments)
+      producer.unstub(:produce_sync)
+      @report = produce.call(**reports.first)
+    end
+
+    it "expect Kafka to confirm the intent with its offset" do
+      assert_equal(1, @report.offset)
+    end
+  end
 
   describe "#intent" do
     it "writes the record" do
@@ -120,10 +139,11 @@ describe_current do
         Karafka::Web.producers.stubs(:fully_acked).returns(fully_acked_producer)
       end
 
-      it "hands the async write to the default producer" do
-        default_producer.expects(:produce_async).once
-        acked_producer.expects(:produce_async).never
+      it "hands the async write to the fully acked producer without waiting" do
+        fully_acked_producer.expects(:produce_async).once
         fully_acked_producer.expects(:produce_sync).never
+        default_producer.expects(:produce_async).never
+        acked_producer.expects(:produce_async).never
 
         assert(audit.result(call_id, "karafka_test", arguments, outcome: "ok", sync: false))
       end

@@ -62,8 +62,19 @@ describe_current do
     let(:result) { { success: true } }
 
     it "dispatches a result message with the correct structure" do
-      Karafka::Web.producer.expects(:produce_async).with(has_entries(topic: commands_topic, key: process_id, partition: 0))
+      Karafka::Web.producers.acked.expects(:produce_async).with(has_entries(topic: commands_topic, key: process_id, partition: 0))
       described_class.result(command_name, process_id, result)
+    end
+  end
+
+  context "when the same process replied before it sends a request" do
+    before do
+      Karafka::Web.config.topics.consumers.commands.name = create_topic
+      described_class.result("consumers.quiet", "process123", {}).wait
+    end
+
+    it "expect Kafka to confirm the request with its offset" do
+      assert_equal(1, described_class.request("consumers.quiet").wait.offset)
     end
   end
 
@@ -74,9 +85,7 @@ describe_current do
     before do
       Karafka::Web.producers.stubs(:acked).returns(acked_producer)
 
-      [acked_producer, Karafka::Web.producer].each do |producer|
-        producer.stubs(:produce_async).with { |message| messages << message }
-      end
+      acked_producer.stubs(:produce_async).with { |message| messages << message }
 
       described_class.request("quiet")
       described_class.acceptance("pause", "process123")

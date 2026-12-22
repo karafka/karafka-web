@@ -188,11 +188,12 @@ module Karafka
               payload: Web::Json.generate(payload)
             }
 
-            if sync
-              ::Karafka::Web.producers.fully_acked.produce_sync(**message)
-            else
-              ::Karafka::Web.producers.default.produce_async(**message)
-            end
+            # Both go through the `acks: all` producer, only the read tools do not wait. librdkafka
+            # keeps the acks a topic was first used with, so one `acks: 0` record of a read tool
+            # would leave all the later intents of this process unconfirmed
+            producer = ::Karafka::Web.producers.fully_acked
+
+            sync ? producer.produce_sync(**message) : producer.produce_async(**message)
 
             true
           rescue => e
