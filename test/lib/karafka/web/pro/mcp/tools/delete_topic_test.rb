@@ -52,7 +52,7 @@ describe_current do
 
     it "is neither listed nor callable" do
       refute_includes(listed, described_class.name)
-      assert_equal("Unknown tool: #{described_class.name}", rpc_error["message"])
+      assert_equal(described_class.disabled_reason, tool_error)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end
   end
@@ -62,7 +62,7 @@ describe_current do
 
     it "is neither listed nor callable" do
       refute_includes(listed, described_class.name)
-      assert_equal("Unknown tool: #{described_class.name}", rpc_error["message"])
+      assert_equal(described_class.disabled_reason, tool_error)
     end
   end
 
@@ -82,7 +82,7 @@ describe_current do
     before { Karafka::Web.config.ui.topics.management.active = false }
 
     it "refuses the call without deleting the topic" do
-      assert_equal("Topics management is disabled", rpc_error["message"])
+      assert_equal("Topics management is disabled", tool_error)
       assert(exists?)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end
@@ -91,13 +91,13 @@ describe_current do
   context "when the topic is internal and internal topics are hidden" do
     let(:arguments) { { topic_name: "__consumer_offsets" } }
 
-    it { assert_equal("Internal topics are hidden in the Web UI", rpc_error["message"]) }
+    it { assert_equal("Internal topics are hidden in the Web UI", tool_error) }
   end
 
   context "when it targets the audit topic" do
     let(:arguments) { { topic_name: audit_topic } }
 
-    it { assert_equal("The trails topic cannot be changed through MCP", rpc_error["message"]) }
+    it { assert_equal("The trails topic cannot be changed through MCP", tool_error) }
   end
 
   context "when the topic does not exist" do
@@ -129,7 +129,7 @@ describe_current do
     it "deletes the topic and audits it" do
       assert_equal(
         { "deleted" => true, "topic_name" => topic_name, "partition_count" => 2 },
-        result.fetch("structuredContent")
+        data
       )
       refute(exists?)
       assert_equal(%w[intent result], records.map { |record| record["type"] })
@@ -148,7 +148,7 @@ describe_current do
     end
 
     it "refuses the call and writes the rejection" do
-      assert_equal("The requests policy denies DELETE /topics/#{topic_name}", rpc_error["message"])
+      assert_equal("The requests policy denies DELETE /topics/#{topic_name}", tool_error)
       assert_equal(["DELETE", "/topics/#{topic_name}"], requested.first)
       assert(exists?)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })

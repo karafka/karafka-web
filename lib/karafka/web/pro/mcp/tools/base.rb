@@ -77,28 +77,41 @@ module Karafka
                 @destructive || false
               end
 
-              # @return [Boolean] can agents list and call this tool. Changing tools only when
-              #   `config.mcp.changing_tools` enables them and the runtime settings keep them
-              def enabled?
-                return true unless changing?
-                return false unless Presets.tools(::Karafka::Web.config.mcp.changing_tools).include?(name)
-
-                Settings.tool_enabled?(self)
-              end
-
               # @return [Boolean] is this tool listed and callable only when `mcp.messages.active`
               #   is set
               def messages?
                 @messages || false
               end
 
-              # @return [Boolean] can this tool be listed and called. Messages tools need their own
-              #   opt-in, which the runtime settings can turn off
-              def available?
-                return true unless messages?
-                return false unless ::Karafka::Web.config.mcp.messages.active
+              # @return [Boolean] does the boot config enable this tool: changing tools need
+              #   `config.mcp.changing_tools` and messages tools need `config.mcp.messages.active`
+              def configured?
+                config = ::Karafka::Web.config.mcp
 
-                Settings.messages_active?
+                return Presets.tools(config.changing_tools).include?(name) if changing?
+
+                !messages? || config.messages.active
+              end
+
+              # @return [Boolean] can agents list and call this tool: the boot config enables it and
+              #   the runtime settings keep it
+              def available?
+                return false unless configured?
+                return Settings.tool_enabled?(self) if changing?
+
+                !messages? || Settings.messages_active?
+              end
+
+              # @return [String] why this tool is not available and who can change it
+              def disabled_reason
+                if configured?
+                  "Tool #{name} is disabled in the runtime settings of the Web UI"
+                elsif changing?
+                  "Tool #{name} is disabled: the application has to enable it in " \
+                    "config.mcp.changing_tools"
+                else
+                  "Tool #{name} is disabled: the application has to set config.mcp.messages.active"
+                end
               end
 
               # @return [Hash] JSON schema of the tool arguments
@@ -181,14 +194,15 @@ module Karafka
               check!(self.class.contract.call(@arguments), Errors::Mcp::InvalidArgumentsError)
             end
 
-            # Checks the same Web UI features and policies the matching Web UI action checks.
-            # Read-only tools have none
+            # Checks the same Web UI features and policies the matching Web UI page or action checks.
+            # Most read-only tools have none
             #
             # @raise [Errors::Mcp::PolicyDeniedError] when the Web UI would deny the action
             def authorize!
             end
 
-            # @return [Hash] MCP tool result. Failures that the agent should know about are tool
+            # @return [Hash] MCP tool result. The server sends its text content and uses the
+            #   structured one only for the audit log summary. Failures that the agent should know about are tool
             #   results with `isError`, not protocol errors
             def call
               data = fetch
@@ -211,10 +225,10 @@ module Karafka
               failure("Kafka request failed: #{e.message}")
             end
 
-            # @return [Array(String, String)] HTTP method and Web UI path of the action a changing
-            #   tool runs, so the requests policy can check it as a Web UI request
+            # @return [Array(String, String)] HTTP method and Web UI path of the page a tool reads or
+            #   the action it runs, so the requests policy can check it as a Web UI request
             def ui_request
-              raise NotImplementedError, "Implement in a changing tool"
+              raise NotImplementedError, "Implement in a subclass"
             end
 
             # @return [Array<String>] topics a changing tool would change with its arguments.

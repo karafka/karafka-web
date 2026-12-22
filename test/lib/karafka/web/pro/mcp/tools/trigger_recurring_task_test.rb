@@ -66,7 +66,7 @@ describe_current do
 
     it "is neither listed nor callable" do
       refute_includes(listed, described_class.name)
-      assert_equal("Unknown tool: #{described_class.name}", rpc_error["message"])
+      assert_equal(described_class.disabled_reason, tool_error)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end
   end
@@ -106,7 +106,7 @@ describe_current do
   context "when the task id is the all tasks marker" do
     let(:arguments) { { task_id: "*" } }
 
-    it { assert_equal("task_id must be a task id", rpc_error["message"]) }
+    it { assert_equal("task_id must be a task id", tool_error) }
   end
 
   context "when called" do
@@ -135,7 +135,7 @@ describe_current do
     end
 
     it "refuses the call and writes the rejection" do
-      assert_equal("The requests policy denies POST /recurring_tasks/test1/trigger", rpc_error["message"])
+      assert_equal("The requests policy denies POST /recurring_tasks/test1/trigger", tool_error)
       assert_equal(["POST", "/recurring_tasks/test1/trigger"], requested.first)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end

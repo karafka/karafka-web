@@ -64,6 +64,11 @@ module Karafka
               }
             )
 
+            # @return [Array(String, String)] Web UI request of the matching page
+            def ui_request
+              ["GET", "/routing/#{@arguments.fetch(:topic_id)}"]
+            end
+
             private
 
             # @return [Hash] routed topic settings

@@ -63,7 +63,7 @@ describe_current do
 
     it "is neither listed nor callable" do
       refute_includes(listed, described_class.name)
-      assert_equal("Unknown tool: #{described_class.name}", rpc_error["message"])
+      assert_equal(described_class.disabled_reason, tool_error)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end
   end
@@ -73,7 +73,7 @@ describe_current do
 
     it "is neither listed nor callable" do
       refute_includes(listed, described_class.name)
-      assert_equal("Unknown tool: #{described_class.name}", rpc_error["message"])
+      assert_equal(described_class.disabled_reason, tool_error)
     end
   end
 
@@ -92,7 +92,7 @@ describe_current do
   context "when it gets a task id" do
     let(:arguments) { { task_id: "test1" } }
 
-    it { assert_equal("arguments contain an unknown argument", rpc_error["message"]) }
+    it { assert_equal("arguments contain an unknown argument", tool_error) }
   end
 
   context "when the audit intent cannot be written" do
@@ -130,7 +130,7 @@ describe_current do
     end
 
     it "refuses the call and writes the rejection" do
-      assert_equal("The requests policy denies POST /recurring_tasks/enable_all", rpc_error["message"])
+      assert_equal("The requests policy denies POST /recurring_tasks/enable_all", tool_error)
       assert_equal(["POST", "/recurring_tasks/enable_all"], requested.first)
       assert_equal("state:schedule", last_message.key)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })

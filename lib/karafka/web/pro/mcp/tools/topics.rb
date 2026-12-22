@@ -45,6 +45,11 @@ module Karafka
               contract: Contracts::NoArguments.new
             )
 
+            # @return [Array(String, String)] Web UI request of the matching page
+            def ui_request
+              ["GET", "/topics"]
+            end
+
             private
 
             # @return [Hash] topics data

@@ -104,6 +104,21 @@ describe_current do
       it { assert_equal(403, status) }
     end
 
+    context "when requests policy allows only reads" do
+      before do
+        Karafka::Web.config.ui.policies.requests
+          .stubs(:allow?)
+          .with { |env| env["REQUEST_METHOD"] == "GET" }
+          .returns(true)
+        rpc("tools/call", { name: "karafka_overview", arguments: {} })
+      end
+
+      it "still answers the read-only tools" do
+        assert_equal(200, status)
+        refute(result["isError"])
+      end
+    end
+
     it "does not set any session cookie" do
       rpc("ping")
 
@@ -118,7 +133,8 @@ describe_current do
       assert_equal(200, status)
       assert_equal("application/json", headers["content-type"])
       refute(result["isError"])
-      assert(result.dig("structuredContent", "counters").key?("messages"))
+      refute(result.key?("structuredContent"))
+      assert(data.fetch("counters").key?("messages"))
     end
   end
 
@@ -137,7 +153,7 @@ describe_current do
 
         rpc("tools/call", { name: "karafka_message", arguments: arguments })
 
-        assert_includes(JSON.parse(body).dig("error", "message"), "is disabled")
+        assert_includes(JSON.parse(body).dig("result", "content", 0, "text"), "is disabled")
         refute_includes(body, "jane")
       end
     end
@@ -154,7 +170,7 @@ describe_current do
 
         rpc("tools/call", { name: "karafka_message", arguments: arguments })
 
-        message = JSON.parse(body).dig("result", "structuredContent")
+        message = JSON.parse(JSON.parse(body).dig("result", "content", 0, "text"))
 
         assert_equal(200, status)
         assert_equal({ "user" => "jane" }, message["payload"])

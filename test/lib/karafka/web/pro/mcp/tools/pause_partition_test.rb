@@ -66,7 +66,7 @@ describe_current do
 
     it "is neither listed nor callable" do
       refute_includes(listed, described_class.name)
-      assert_equal("Unknown tool: #{described_class.name}", rpc_error["message"])
+      assert_equal(described_class.disabled_reason, tool_error)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end
   end
@@ -89,7 +89,7 @@ describe_current do
     before { Karafka::Web.config.commanding.active = false }
 
     it "refuses the call without sending a command" do
-      assert_equal("Commanding is disabled", rpc_error["message"])
+      assert_equal("Commanding is disabled", tool_error)
       assert_empty(commands)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end
@@ -108,7 +108,7 @@ describe_current do
     let(:base_arguments) { { consumer_group_id: consumer_group_id, topic_name: topic_name, partition: 0, duration: "60" } }
 
     it "refuses the call without sending a command" do
-      assert_equal("duration must be an integer that is 0 or greater", rpc_error["message"])
+      assert_equal("duration must be an integer that is 0 or greater", tool_error)
       assert_empty(commands)
     end
   end
@@ -148,7 +148,7 @@ describe_current do
     end
 
     it "refuses the call and writes the rejection" do
-      assert_equal("The requests policy denies POST /consumers/partitions/#{consumer_group_id}/#{topic_name}/0/pause", rpc_error["message"])
+      assert_equal("The requests policy denies POST /consumers/partitions/#{consumer_group_id}/#{topic_name}/0/pause", tool_error)
       assert_equal(["POST", "/consumers/partitions/#{consumer_group_id}/#{topic_name}/0/pause"], requested.first)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end

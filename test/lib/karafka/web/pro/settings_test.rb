@@ -81,8 +81,8 @@ describe_current do
       assert(described_class.tool_enabled?(delete))
       assert(described_class.messages_active?)
       assert(Karafka::Web::Pro::Mcp::Tools::TopicMessages.available?)
-      assert(pause.enabled?)
-      assert(delete.enabled?)
+      assert(pause.available?)
+      assert(delete.available?)
     end
   end
 
@@ -111,8 +111,8 @@ describe_current do
       end
 
       it "expect only the tools it keeps to be enabled" do
-        assert(pause.enabled?)
-        refute(delete.enabled?)
+        assert(pause.available?)
+        refute(delete.available?)
         refute(described_class.messages_active?)
         refute(Karafka::Web::Pro::Mcp::Tools::TopicMessages.available?)
         assert_equal(
@@ -134,8 +134,8 @@ describe_current do
       before { config.mcp.messages.active = false }
 
       it "expect the boot config to stay the ceiling" do
-        assert(pause.enabled?)
-        refute(delete.enabled?)
+        assert(pause.available?)
+        refute(delete.available?)
         assert_equal(
           { mcp: { changing_tools: [pause.name], messages: { active: false } } },
           described_class.effective
@@ -147,8 +147,8 @@ describe_current do
       let(:document) { false }
 
       it "expect all the changing and messages tools to be disabled" do
-        refute(pause.enabled?)
-        refute(delete.enabled?)
+        refute(pause.available?)
+        refute(delete.available?)
         refute(described_class.messages_active?)
       end
     end

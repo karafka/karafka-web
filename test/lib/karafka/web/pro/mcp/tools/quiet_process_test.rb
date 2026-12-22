@@ -58,7 +58,7 @@ describe_current do
 
     it "is neither listed nor callable" do
       refute_includes(listed, described_class.name)
-      assert_equal("Unknown tool: #{described_class.name}", rpc_error["message"])
+      assert_equal(described_class.disabled_reason, tool_error)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end
   end
@@ -81,7 +81,7 @@ describe_current do
     before { Karafka::Web.config.commanding.active = false }
 
     it "refuses the call without sending a command" do
-      assert_equal("Commanding is disabled", rpc_error["message"])
+      assert_equal("Commanding is disabled", tool_error)
       assert_empty(commands)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end
@@ -124,7 +124,7 @@ describe_current do
     end
 
     it "refuses the call and writes the rejection" do
-      assert_equal("The requests policy denies POST /consumers/commanding/#{process_id}/quiet", rpc_error["message"])
+      assert_equal("The requests policy denies POST /consumers/commanding/#{process_id}/quiet", tool_error)
       assert_equal(["POST", "/consumers/commanding/#{process_id}/quiet"], requested.first)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end

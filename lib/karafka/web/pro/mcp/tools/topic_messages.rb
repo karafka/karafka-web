@@ -70,6 +70,11 @@ module Karafka
               }
             )
 
+            # @return [Array(String, String)] Web UI request of the matching page
+            def ui_request
+              ["GET", "/explorer/topics/#{@arguments.values_at(:topic_name, :partition).join("/")}"]
+            end
+
             private
 
             # @return [Hash] page of the partition messages

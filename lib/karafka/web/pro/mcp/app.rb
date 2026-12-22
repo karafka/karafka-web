@@ -31,8 +31,9 @@
 module Karafka
   module Web
     module Pro
-      # Read-only Model Context Protocol (MCP) server for AI agents. It speaks MCP over plain
-      # HTTP request/response (no SSE, no sessions), so it needs no gems beyond Roda and stdlib
+      # Model Context Protocol (MCP) server for AI agents. It reads the state of the deployment and,
+      # when enabled in the config, changes it. It speaks MCP over plain HTTP request/response (no
+      # SSE, no sessions), so it needs no gems beyond Roda and stdlib
       module Mcp
         # Rack app with the MCP endpoint. Mounting it (through `Karafka::Web::Mcp::App`) is the
         # opt-in, for example:
@@ -51,9 +52,12 @@ module Karafka
           private_constant :ENDPOINT_PATHS
 
           before do
-            # If policies extension is not loaded, allow as this is the default
+            # If policies extension is not loaded, allow as this is the default.
+            # MCP sends everything as a POST, so the policy gets the access to the endpoint as a GET.
+            # Otherwise a policy that allows only reads would refuse the read-only tools too. Each
+            # tool call is then checked as the request of its Web UI page or action
             next if !Web.config.ui.respond_to?(:policies) ||
-              Web.config.ui.policies.requests.allow?(env)
+              Web.config.ui.policies.requests.allow?(env.merge("REQUEST_METHOD" => "GET"))
 
             Server.new(Audit.new(env)).denied(request.body.read)
 

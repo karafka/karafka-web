@@ -57,7 +57,7 @@ describe_current do
 
     it "is neither listed nor callable" do
       refute_includes(listed, described_class.name)
-      assert_equal("Unknown tool: #{described_class.name}", rpc_error["message"])
+      assert_equal(described_class.disabled_reason, tool_error)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end
   end
@@ -67,7 +67,7 @@ describe_current do
 
     it "is neither listed nor callable" do
       refute_includes(listed, described_class.name)
-      assert_equal("Unknown tool: #{described_class.name}", rpc_error["message"])
+      assert_equal(described_class.disabled_reason, tool_error)
     end
   end
 
@@ -85,7 +85,7 @@ describe_current do
 
   context "when the default policy denies it" do
     it "refuses the call without deleting the offsets" do
-      assert_equal("The consumer groups policy denies deleting these offsets", rpc_error["message"])
+      assert_equal("The consumer groups policy denies deleting these offsets", tool_error)
       assert_equal({ 0 => 1, 1 => 2 }, committed)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end
@@ -139,7 +139,7 @@ describe_current do
 
     context "when called" do
       it "deletes the offsets and audits it" do
-        structured = result.fetch("structuredContent")
+        structured = data
 
         assert_equal([1, 2], structured["partitions"].map { |partition| partition["offset"] })
         assert_equal({ 0 => -1, 1 => -1 }, committed)
@@ -164,7 +164,7 @@ describe_current do
     it "refuses the call and writes the rejection" do
       path = "/health/consumer_groups/#{consumer_group_id}/topics/#{topic_name}/delete"
 
-      assert_equal("The requests policy denies DELETE #{path}", rpc_error["message"])
+      assert_equal("The requests policy denies DELETE #{path}", tool_error)
       assert_equal(["DELETE", path], requested.first)
       assert_equal({ 0 => 1, 1 => 2 }, committed)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })

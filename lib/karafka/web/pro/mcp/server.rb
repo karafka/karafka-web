@@ -236,22 +236,16 @@ module Karafka
             tool = tools[name]
 
             return invalid(id, name, arguments, "Unknown tool: #{name}") unless tool
-
-            unless tool.available?
-              unless ::Karafka::Web.config.mcp.messages.active
-                return invalid(id, name, arguments, "Tool #{name} is disabled: enable mcp.messages.active")
-              end
-
-              return invalid(id, name, arguments, "Tool #{name} is disabled in the runtime settings")
-            end
             return invalid(id, name, arguments, "Invalid arguments") unless arguments.is_a?(Hash)
+            return refused(id, name, arguments, tool.disabled_reason) unless tool.available?
 
             instance = tool.new(arguments)
             call_id = SecureRandom.uuid
 
+            allow_request!(instance)
+            instance.authorize!
+
             if tool.changing?
-              allow_request!(instance)
-              instance.authorize!
               Guard.check!(instance)
 
               unless @audit.intent(call_id, name, arguments)
@@ -261,7 +255,7 @@ module Karafka
 
             execute(id, call_id, instance, arguments)
           rescue Errors::Mcp::InvalidArgumentsError, Errors::Mcp::PolicyDeniedError => e
-            invalid(id, name, arguments, e.message)
+            refused(id, name, arguments, e.message)
           rescue => e
             ::Karafka.monitor.instrument(
               "error.occurred",
@@ -282,10 +276,10 @@ module Karafka
             error(id, :internal, "Internal error")
           end
 
-          # Checks the requests policy as if the Web UI action of the changing tool was requested:
-          # the env gets the method and the path of that action under `config.mcp.web_ui_path`
+          # Checks the requests policy as if the Web UI page or action of the tool was requested: the
+          # env gets its method and its path under `config.mcp.web_ui_path`
           #
-          # @param tool [Tools::Base] changing tool instance with validated arguments
+          # @param tool [Tools::Base] tool instance with validated arguments
           # @raise [Errors::Mcp::PolicyDeniedError] when the requests policy denies that action
           def allow_request!(tool)
             # If policies extension is not loaded, allow as this is the default
@@ -334,7 +328,7 @@ module Karafka
 
             return error(id, :internal, "Audit log is not available") if fail_closed && !written
 
-            result(id, response)
+            result(id, response.except(:structuredContent))
           rescue => e
             ::Karafka.monitor.instrument(
               "error.occurred",
@@ -353,10 +347,38 @@ module Karafka
               started_at: started_at
             )
 
-            error(id, :internal, "Internal error")
+            return error(id, :internal, "Internal error") unless tool.class.changing?
+
+            # It could fail after it made the change, so the agent must not just try it again
+            tool_error(
+              id,
+              "Internal error. The change may have been made: check the current state before " \
+              "trying again"
+            )
           end
 
-          # Records a rejected call and answers with the invalid params error
+          # Records a call refused because of its arguments, the policies or the config. It is a tool
+          # error and not a protocol one, as agents see the former and can correct the call
+          #
+          # @param id [String, Integer] request id
+          # @param name [String] requested tool name
+          # @param arguments [Hash] requested tool arguments
+          # @param message [String] refusal reason
+          # @return [Array] Rack response
+          def refused(id, name, arguments, message)
+            reject(name, arguments, message)
+
+            tool_error(id, message)
+          end
+
+          # @param id [String, Integer] request id
+          # @param message [String]
+          # @return [Array] Rack response with a tool result marked as an error
+          def tool_error(id, message)
+            result(id, { content: [{ type: "text", text: message }], isError: true })
+          end
+
+          # Records a malformed call and answers with the invalid params error
           #
           # @param id [String, Integer] request id
           # @param name [Object] requested tool name
@@ -383,9 +405,9 @@ module Karafka
             )
           end
 
-          # @return [Hash{String => Class}] tools agents can list and call, by name
+          # @return [Hash{String => Class}] all the tools by name, also the disabled ones
           def tools
-            TOOLS.select { |_name, tool| tool.enabled? }
+            TOOLS
           end
 
           # @param id [String, Integer] request id

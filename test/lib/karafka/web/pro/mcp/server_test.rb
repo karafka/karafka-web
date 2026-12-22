@@ -286,8 +286,7 @@ describe_current do
       let(:arguments) { { what: 1 } }
 
       it do
-        assert_equal(code(:invalid_params), rpc_error["code"])
-        assert_equal("arguments contain an unknown argument", rpc_error["message"])
+        assert_equal("arguments contain an unknown argument", tool_error)
       end
     end
 
@@ -298,19 +297,18 @@ describe_current do
     end
 
     context "when messages tool is disabled" do
-      let(:tool_name) { "karafka_dead_letter_queues" }
+      let(:tool_name) { "karafka_topic_messages" }
 
       it do
-        assert_equal(code(:invalid_params), rpc_error["code"])
         assert_equal(
-          "Tool karafka_dead_letter_queues is disabled: enable mcp.messages.active",
-          rpc_error["message"]
+          "Tool karafka_topic_messages is disabled: the application has to set config.mcp.messages.active",
+          tool_error
         )
       end
     end
 
     context "when messages tool is disabled in the runtime settings" do
-      let(:tool_name) { "karafka_dead_letter_queues" }
+      let(:tool_name) { "karafka_topic_messages" }
 
       before do
         Karafka::Web.config.mcp.messages.active = true
@@ -323,28 +321,60 @@ describe_current do
       after { Karafka::Web.config.mcp.messages.active = false }
 
       it do
-        assert_equal(code(:invalid_params), rpc_error["code"])
         assert_equal(
-          "Tool karafka_dead_letter_queues is disabled in the runtime settings",
-          rpc_error["message"]
+          "Tool karafka_topic_messages is disabled in the runtime settings of the Web UI",
+          tool_error
         )
       end
     end
 
     context "when messages tool is enabled" do
-      let(:tool_name) { "karafka_dead_letter_queues" }
+      let(:tool_name) { "karafka_topic_messages" }
 
       before { Karafka::Web.config.mcp.messages.active = true }
 
       after { Karafka::Web.config.mcp.messages.active = false }
 
-      it { assert_kind_of(Array, result.dig("structuredContent", "topics")) }
+      let(:arguments) { { topic_name: create_topic, partition: 0 } }
+
+      it { assert_kind_of(Array, data.fetch("messages")) }
+    end
+
+    context "when the requests policy denies the Web UI page of the tool" do
+      let(:requested) { [] }
+
+      before do
+        Karafka::Web.config.ui.policies.requests
+          .stubs(:allow?)
+          .with { |env| requested << env.values_at("REQUEST_METHOD", "PATH_INFO") }
+          .returns(false)
+      end
+
+      {
+        "karafka_status" => [{}, "/status"],
+        "karafka_overview" => [{}, "/dashboard"],
+        "karafka_health" => [{}, "/health/topics"],
+        "karafka_routing" => [{}, "/routing"],
+        "karafka_topic_configs" => [{ topic_name: "orders" }, "/topics/orders/config"],
+        "karafka_errors_list" => [{}, "/errors"],
+        "karafka_error" => [{ partition: 1, offset: 5 }, "/errors/1/5"]
+      }.each do |name, (tool_arguments, path)|
+        context "when it is #{name}" do
+          let(:tool_name) { name }
+          let(:arguments) { tool_arguments }
+
+          it "refuses the call" do
+            assert_equal("The requests policy denies GET #{path}", tool_error)
+            assert_equal([["GET", path]], requested)
+          end
+        end
+      end
     end
 
     context "when tool works" do
       it "returns its result" do
         refute(result["isError"])
-        assert(result.dig("structuredContent", "counters").key?("messages"))
+        assert(data.fetch("counters").key?("messages"))
       end
     end
   end
@@ -416,7 +446,7 @@ describe_current do
       let(:arguments) { { topic_name: audit_topic, partition: 0, offset: 0 } }
 
       it "writes the rejection" do
-        assert_equal(code(:invalid_params), rpc_error["code"])
+        assert_includes(tool_error, "is disabled")
         assert_equal(1, records.size)
         assert_equal("karafka_message", records.first["action"])
         assert_equal("rejected", records.first["outcome"])
@@ -505,7 +535,7 @@ describe_current do
       let(:arguments) { { what: 1 } }
 
       it "writes the rejection with the arguments" do
-        assert_equal(code(:invalid_params), rpc_error["code"])
+        assert(tool_error)
         assert_equal("rejected", records.first["outcome"])
         assert_equal({ "what" => 1 }, records.first["arguments"])
       end
@@ -580,7 +610,7 @@ describe_current do
 
       it "still answers" do
         refute(result["isError"])
-        assert(result.dig("structuredContent", "counters").key?("messages"))
+        assert(data.fetch("counters").key?("messages"))
       end
 
       context "when reads fail closed" do
@@ -610,7 +640,7 @@ describe_current do
       after { Karafka::Web.config.mcp.changing_tools = [] }
 
       it "refuses it and writes a rejected record" do
-        assert_equal(code(:invalid_params), rpc_error["code"])
+        assert_equal("Tool karafka_delete_topic is disabled in the runtime settings of the Web UI", tool_error)
         assert_equal(%w[rejected], records.map { |record| record["outcome"] })
         assert_equal(tool_name, records.last["action"])
       end
@@ -621,6 +651,7 @@ describe_current do
       let(:arguments) { { topic: "orders" } }
 
       before do
+        changing_tool.stubs(:available?).returns(true)
         described_class
           .any_instance
           .stubs(:tools)
@@ -671,7 +702,7 @@ describe_current do
         end
 
         it "refuses the call without acting and checks the request env" do
-          assert_equal("The requests policy denies DELETE /topics/orders", rpc_error["message"])
+          assert_equal("The requests policy denies DELETE /topics/orders", tool_error)
           assert_empty(executions)
           assert_equal(%w[rejected], records.map { |record| record["outcome"] })
           assert_equal("10.0.0.2", requested.first["REMOTE_ADDR"])
@@ -694,7 +725,7 @@ describe_current do
           after { Karafka::Web.config.mcp.web_ui_path = "" }
 
           it "presents the Web UI request under that path" do
-            assert_equal(code(:invalid_params), rpc_error["code"])
+            assert(tool_error)
 
             request = Rack::Request.new(requested.first)
 
@@ -718,11 +749,21 @@ describe_current do
         end
       end
 
+      context "when it fails unexpectedly" do
+        before { changing_tool.any_instance.stubs(:fetch).raises(StandardError) }
+
+        it "warns the agent that the change may have been made" do
+          assert_includes(tool_error, "The change may have been made")
+          assert_equal(%w[intent result], records.map { |record| record["type"] })
+          assert_equal("exception", records.last["outcome"])
+        end
+      end
+
       context "when tool does not name the topics it changes" do
         before { changing_tool.any_instance.stubs(:topics).returns([]) }
 
         it "refuses the call without acting" do
-          assert_equal(code(:invalid_params), rpc_error["code"])
+          assert(tool_error)
           assert_empty(executions)
           assert_equal(%w[rejected], records.map { |record| record["outcome"] })
         end
@@ -747,8 +788,7 @@ describe_current do
         let(:arguments) { { topic: audit_topic } }
 
         it "refuses the call without acting and writes the rejection" do
-          assert_equal(code(:invalid_params), rpc_error["code"])
-          assert_equal("The trails topic cannot be changed through MCP", rpc_error["message"])
+          assert_equal("The trails topic cannot be changed through MCP", tool_error)
           assert_empty(executions)
           assert_equal(%w[rejected], records.map { |record| record["outcome"] })
         end

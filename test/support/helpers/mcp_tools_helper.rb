@@ -18,6 +18,10 @@ module McpToolsHelper
         let(:payload) { rpc("tools/call", { name: described_class.name, arguments: arguments }) }
         let(:result) { payload.fetch("result") }
         let(:rpc_error) { payload.fetch("error") }
+        # Data of a tool result, sent as JSON in its text
+        let(:data) { JSON.parse(result.dig("content", 0, "text")) }
+        # Message of a tool result marked as an error, nil when it is not one
+        let(:tool_error) { result.dig("content", 0, "text") if result["isError"] }
         let(:listed) { rpc("tools/list").dig("result", "tools").map { |tool| tool["name"] } }
         let(:failing) { stub }
         # Rejections and read-only tool results are written with `produce_async`, so they can

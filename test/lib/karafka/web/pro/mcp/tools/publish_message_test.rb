@@ -49,7 +49,7 @@ describe_current do
 
     it "is neither listed nor callable" do
       refute_includes(listed, described_class.name)
-      assert_equal("Unknown tool: #{described_class.name}", rpc_error["message"])
+      assert_equal(described_class.disabled_reason, tool_error)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end
   end
@@ -59,7 +59,7 @@ describe_current do
 
     it "is neither listed nor callable" do
       refute_includes(listed, described_class.name)
-      assert_equal("Unknown tool: #{described_class.name}", rpc_error["message"])
+      assert_equal(described_class.disabled_reason, tool_error)
     end
   end
 
@@ -79,7 +79,7 @@ describe_current do
     before { policy.stubs(:publish?).returns(false) }
 
     it "refuses the call without publishing" do
-      assert_equal("The messages policy denies publishing to this topic", rpc_error["message"])
+      assert_equal("The messages policy denies publishing to this topic", tool_error)
       assert_empty(messages)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end
@@ -88,7 +88,7 @@ describe_current do
   context "when it targets the audit topic" do
     let(:arguments) { { topic: audit_topic, payload: "x" } }
 
-    it { assert_equal("The trails topic cannot be changed through MCP", rpc_error["message"]) }
+    it { assert_equal("The trails topic cannot be changed through MCP", tool_error) }
   end
 
   context "when the topic does not exist" do
@@ -117,7 +117,7 @@ describe_current do
 
   context "when called" do
     it "publishes the message and audits it" do
-      assert_equal({ "topic" => topic, "partition" => 1, "offset" => 0 }, result.fetch("structuredContent"))
+      assert_equal({ "topic" => topic, "partition" => 1, "offset" => 0 }, data)
 
       message = messages.first
 
@@ -174,7 +174,7 @@ describe_current do
     end
 
     it "refuses the call and writes the rejection" do
-      assert_equal("The requests policy denies POST /explorer/messages/#{topic}/publish", rpc_error["message"])
+      assert_equal("The requests policy denies POST /explorer/messages/#{topic}/publish", tool_error)
       assert_equal(["POST", "/explorer/messages/#{topic}/publish"], requested.first)
       assert_empty(messages)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })

@@ -76,6 +76,11 @@ module Karafka
               }
             )
 
+            # @return [Array(String, String)] Web UI request of the matching page
+            def ui_request
+              ["GET", "/errors/#{@arguments.values_at(:partition, :offset).join("/")}"]
+            end
+
             private
 
             # @return [Hash] error report

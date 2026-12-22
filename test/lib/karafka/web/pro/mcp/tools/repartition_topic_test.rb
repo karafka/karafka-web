@@ -54,7 +54,7 @@ describe_current do
 
     it "is neither listed nor callable" do
       refute_includes(listed, described_class.name)
-      assert_equal("Unknown tool: #{described_class.name}", rpc_error["message"])
+      assert_equal(described_class.disabled_reason, tool_error)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end
   end
@@ -64,7 +64,7 @@ describe_current do
 
     it "is neither listed nor callable" do
       refute_includes(listed, described_class.name)
-      assert_equal("Unknown tool: #{described_class.name}", rpc_error["message"])
+      assert_equal(described_class.disabled_reason, tool_error)
     end
   end
 
@@ -84,7 +84,7 @@ describe_current do
     before { Karafka::Web.config.ui.topics.management.active = false }
 
     it "refuses the call without adding partitions" do
-      assert_equal("Topics management is disabled", rpc_error["message"])
+      assert_equal("Topics management is disabled", tool_error)
       assert_equal(2, partition_count)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end
@@ -102,7 +102,7 @@ describe_current do
   context "when the count is not an integer" do
     let(:arguments) { { topic_name: topic_name, partition_count: "3" } }
 
-    it { assert_equal("partition_count must be an integer that is 1 or greater", rpc_error["message"]) }
+    it { assert_equal("partition_count must be an integer that is 1 or greater", tool_error) }
   end
 
   context "when the audit intent cannot be written" do
@@ -118,7 +118,7 @@ describe_current do
     it "adds the partitions and audits it" do
       assert_equal(
         { "started" => true, "topic_name" => topic_name, "from" => 2, "to" => 3 },
-        result.fetch("structuredContent")
+        data
       )
       sleep(1)
 
@@ -139,7 +139,7 @@ describe_current do
     end
 
     it "refuses the call and writes the rejection" do
-      assert_equal("The requests policy denies PUT /topics/#{topic_name}/distribution", rpc_error["message"])
+      assert_equal("The requests policy denies PUT /topics/#{topic_name}/distribution", tool_error)
       assert_equal(["PUT", "/topics/#{topic_name}/distribution"], requested.first)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end

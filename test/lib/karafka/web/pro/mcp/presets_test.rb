@@ -73,12 +73,17 @@ describe_current do
     before { Karafka::Web.config.mcp.changing_tools = %w[karafka_pause_partition] }
 
     let(:call) do
-      rpc("tools/call", { name: "karafka_resume_partition", arguments: {} }).fetch("error")
+      rpc("tools/call", { name: "karafka_resume_partition", arguments: {} }).fetch("result")
     end
 
     it "lists only that changing tool and refuses the others" do
       assert_equal(%w[karafka_pause_partition], changing)
-      assert_equal("Unknown tool: karafka_resume_partition", call["message"])
+      assert(call["isError"])
+      assert_equal(
+        "Tool karafka_resume_partition is disabled: the application has to enable it in " \
+        "config.mcp.changing_tools",
+        call.dig("content", 0, "text")
+      )
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end
   end

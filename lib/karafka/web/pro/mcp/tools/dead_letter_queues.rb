@@ -47,6 +47,11 @@ module Karafka
               messages: true
             )
 
+            # @return [Array(String, String)] Web UI request of the matching page
+            def ui_request
+              ["GET", "/dead_letter_queues"]
+            end
+
             private
 
             # @return [Hash] dead letter queue topics

@@ -61,6 +61,11 @@ module Karafka
               }
             )
 
+            # @return [Array(String, String)] Web UI request of the matching page
+            def ui_request
+              ["GET", "/dashboard"]
+            end
+
             private
 
             # @return [Hash] metrics for the requested range

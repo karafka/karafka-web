@@ -54,7 +54,7 @@ describe_current do
 
     it "is neither listed nor callable" do
       refute_includes(listed, described_class.name)
-      assert_equal("Unknown tool: #{described_class.name}", rpc_error["message"])
+      assert_equal(described_class.disabled_reason, tool_error)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end
   end
@@ -77,7 +77,7 @@ describe_current do
     before { policy.stubs(:republish?).returns(false) }
 
     it "refuses the call without republishing" do
-      assert_equal("The messages policy denies republishing this message", rpc_error["message"])
+      assert_equal("The messages policy denies republishing this message", tool_error)
       assert_empty(copies)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end
@@ -86,13 +86,13 @@ describe_current do
   context "when the source message does not exist" do
     let(:arguments) { { topic: topic, partition: 0, offset: 10, target_topic: target_topic } }
 
-    it { assert_equal("No source message under these coordinates", rpc_error["message"]) }
+    it { assert_equal("No source message under these coordinates", tool_error) }
   end
 
   context "when it targets the audit topic" do
     let(:arguments) { { topic: topic, partition: 0, offset: 0, target_topic: audit_topic } }
 
-    it { assert_equal("The trails topic cannot be changed through MCP", rpc_error["message"]) }
+    it { assert_equal("The trails topic cannot be changed through MCP", tool_error) }
   end
 
   context "when it replays a command from the commands topic" do
@@ -110,7 +110,7 @@ describe_current do
 
       assert_equal(
         "Topic #{topic} is internal to Karafka and cannot be changed through MCP",
-        rpc_error["message"]
+        tool_error
       )
       assert_equal(size, Karafka::Admin.read_watermark_offsets(topic, 0).last)
     end
@@ -146,7 +146,7 @@ describe_current do
     end
 
     it "refuses the call and writes the rejection" do
-      assert_equal("The requests policy denies POST /explorer/messages/#{topic}/0/0/republish", rpc_error["message"])
+      assert_equal("The requests policy denies POST /explorer/messages/#{topic}/0/0/republish", tool_error)
       assert_equal(["POST", "/explorer/messages/#{topic}/0/0/republish"], requested.first)
       assert_equal(%w[rejected], records.map { |record| record["outcome"] })
     end
