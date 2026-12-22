@@ -37,7 +37,7 @@ Karafka::Web.enable!
 
 response = Rack::MockRequest.new(Karafka::Web::App).get("/status")
 
-assert_equal(200, response.status, "GET /status response status\n#{response.body[0, 2_000]}")
+assert_equal(200, response.status, "GET /status response status")
 
 body = response.body
 reason = "Not checked: <strong>Web UI topics presence</strong> must pass first."
