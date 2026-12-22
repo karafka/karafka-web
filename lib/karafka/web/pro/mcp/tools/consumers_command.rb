@@ -68,6 +68,13 @@ module Karafka
               }
             }.freeze
 
+            class << self
+              # @return [Boolean] true, as these tools write only the commands they build
+              def dispatches_commands?
+                true
+              end
+            end
+
             # Commanding must be enabled, as for the Web UI actions
             def authorize!
               deny!("Commanding is disabled") unless Ui::Lib::Features.commanding?

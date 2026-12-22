@@ -46,6 +46,7 @@ module Karafka
               TEXT
               contract: Contracts::Process.new,
               operation: :produce,
+              destructive: true,
               idempotent: true,
               properties: PROCESS_ID,
               required: %w[process_id]

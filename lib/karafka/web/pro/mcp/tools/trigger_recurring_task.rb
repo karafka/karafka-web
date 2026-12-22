@@ -45,6 +45,7 @@ module Karafka
               TEXT
               contract: Contracts::RecurringTask.new,
               operation: :produce,
+              destructive: true,
               properties: TASK_ID,
               required: %w[task_id]
             )

@@ -232,10 +232,10 @@ describe_current do
       context "when the settings cannot be read" do
         before { settings_store.stubs(:current).returns(false) }
 
-        it "lists only the non-destructive one" do
+        it "lists none of them" do
           names = tools.map { |tool| tool["name"] }
 
-          assert_includes(names, "karafka_pause_topic")
+          refute_includes(names, "karafka_pause_topic")
           refute_includes(names, "karafka_delete_topic")
         end
       end

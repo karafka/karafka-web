@@ -65,6 +65,12 @@ module Karafka
                 !operation.nil?
               end
 
+              # @return [Boolean] does this tool only write commands it builds itself to the commands
+              #   topics, which {Mcp::Guard} keeps from all the other tools
+              def dispatches_commands?
+                false
+              end
+
               # @return [Boolean] does this tool delete data, make a change that cannot be undone or
               #   act on all the processes or tasks at once
               def destructive?

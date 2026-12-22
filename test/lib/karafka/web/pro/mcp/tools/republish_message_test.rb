@@ -62,14 +62,14 @@ describe_current do
   context "when the operate preset is enabled" do
     before { Karafka::Web.config.mcp.changing_tools = :operate }
 
-    it { assert_includes(listed, described_class.name) }
+    it { refute_includes(listed, described_class.name) }
   end
 
-  it "is annotated as a changing tool" do
+  it "is annotated as a destructive tool" do
     annotations = described_class.definition.fetch(:annotations)
 
     refute(annotations[:readOnlyHint])
-    refute(annotations[:destructiveHint])
+    assert(annotations[:destructiveHint])
     refute(annotations[:idempotentHint])
   end
 
@@ -93,6 +93,27 @@ describe_current do
     let(:arguments) { { topic: topic, partition: 0, offset: 0, target_topic: audit_topic } }
 
     it { assert_equal("The trails topic cannot be changed through MCP", rpc_error["message"]) }
+  end
+
+  context "when it replays a command from the commands topic" do
+    let(:topic) { shared_topic(:commands) }
+    let(:offset) { Karafka::Admin.read_watermark_offsets(topic, 0).last - 1 }
+    let(:arguments) { { topic: topic, partition: 0, offset: offset, target_topic: topic } }
+
+    before do
+      Karafka::Web.config.topics.consumers.commands.name = topic
+      Karafka::Web::Pro::Commanding::Dispatcher.request("consumers.stop").wait
+    end
+
+    it "refuses it, as it would stop all the consumers again" do
+      size = Karafka::Admin.read_watermark_offsets(topic, 0).last
+
+      assert_equal(
+        "Topic #{topic} is internal to Karafka and cannot be changed through MCP",
+        rpc_error["message"]
+      )
+      assert_equal(size, Karafka::Admin.read_watermark_offsets(topic, 0).last)
+    end
   end
 
   context "when the audit intent cannot be written" do

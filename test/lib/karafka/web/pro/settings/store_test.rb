@@ -132,6 +132,44 @@ describe_current do
     end
   end
 
+  describe "#applied" do
+    it "expect the same document as the current one when it can be read" do
+      assert_equal(described_class.current, described_class.applied)
+    end
+
+    context "when the runtime settings are off" do
+      before { config.ui.settings.active = false }
+
+      it { assert_nil(described_class.applied) }
+    end
+
+    context "when no valid document was ever read" do
+      let(:settings_topic) { generate_topic_name }
+
+      it { assert_same(false, described_class.applied) }
+    end
+
+    context "when the topic stops being readable after a save" do
+      before do
+        described_class.save(settings, 0, actor)
+        Karafka::Admin
+          .stubs(:read_topic)
+          .raises(Rdkafka::RdkafkaError.new(Rdkafka::Bindings::RD_KAFKA_RESP_ERR__TIMED_OUT))
+      end
+
+      it "expect the saved document to stay applied" do
+        assert_same(false, described_class.current)
+        assert_equal(settings, described_class.applied[:settings])
+      end
+
+      it "expect nothing to apply after a reset" do
+        described_class.reset
+
+        assert_same(false, described_class.applied)
+      end
+    end
+  end
+
   context "when the settings cannot be read on save" do
     let(:settings_topic) { generate_topic_name }
 

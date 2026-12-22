@@ -74,14 +74,14 @@ describe_current do
   context "when the operate preset is enabled" do
     before { Karafka::Web.config.mcp.changing_tools = :operate }
 
-    it { assert_includes(listed, described_class.name) }
+    it { refute_includes(listed, described_class.name) }
   end
 
-  it "is annotated as a changing tool" do
+  it "is annotated as a destructive tool" do
     annotations = described_class.definition.fetch(:annotations)
 
     refute(annotations[:readOnlyHint])
-    refute(annotations[:destructiveHint])
+    assert(annotations[:destructiveHint])
     refute(annotations[:idempotentHint])
   end
 

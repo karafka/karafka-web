@@ -62,6 +62,7 @@ module Karafka
 
           @document = nil
           @read_at = nil
+          @last_valid = nil
 
           class << self
             # @return [Hash, false, nil] latest settings document, false when it cannot be read or
@@ -73,15 +74,36 @@ module Karafka
                 if @read_at.nil? || monotonic_now - @read_at > TTL
                   @document = read
                   @read_at = monotonic_now
+                  @last_valid = @document if @document
                 end
 
                 @document
               end
             end
 
+            # @return [Hash, false, nil] settings document to apply: the latest one or, when it cannot
+            #   be read, the last valid one this process knows, so a Kafka failure does not turn back
+            #   on what the settings turned off. False when this process never read a valid one, nil
+            #   when the runtime settings are off
+            def applied
+              document = current
+
+              return document unless document == false
+
+              MUTEX.synchronize { @last_valid || false }
+            end
+
             # Drops the cached document, so the next read gets the latest one from the topic
             def clear
               MUTEX.synchronize { @read_at = nil }
+            end
+
+            # Drops the cached document and the last valid one
+            def reset
+              MUTEX.synchronize do
+                @read_at = nil
+                @last_valid = nil
+              end
             end
 
             # Saves new settings when nobody changed them since they were read. The change is
@@ -113,6 +135,8 @@ module Karafka
                 key: KEY,
                 payload: Web::Json.generate(document)
               )
+
+              MUTEX.synchronize { @last_valid = document }
             ensure
               clear
             end

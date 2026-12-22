@@ -35,17 +35,15 @@ module Karafka
         # Named sets of changing tools for `config.mcp.changing_tools`. A preset lists its tools by
         # name, so a release that adds a changing tool does not enable it in apps using a preset
         module Presets
-          # Operations that can be reverted: pause and resume, trace, quiet a process, trigger a
-          # recurring task and republish a message (for example from a DLQ)
+          # Operations that can be reverted (pause and resume) or change nothing (trace). A quieted
+          # process needs a restart, a triggered task has run and a republished message stays, so
+          # those tools are not here
           OPERATE = %w[
             karafka_pause_partition
             karafka_resume_partition
             karafka_pause_topic
             karafka_resume_topic
             karafka_trace_process
-            karafka_quiet_process
-            karafka_trigger_recurring_task
-            karafka_republish_message
           ].freeze
 
           # Presets by name

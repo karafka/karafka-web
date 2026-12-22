@@ -44,6 +44,7 @@ module Karafka
               TEXT
               contract: Contracts::Republishing.new,
               operation: :produce,
+              destructive: true,
               properties: {
                 topic: { type: "string", description: "Topic of the source message" },
                 partition: { type: "integer", minimum: 0, description: "Source message partition" },

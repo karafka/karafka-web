@@ -41,6 +41,13 @@ module Karafka
               task_id: { type: "string", description: "Id of the task, as in the Web UI schedule" }
             }.freeze
 
+            class << self
+              # @return [Boolean] true, as these tools write only the commands they build
+              def dispatches_commands?
+                true
+              end
+            end
+
             # @return [Array(String, String)] Web UI request of the matching recurring tasks action
             def ui_request
               task_id = @arguments[:task_id]

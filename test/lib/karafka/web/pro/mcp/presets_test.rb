@@ -52,9 +52,6 @@ describe_current do
         karafka_pause_topic
         karafka_resume_topic
         karafka_trace_process
-        karafka_quiet_process
-        karafka_trigger_recurring_task
-        karafka_republish_message
       ],
       described_class.tools(:operate)
     )
@@ -107,6 +104,9 @@ describe_current do
     it "keeps the destructive tools out of the presets" do
       assert_equal(
         %w[
+          karafka_quiet_process
+          karafka_trigger_recurring_task
+          karafka_republish_message
           karafka_quiet_all_processes
           karafka_stop_all_processes
           karafka_seek_partition

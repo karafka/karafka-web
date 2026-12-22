@@ -146,10 +146,10 @@ describe_current do
     context "when the settings cannot be read" do
       let(:document) { false }
 
-      it "expect destructive tools to be disabled and the others to keep boot values" do
-        assert(pause.enabled?)
+      it "expect all the changing and messages tools to be disabled" do
+        refute(pause.enabled?)
         refute(delete.enabled?)
-        assert(described_class.messages_active?)
+        refute(described_class.messages_active?)
       end
     end
   end

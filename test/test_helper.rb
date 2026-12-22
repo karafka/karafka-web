@@ -241,7 +241,7 @@ Minitest::Spec.class_eval do
       Karafka::Web.config.topics.trails.name = TOPICS[5]
       Karafka::Web.config.topics.settings.name = TOPICS[6]
       Karafka::Web.config.ui.settings.active = false
-      Karafka::Web::Pro::Settings::Store.clear
+      Karafka::Web::Pro::Settings::Store.reset
     end
 
     # Enable all features in case they were disabled for the controllers tests
@@ -293,7 +293,7 @@ Minitest::Spec.class_eval do
       Karafka::Web.config.topics.trails.name = TOPICS[5]
       Karafka::Web.config.topics.settings.name = TOPICS[6]
       Karafka::Web.config.ui.settings.active = false
-      Karafka::Web::Pro::Settings::Store.clear
+      Karafka::Web::Pro::Settings::Store.reset
     end
 
     # Last, as it fails the spec, which must not skip the cleanup above

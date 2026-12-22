@@ -32,9 +32,9 @@ module Karafka
   module Web
     module Pro
       module Mcp
-        # The one place every changing tool goes through before it acts. It keeps the trails and
-        # the settings topics out of reach of the MCP tools, so agents cannot alter or remove their
-        # own trail nor enable tools for themselves
+        # The one place every changing tool goes through before it acts. It keeps the topics Karafka
+        # and the Web UI own out of reach of the MCP tools, so agents cannot alter their own trail,
+        # enable tools for themselves, nor write (or replay) commands that they have no tool for
         module Guard
           # Kinds of changes a changing tool can make to a topic
           OPERATIONS = %i[
@@ -48,8 +48,8 @@ module Karafka
 
           class << self
             # @param tool [Tools::Base] changing tool instance with validated arguments
-            # @raise [Errors::Mcp::PolicyDeniedError] when the tool would change the trails or the
-            #   settings topic or does not name the topics it changes
+            # @raise [Errors::Mcp::PolicyDeniedError] when the tool would change an internal topic or
+            #   does not name the topics it changes
             def check!(tool)
               operation = tool.class.operation
 
@@ -67,9 +67,72 @@ module Karafka
                 raise Errors::Mcp::PolicyDeniedError, "The trails topic cannot be changed through MCP"
               end
 
-              return unless topics.include?(::Karafka::Web.config.topics.settings.name)
+              if topics.include?(::Karafka::Web.config.topics.settings.name)
+                raise Errors::Mcp::PolicyDeniedError, "The settings topic cannot be changed through MCP"
+              end
 
-              raise Errors::Mcp::PolicyDeniedError, "The settings topic cannot be changed through MCP"
+              # Commanding tools build the commands themselves, so they may write them
+              return if tool.class.dispatches_commands? && (topics - commands_topics).empty?
+
+              internal = topics.find { |topic| internal?(topic) }
+
+              return unless internal
+
+              raise Errors::Mcp::PolicyDeniedError, "Topic #{internal} is internal to Karafka and " \
+                "cannot be changed through MCP"
+            end
+
+            private
+
+            # @param topic [String] topic name
+            # @return [Boolean] is it a topic of Kafka, Karafka or the Web UI and not of the users
+            def internal?(topic)
+              topic.start_with?("__") ||
+                web_topics.include?(topic) ||
+                recurring_tasks_topics.include?(topic) ||
+                scheduled_messages_topics.include?(topic)
+            end
+
+            # @return [Array<String>] topics the commanding tools write their commands to
+            def commands_topics
+              [
+                ::Karafka::Web.config.topics.consumers.commands.name,
+                ::Karafka::App.config.recurring_tasks.topics.schedules.name
+              ]
+            end
+
+            # @return [Array<String>] topics of the Web UI
+            def web_topics
+              topics = ::Karafka::Web.config.topics
+              consumers = topics.consumers
+
+              [
+                topics.errors,
+                topics.trails,
+                topics.settings,
+                consumers.reports,
+                consumers.states,
+                consumers.metrics,
+                consumers.commands
+              ].map(&:name)
+            end
+
+            # @return [Array<String>] topics of the recurring tasks
+            def recurring_tasks_topics
+              topics = ::Karafka::App.config.recurring_tasks.topics
+
+              [topics.schedules.name, topics.logs.name]
+            end
+
+            # @return [Array<String>] routed scheduled messages topics with their states topics
+            def scheduled_messages_topics
+              postfix = ::Karafka::App.config.scheduled_messages.states_postfix
+
+              Ui::Lib::Routing
+                .consumer_groups
+                .flat_map { |group| group.topics.to_a }
+                .select(&:scheduled_messages?)
+                .flat_map { |topic| [topic.name, "#{topic.name}#{postfix}"] }
             end
           end
         end

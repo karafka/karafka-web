@@ -89,6 +89,65 @@ describe_current do
     end
   end
 
+  context "when a tool that does not send commands targets a topic of Karafka" do
+    let(:tool_operation) { :produce }
+    let(:scheduled_topic) { generate_topic_name }
+
+    before do
+      scheduled = scheduled_topic
+      draw_routes { scheduled_messages(scheduled) }
+    end
+
+    it "refuses each of them" do
+      consumers = Karafka::Web.config.topics.consumers
+      recurring = Karafka::App.config.recurring_tasks.topics
+
+      [
+        Karafka::Web.config.topics.errors.name,
+        consumers.reports.name,
+        consumers.states.name,
+        consumers.metrics.name,
+        consumers.commands.name,
+        recurring.schedules.name,
+        recurring.logs.name,
+        scheduled_topic,
+        "#{scheduled_topic}_states",
+        "__consumer_offsets"
+      ].each do |topic|
+        tool.topics = [other_topic, topic]
+
+        error = assert_raises(Karafka::Web::Errors::Mcp::PolicyDeniedError, topic) do
+          described_class.check!(tool)
+        end
+
+        assert_equal(
+          "Topic #{topic} is internal to Karafka and cannot be changed through MCP",
+          error.message
+        )
+      end
+    end
+  end
+
+  context "when a tool sends commands" do
+    let(:tool_operation) { :produce }
+
+    before { tool_class.stubs(:dispatches_commands?).returns(true) }
+
+    it "lets it write to the commands topics only" do
+      tool.topics = [Karafka::Web.config.topics.consumers.commands.name]
+
+      assert_nil(described_class.check!(tool))
+
+      tool.topics = [Karafka::App.config.recurring_tasks.topics.schedules.name]
+
+      assert_nil(described_class.check!(tool))
+
+      tool.topics = [Karafka::Web.config.topics.errors.name]
+
+      assert_raises(Karafka::Web::Errors::Mcp::PolicyDeniedError) { described_class.check!(tool) }
+    end
+  end
+
   context "when changing tool names no topics" do
     let(:tool_operation) { :delete_topic }
 

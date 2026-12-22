@@ -43,13 +43,13 @@ module Karafka
           end
 
           # @param tool [Class] changing MCP tool the boot config enables
-          # @return [Boolean] do the runtime settings keep it enabled. When they cannot be read,
-          #   destructive tools are disabled and the other ones keep their boot value
+          # @return [Boolean] do the runtime settings keep it enabled. When they were never read
+          #   successfully, no changing tool is, as the settings could have turned it off
           def tool_enabled?(tool)
-            document = Store.current
+            document = Store.applied
 
             return true if document.nil?
-            return !tool.destructive? unless document
+            return false unless document
 
             tools = document.dig(:settings, :mcp, :changing_tools)
 
@@ -57,11 +57,12 @@ module Karafka
           end
 
           # @return [Boolean] do the runtime settings keep the messages tools on when the boot
-          #   config turns them on
+          #   config turns them on. When they were never read successfully, they do not
           def messages_active?
-            document = Store.current
+            document = Store.applied
 
-            return true unless document
+            return true if document.nil?
+            return false unless document
 
             document.dig(:settings, :mcp, :messages, :active) != false
           end
