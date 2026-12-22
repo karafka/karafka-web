@@ -37,6 +37,7 @@ module Karafka
           # Health cluster lags page
           class ClusterLags < Base
             include Listing
+            include NeverCommitted
 
             tool(
               "karafka_cluster_lags",
@@ -44,7 +45,10 @@ module Karafka
                 Finds which topics lag according to Kafka itself, one row per consumer group and topic,
                 worst total lag first. It compares the committed offsets with the end of the partitions, so
                 it works also when no consumers run or report. It is slower than karafka_health and knows
-                nothing about pauses. Lags are in messages and -1 means the group never committed an offset.
+                nothing about pauses. Lags are in messages and cover only the partitions with a committed
+                offset: -1 means there are none. never_committed_partitions counts the others and
+                never_committed_messages the messages they hold: all of them wait when the consumer starts
+                from the earliest offset, none when from the latest. Both count for the order.
                 Next: karafka_partitions for the partitions of one topic.
               TEXT
               contract: Contracts::GroupTopics.new,
@@ -60,20 +64,45 @@ module Karafka
 
             # @return [Hash] cluster lags data
             def fetch
-              rows = Ui::Models::Health::ClusterLagsAggregation.call.flat_map do |consumer_group_id, topics|
+              lags = Ui::Models::Cluster::Lags.all.flat_map do |consumer_group_id, topics|
                 topics
                   .select { |name, _| listed?(consumer_group_id, name) }
-                  .map { |name, topic| row(consumer_group_id, name, topic) }
+                  .map { |name, partitions| [consumer_group_id, name, partitions] }
               end
 
-              list(:topics, rows.sort_by { |row| -row[:total_lag] })
+              # Many consumer groups can have no offsets in the same topic, so we read it once
+              retained = retained_messages(
+                lags
+                  .group_by { |_, name, _| name }
+                  .transform_values { |rows| rows.flat_map { |row| never_committed(row.last) }.uniq }
+              )
+
+              rows = lags.map do |consumer_group_id, name, partitions|
+                row(consumer_group_id, name, partitions, retained.fetch(name, {}))
+              end
+
+              list(
+                :topics,
+                rows.sort_by { |row| -backlog(*row.values_at(:total_lag, :never_committed_messages)) }
+              )
+            end
+
+            # @param partitions [Array<Hash>] partitions with their `:id` and `:stored_offset`
+            # @return [Array<Integer>] ids of the partitions without a committed offset
+            def never_committed(partitions)
+              partitions.select { |partition| partition[:stored_offset].negative? }.map { |partition| partition[:id] }
             end
 
             # @param consumer_group_id [String]
             # @param topic_name [String]
-            # @param topic [Ui::Models::Health::AggregatedClusterTopic]
+            # @param partitions [Array<Hash>] partitions of the topic with their lags
+            # @param retained [Hash{Integer => Integer}] messages of the partitions without a
+            #   committed offset
             # @return [Hash] lag of one consumer group topic
-            def row(consumer_group_id, topic_name, topic)
+            def row(consumer_group_id, topic_name, partitions, retained)
+              topic = Ui::Models::Health::AggregatedClusterTopic.new(topic_name, partitions)
+              missing = never_committed(partitions)
+
               {
                 consumer_group_id: consumer_group_id,
                 topic_name: topic_name,
@@ -81,7 +110,9 @@ module Karafka
                 max_lag: topic.max_lag,
                 max_lag_partition: topic.max_lag_partition_id,
                 avg_lag: topic.avg_lag,
-                partition_count: topic.partitions_count
+                partition_count: topic.partitions_count,
+                never_committed_partitions: missing.size,
+                never_committed_messages: missing.sum { |id| retained.fetch(id) }
               }
             end
           end

@@ -69,6 +69,38 @@ describe_current do
       assert_equal(JSON.parse(structured.to_json), JSON.parse(result.dig(:content, 0, :text)))
     end
 
+    context "when another group never committed on the topic" do
+      let(:new_group) { "it-cluster-lags-new-#{SecureRandom.uuid}" }
+
+      before do
+        name = new_group
+        topic_name = lagging_topic
+
+        draw_routes do
+          consumer_group(name) { topic(topic_name) { consumer Karafka::BaseConsumer } }
+        end
+      end
+
+      it "tells how many messages the topic holds and puts it before the smaller lag" do
+        row = row_of(new_group, lagging_topic)
+
+        assert_equal(-1, row[:total_lag])
+        assert_equal(1, row[:never_committed_partitions])
+        assert_equal(100, row[:never_committed_messages])
+
+        groups = structured[:topics].map { |details| details[:consumer_group_id] }
+
+        assert_operator(groups.index(new_group), :<, groups.index(lagging_group))
+      end
+
+      it "does not count the committed partitions" do
+        row = row_of(lagging_group, lagging_topic)
+
+        assert_equal(0, row[:never_committed_partitions])
+        assert_equal(0, row[:never_committed_messages])
+      end
+    end
+
     context "when filtering by the consumer group" do
       let(:arguments) { { "consumer_group_id" => lagging_group } }
 

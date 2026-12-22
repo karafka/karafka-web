@@ -37,6 +37,7 @@ module Karafka
           # consumers report
           class Partitions < Base
             include Listing
+            include NeverCommitted
 
             tool(
               "karafka_partitions",
@@ -45,8 +46,11 @@ module Karafka
                 committed_offset from Kafka and, in consumer, what the process that consumes it reports. A
                 consumer of null means that no running process reports the partition. Use it to find the
                 stuck partition and its process, the partition to pause or resume and the offsets for a
-                seek. Lags are in messages, times in milliseconds. A lag of -1 means the group never
-                committed an offset there. poll_state other than active means paused.
+                seek. Lags are in messages, times in milliseconds. A lag of -1 means the group has no
+                committed offset there (it never committed or the offset expired), and
+                never_committed_messages then tells how many messages the partition holds: all of them
+                wait when the consumer starts from the earliest offset, none when from the latest.
+                poll_state other than active means paused.
               TEXT
               contract: Contracts::Partitions.new,
               required: %w[consumer_group_id topic_name],
@@ -86,12 +90,20 @@ module Karafka
                   "Call karafka_routing or karafka_cluster_lags to list the consumer groups"
               end
 
-              rows = ids.sort.map { |id| row(id, committed[id], reported[id]) }
+              never_committed = committed.select { |_, details| details.fetch(:offset).negative? }.keys
+              retained = retained_messages(topic_name => never_committed).fetch(topic_name, {})
+
+              rows = ids.sort.map do |id|
+                row(id, committed[id], retained.fetch(id, 0), reported[id])
+              end
 
               {
                 consumer_group_id: consumer_group_id,
                 topic_name: topic_name,
-                **list(:partitions, rows.sort_by { |row| -row[:lag] })
+                **list(
+                  :partitions,
+                  rows.sort_by { |row| [-backlog(*row.values_at(:lag, :never_committed_messages)), row[:partition]] }
+                )
               }
             end
 
@@ -130,13 +142,16 @@ module Karafka
 
             # @param id [Integer] partition
             # @param committed [Hash, nil] offset and lag from Kafka
+            # @param never_committed_messages [Integer] messages of the partition when it has no
+            #   committed offset, otherwise 0
             # @param reported [Web::Ui::Models::Partition, nil] partition from the consumers reports
             # @return [Hash] partition details
-            def row(id, committed, reported)
+            def row(id, committed, never_committed_messages, reported)
               {
                 partition: id,
                 lag: committed ? committed.fetch(:lag) : -1,
                 committed_offset: committed ? committed.fetch(:offset) : -1,
+                never_committed_messages: never_committed_messages,
                 consumer: reported && consumer(reported)
               }
             end

@@ -48,7 +48,27 @@ describe_current do
       assert_equal([1, 0, 2], partitions.map { |row| row[:partition] })
       assert_equal([15, 6, -1], partitions.map { |row| row[:lag] })
       assert_equal([5, 4, -1], partitions.map { |row| row[:committed_offset] })
+      assert_equal([0, 0, 0], partitions.map { |row| row[:never_committed_messages] })
       assert(partitions.all? { |row| row[:consumer].nil? })
+    end
+
+    context "when a partition without a committed offset has messages" do
+      before { produce_many(topic_name, Array.new(30, &:to_s), partition: 2) }
+
+      it "tells how many and puts it before the smaller lags" do
+        assert_equal([2, 1, 0], partitions.map { |row| row[:partition] })
+        assert_equal([-1, 15, 6], partitions.map { |row| row[:lag] })
+        assert_equal([30, 0, 0], partitions.map { |row| row[:never_committed_messages] })
+      end
+
+      context "when Kafka already deleted some of them" do
+        before { Karafka::Admin.delete_records(topic_name => [{ partition: 2, offset: 20 }]) }
+
+        it "counts only those it still has" do
+          assert_equal([1, 2, 0], partitions.map { |row| row[:partition] })
+          assert_equal([0, 10, 0], partitions.map { |row| row[:never_committed_messages] })
+        end
+      end
     end
 
     context "when consumers never reported their state" do
