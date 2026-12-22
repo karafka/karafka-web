@@ -40,8 +40,8 @@ module Karafka
             tool(
               "karafka_disable_all_recurring_tasks",
               <<~TEXT.tr("\n", " ").strip,
-                Disables all recurring tasks so none runs on its schedule, as the Web UI Disable
-                All action does. The command is sent asynchronously.
+                Disables all recurring tasks, so none runs until it is enabled again. It applies
+                asynchronously: check enabled in karafka_recurring_tasks.
               TEXT
               contract: Contracts::NoArguments.new,
               operation: :produce,

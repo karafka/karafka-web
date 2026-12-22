@@ -137,6 +137,17 @@ describe_current do
       end
     end
 
+    context "when it is a dry run" do
+      let(:arguments) { { consumer_group_id: consumer_group_id, topic_name: topic_name, dry_run: true } }
+
+      it "tells what it would delete without deleting" do
+        assert(data["dry_run"])
+        refute(data["deleted"])
+        assert_equal([1, 2], data["partitions"].map { |partition| partition["offset"] })
+        assert_equal({ 0 => 1, 1 => 2 }, committed)
+      end
+    end
+
     context "when called" do
       it "deletes the offsets and audits it" do
         structured = data

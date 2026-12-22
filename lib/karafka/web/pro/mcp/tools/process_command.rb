@@ -77,7 +77,7 @@ module Karafka
             def fetch
               process_id = @arguments[:process_id]
 
-              Commanding::Dispatcher.request(
+              handle = Commanding::Dispatcher.request(
                 self.class.command.name,
                 {},
                 matchers: process_id ? { process_id: process_id } : {}
@@ -85,6 +85,7 @@ module Karafka
 
               {
                 dispatched: true,
+                command_offset: wait_for(handle),
                 command: self.class.command.name,
                 processes: process_id ? [process_id] : "all"
               }

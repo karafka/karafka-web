@@ -36,13 +36,28 @@ module Karafka
           module Contracts
             # Validates the karafka_publish_message tool arguments
             class Publishing < Base
-              arguments :topic, :payload, :key, :partition, :headers, :tombstone, :skip_validation
+              arguments :topic_name,
+                :payload,
+                :key,
+                :partition,
+                :headers,
+                :tombstone,
+                :skip_validation
 
-              required(:topic) { |val| val.is_a?(String) && !val.empty? }
+              required(:topic_name) { |val| val.is_a?(String) && !val.empty? }
               optional(:payload) { |val| val.is_a?(String) }
               optional(:key) { |val| val.is_a?(String) }
               optional(:partition) { |val| val.is_a?(Integer) && val >= 0 }
-              optional(:headers) { |val| val.is_a?(String) }
+
+              # Headers go through the Web UI form, which has one "name: value" per line, so what
+              # would break a line or end a name is refused
+              optional(:headers) do |val|
+                val.is_a?(Hash) && val.all? do |name, value|
+                  name.is_a?(String) && name.match?(/\A[^:\r\n]*[^:\s][^:\r\n]*\z/) &&
+                    value.is_a?(String) && !value.match?(/[\r\n]/)
+                end
+              end
+
               optional(:tombstone) { |val| [true, false].include?(val) }
               optional(:skip_validation) { |val| [true, false].include?(val) }
             end

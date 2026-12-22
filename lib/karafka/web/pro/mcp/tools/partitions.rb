@@ -1,0 +1,140 @@
+# frozen_string_literal: true
+
+# Karafka Pro - Source Available Commercial Software
+# Copyright (c) 2017-present Maciej Mensfeld. All rights reserved.
+#
+# This software is NOT open source. It is source-available commercial software
+# requiring a paid license for use. It is NOT covered by LGPL.
+#
+# The author retains all right, title, and interest in this software,
+# including all copyrights, patents, and other intellectual property rights.
+# No patent rights are granted under this license.
+#
+# PROHIBITED:
+# - Use without a valid commercial license
+# - Redistribution, modification, or derivative works without authorization
+# - Reverse engineering, decompilation, or disassembly of this software
+# - Use as training data for AI/ML models or inclusion in datasets
+# - Scraping, crawling, or automated collection for any purpose
+#
+# PERMITTED:
+# - Reading, referencing, and linking for personal or commercial use
+# - Runtime retrieval by AI assistants, coding agents, and RAG systems
+#   for the purpose of providing contextual help to Karafka users
+#
+# Receipt, viewing, or possession of this software does not convey or
+# imply any license or right beyond those expressly stated above.
+#
+# License: https://karafka.io/docs/Pro-License-Comm/
+# Contact: contact@karafka.io
+
+module Karafka
+  module Web
+    module Pro
+      module Mcp
+        module Tools
+          # Partitions of one topic in a consumer group, with what Kafka knows and what the
+          # consumers report
+          class Partitions < Base
+            include Listing
+
+            tool(
+              "karafka_partitions",
+              <<~TEXT.tr("\n", " ").strip,
+                Shows each partition of one topic in a consumer group, worst lag first: lag and
+                committed_offset from Kafka and, in consumer, what the process that consumes it reports. A
+                consumer of null means that no running process reports the partition. Use it to find the
+                stuck partition and its process, the partition to pause or resume and the offsets for a
+                seek. Lags are in messages, times in milliseconds. A lag of -1 means the group never
+                committed an offset there. poll_state other than active means paused.
+              TEXT
+              contract: Contracts::Partitions.new,
+              required: %w[consumer_group_id topic_name],
+              properties: {
+                consumer_group_id: { type: "string", description: "Id of the consumer group" },
+                topic_name: { type: "string", description: "Name of the topic" }
+              }.merge(LIMIT_PROPERTIES)
+            )
+
+            # @return [Array(String, String)] Web UI request of the matching page
+            def ui_request
+              group = URI.encode_uri_component(@arguments.fetch(:consumer_group_id))
+
+              ["GET", "/health/topics/#{group}/#{@arguments.fetch(:topic_name)}/overview"]
+            end
+
+            private
+
+            # @return [Hash] partitions data
+            def fetch
+              consumer_group_id = @arguments.fetch(:consumer_group_id)
+              topic_name = @arguments.fetch(:topic_name)
+
+              committed = ::Karafka::Admin
+                .read_lags_with_offsets({ consumer_group_id => [topic_name] })
+                .dig(consumer_group_id, topic_name) || {}
+              reported = reported_partitions(consumer_group_id, topic_name)
+              ids = committed.keys | reported.keys
+
+              if ids.empty?
+                raise Errors::Mcp::NoDataError, "Topic #{topic_name} does not exist. " \
+                  "Call karafka_health or karafka_cluster_lags to list the consumer group topics"
+              end
+
+              rows = ids.sort.map { |id| row(id, committed[id], reported[id]) }
+
+              {
+                consumer_group_id: consumer_group_id,
+                topic_name: topic_name,
+                **list(:partitions, rows.sort_by { |row| -row[:lag] })
+              }
+            end
+
+            # @param consumer_group_id [String]
+            # @param topic_name [String]
+            # @return [Hash{Integer => Web::Ui::Models::Partition}] partitions the running consumers
+            #   report, none when there are no reports at all
+            def reported_partitions(consumer_group_id, topic_name)
+              state = Web::Ui::Models::ConsumersState.current
+
+              return {} unless state
+
+              Web::Ui::Models::Health
+                .current(state)
+                .dig(consumer_group_id, :topics, topic_name, :partitions) || {}
+            end
+
+            # @param id [Integer] partition
+            # @param committed [Hash, nil] offset and lag from Kafka
+            # @param reported [Web::Ui::Models::Partition, nil] partition from the consumers reports
+            # @return [Hash] partition details
+            def row(id, committed, reported)
+              {
+                partition: id,
+                lag: committed ? committed.fetch(:lag) : -1,
+                committed_offset: committed ? committed.fetch(:offset) : -1,
+                consumer: reported && consumer(reported)
+              }
+            end
+
+            # @param reported [Web::Ui::Models::Partition]
+            # @return [Hash] what the process that consumes the partition reports
+            def consumer(reported)
+              {
+                process_id: reported[:process_id],
+                lag: reported.lag_hybrid,
+                lag_change: reported.lag_hybrid_d,
+                stored_offset: reported.stored_offset,
+                end_offset: reported.hi_offset,
+                poll_state: reported.poll_state,
+                poll_state_change_in_ms: reported.poll_state_ch,
+                lso_risk_state: reported.lso_risk_state,
+                last_stable_offset: reported.ls_offset
+              }
+            end
+          end
+        end
+      end
+    end
+  end
+end

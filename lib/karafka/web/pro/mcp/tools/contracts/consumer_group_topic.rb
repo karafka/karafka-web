@@ -36,10 +36,11 @@ module Karafka
           module Contracts
             # Validates the arguments of the tools that change a consumer group topic
             class ConsumerGroupTopic < Base
-              arguments :consumer_group_id, :topic_name
+              arguments :consumer_group_id, :topic_name, :dry_run
 
               required(:consumer_group_id) { |val| val.is_a?(String) && !val.empty? }
               required(:topic_name) { |val| val.is_a?(String) && !val.empty? }
+              optional(:dry_run) { |val| [true, false].include?(val) }
             end
           end
         end

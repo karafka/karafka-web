@@ -36,11 +36,15 @@ module Karafka
           module Contracts
             # Validates the karafka_metrics tool arguments
             class Metrics < Base
-              arguments :range
+              arguments :range, :consumer_group_id, :topic_name, :limit
 
               optional(:range) do |val|
                 Web::Ui::Controllers::Requests::Params::ALLOWED_RANGES.include?(val)
               end
+
+              optional(:consumer_group_id) { |val| val.is_a?(String) && !val.empty? }
+              optional(:topic_name) { |val| val.is_a?(String) && !val.empty? }
+              optional(:limit) { |val| val.is_a?(Integer) && val.between?(1, Tools::Listing::MAX_LIMIT) }
             end
           end
         end

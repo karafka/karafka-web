@@ -114,6 +114,18 @@ describe_current do
     end
   end
 
+  context "when it is a dry run" do
+    let(:arguments) { { topic_name: topic_name, partition_count: 3, dry_run: true } }
+
+    it "tells what it would do without adding partitions" do
+      assert_equal(
+        { "dry_run" => true, "started" => false, "topic_name" => topic_name, "from" => 2, "to" => 3 },
+        data
+      )
+      assert_equal(2, partition_count)
+    end
+  end
+
   context "when called" do
     it "adds the partitions and audits it" do
       assert_equal(

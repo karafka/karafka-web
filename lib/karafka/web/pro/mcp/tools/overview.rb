@@ -38,9 +38,12 @@ module Karafka
             tool(
               "karafka_overview",
               <<~TEXT.tr("\n", " ").strip,
-                Current state of the Karafka consumers, as on the Web UI dashboard: processed
-                messages, batches and jobs, total lag, busy and pending jobs, errors, retries,
-                dead messages, processes, workers, memory usage, utilization and listeners.
+                Current totals over all consumer processes: processed messages, batches and jobs,
+                errors, retries and dead messages since the counters started, plus the current
+                total lag (in messages), busy and pending jobs, processes, workers, listeners,
+                memory usage (kB) and utilization (% of the workers time). Use it to see whether
+                anything is wrong, then karafka_health for lags or karafka_errors_list for errors.
+                For changes over time use karafka_metrics.
               TEXT
               contract: Contracts::NoArguments.new
             )

@@ -35,16 +35,17 @@ module Karafka
         module Tools
           # Dead letter queue topics, as on the Web UI DLQ page
           class DeadLetterQueues < Base
+            include Listing
+
             tool(
               "karafka_dead_letter_queues",
               <<~TEXT.tr("\n", " ").strip,
-                Dead letter queue topics, as on the Web UI DLQ page: topics that the routing uses
-                as dead letter queues and topics matching the Web UI DLQ patterns, with their
-                partition count, sorted by name. Use karafka_topic_messages to browse their
-                messages.
+                Names and partition counts of the dead letter queue topics: those the routing uses
+                and those that match the configured name patterns. When the messages tools are
+                enabled, read their messages with karafka_topic_messages.
               TEXT
-              contract: Contracts::NoArguments.new,
-              messages: true
+              contract: Contracts::Listing.new,
+              properties: LIMIT_PROPERTIES
             )
 
             # @return [Array(String, String)] Web UI request of the matching page
@@ -56,11 +57,11 @@ module Karafka
 
             # @return [Hash] dead letter queue topics
             def fetch
-              {
-                topics: Ui::Lib::DeadLetterQueues.topics.map do |topic|
-                  { topic_name: topic[:topic_name], partition_count: topic[:partition_count] }
-                end
-              }
+              topics = Ui::Lib::DeadLetterQueues.topics.map do |topic|
+                { topic_name: topic[:topic_name], partition_count: topic[:partition_count] }
+              end
+
+              list(:topics, topics)
             end
           end
         end

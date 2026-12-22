@@ -35,14 +35,23 @@ module Karafka
         module Tools
           # Topics of the cluster, as on the Web UI Topics page
           class Topics < Base
+            include Listing
+
             tool(
               "karafka_topics",
               <<~TEXT.tr("\n", " ").strip,
-                Topics of the Kafka cluster, as on the Web UI Topics page: name and partition
-                count of each topic, sorted by name. Internal topics (starting with __) are listed
-                only when the Web UI shows them. Use karafka_topic_configs to read a topic configs.
+                Names and partition counts of the topics in the Kafka cluster, sorted by name. Use
+                name_contains to narrow them down. Internal topics (starting with __) are listed
+                only when the Web UI is set to show them. For the topics this application consumes
+                use karafka_routing, for the settings of a topic karafka_topic_configs.
               TEXT
-              contract: Contracts::NoArguments.new
+              contract: Contracts::ClusterTopics.new,
+              properties: {
+                name_contains: {
+                  type: "string",
+                  description: "Only topics with this text in the name (case-sensitive)"
+                }
+              }.merge(LIMIT_PROPERTIES)
             )
 
             # @return [Array(String, String)] Web UI request of the matching page
@@ -60,11 +69,15 @@ module Karafka
                 topics.delete_if { |topic| topic[:topic_name].start_with?("__") }
               end
 
-              {
-                topics: topics.map do |topic|
-                  { topic_name: topic[:topic_name], partition_count: topic[:partition_count] }
-                end
-              }
+              if @arguments.key?(:name_contains)
+                topics = topics.select { |topic| topic[:topic_name].include?(@arguments[:name_contains]) }
+              end
+
+              rows = topics.map do |topic|
+                { topic_name: topic[:topic_name], partition_count: topic[:partition_count] }
+              end
+
+              list(:topics, rows)
             end
           end
         end

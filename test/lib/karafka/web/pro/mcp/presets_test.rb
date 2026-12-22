@@ -113,6 +113,7 @@ describe_current do
           karafka_trigger_recurring_task
           karafka_republish_message
           karafka_quiet_all_processes
+          karafka_stop_process
           karafka_stop_all_processes
           karafka_seek_partition
           karafka_enable_all_recurring_tasks

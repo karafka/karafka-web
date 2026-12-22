@@ -34,40 +34,72 @@ describe_current do
   let(:structured) { result.fetch(:structuredContent) }
 
   context "when there is state" do
-    let(:consumer_group) { structured.dig(:consumer_groups, "example_app6_app") }
+    let(:rows) { structured.fetch(:topics) }
+    let(:lagging) { rows.first }
 
-    it "returns the per-topic health without partition details" do
+    it "returns a row per consumer group topic, the worst lag first" do
       refute(result[:isError])
-      assert_equal(%w[default test2 visits], consumer_group.fetch(:topics).keys)
-
-      consumer_group.fetch(:topics).each_value do |topic|
-        refute_includes(topic.keys, :partitions)
-      end
-
+      assert_equal(3, structured[:total_count])
+      refute(structured[:truncated])
+      assert_equal(%w[default test2 visits], rows.map { |row| row[:topic_name] }.sort)
+      assert_equal(rows.map { |row| row[:total_lag] }.sort.reverse, rows.map { |row| row[:total_lag] })
       assert_equal(JSON.parse(structured.to_json), JSON.parse(result.dig(:content, 0, :text)))
     end
 
     it "maps the aggregated topic health" do
-      assert_in_delta(2_690_818_656.575513, consumer_group[:rebalanced_at])
-
-      topic = consumer_group.dig(:topics, "default")
-
-      assert_equal("default", topic[:name])
-      assert_equal(1, topic[:partitions_count])
-      assert_equal(213_731_273, topic[:lag_hybrid])
-      assert_equal(-3, topic[:lag_hybrid_d])
-      assert_equal(213_731_273, topic[:max_lag])
-      assert_equal(0, topic[:max_lag_partition_id])
-      assert_equal(:active, topic[:lso_risk_state])
-      assert_equal(0, topic[:paused_count])
+      assert_equal("example_app6_app", lagging[:consumer_group_id])
+      assert_equal("default", lagging[:topic_name])
+      assert_in_delta(2_690_818_656.575513, lagging[:rebalanced_at])
+      assert_equal(1, lagging[:partition_count])
+      assert_equal(213_731_273, lagging[:total_lag])
+      assert_equal(-3, lagging[:lag_change])
+      assert_equal(213_731_273, lagging[:max_lag])
+      assert_equal(0, lagging[:max_lag_partition])
+      assert_equal(:active, lagging[:lso_risk_state])
+      assert_equal(0, lagging[:paused_partitions])
     end
 
     it "marks topics without lag data" do
-      topic = consumer_group.dig(:topics, "test2")
+      row = rows.find { |details| details[:topic_name] == "test2" }
 
-      assert_equal(0, topic[:measurable_count])
-      assert_equal(-1, topic[:lag_hybrid])
-      assert_equal(-1, topic[:max_lag_partition_id])
+      assert_equal(-1, row[:total_lag])
+      assert_equal(-1, row[:max_lag_partition])
+    end
+
+    context "when there are more topics than the limit" do
+      let(:arguments) { { "limit" => 1 } }
+
+      it "returns the worst one and says that there are more" do
+        assert_equal(%w[default], rows.map { |row| row[:topic_name] })
+        assert_equal(3, structured[:total_count])
+        assert(structured[:truncated])
+      end
+    end
+
+    context "when filtering by the topic" do
+      let(:arguments) { { "topic_name" => "visits" } }
+
+      it { assert_equal(%w[visits], rows.map { |row| row[:topic_name] }) }
+    end
+
+    context "when filtering by another consumer group" do
+      let(:arguments) { { "consumer_group_id" => "other" } }
+
+      it { assert_empty(rows) }
+    end
+  end
+
+  context "when the limit is out of range" do
+    [0, 201, "5"].each do |limit|
+      context "when it is #{limit.inspect}" do
+        let(:arguments) { { "limit" => limit } }
+
+        it do
+          error = assert_raises(Karafka::Web::Errors::Mcp::InvalidArgumentsError) { result }
+
+          assert_equal("limit must be an integer from 1 to 200", error.message)
+        end
+      end
     end
   end
 
@@ -80,7 +112,7 @@ describe_current do
     end
   end
 
-  context "when arguments are given" do
+  context "when an unknown argument is given" do
     let(:arguments) { { "topic" => "test" } }
 
     it { assert_raises(Karafka::Web::Errors::Mcp::InvalidArgumentsError) { result } }

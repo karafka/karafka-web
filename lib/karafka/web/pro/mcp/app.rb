@@ -53,9 +53,9 @@ module Karafka
 
           before do
             # If policies extension is not loaded, allow as this is the default.
-            # MCP sends everything as a POST, so the policy gets the access to the endpoint as a GET.
-            # Otherwise a policy that allows only reads would refuse the read-only tools too. Each
-            # tool call is then checked as the request of its Web UI page or action
+            # MCP sends everything as a POST, so the policy gets the access to the endpoint as a
+            # GET. Otherwise a policy that allows only reads would refuse the read-only tools too.
+            # Each tool call is then checked as the request of its Web UI page or action
             next if !Web.config.ui.respond_to?(:policies) ||
               Web.config.ui.policies.requests.allow?(env.merge("REQUEST_METHOD" => "GET"))
 

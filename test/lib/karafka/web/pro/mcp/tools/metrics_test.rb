@@ -38,7 +38,32 @@ describe_current do
       refute(result[:isError])
       assert_equal("seconds", structured[:range])
       refute_empty(structured[:aggregated])
-      assert_kind_of(Hash, structured[:topics])
+      assert_kind_of(Array, structured[:topics])
+    end
+
+    it "summarizes each topic without its samples" do
+      refute_empty(structured[:topics])
+
+      structured[:topics].each do |topic|
+        assert_equal(%i[first last max min], topic[:lag].keys.sort)
+        refute(topic.key?(:samples))
+      end
+    end
+  end
+
+  context "when asking for one topic" do
+    let(:listed) { described_class.new({}).call.dig(:structuredContent, :topics).first }
+    let(:arguments) do
+      { "topic_name" => listed[:topic_name], "consumer_group_id" => listed[:consumer_group_id] }
+    end
+
+    it "returns its samples, which match the summary" do
+      assert_equal(1, structured[:topics].size)
+
+      topic = structured[:topics].first
+      lags = topic[:samples].filter_map { |_time, metrics| metrics[:lag_hybrid] }
+
+      assert_equal({ first: lags.first, last: lags.last, min: lags.min, max: lags.max }, topic[:lag])
     end
   end
 

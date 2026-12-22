@@ -36,11 +36,12 @@ module Karafka
           module Contracts
             # Validates the arguments of the tools that point to a message offset
             class Message < Base
-              arguments :topic_name, :partition, :offset
+              arguments :topic_name, :partition, :offset, :dry_run
 
               required(:topic_name) { |val| val.is_a?(String) && !val.empty? }
               required(:partition) { |val| val.is_a?(Integer) && val >= 0 }
               required(:offset) { |val| val.is_a?(Integer) && val >= 0 }
+              optional(:dry_run) { |val| [true, false].include?(val) }
             end
           end
         end

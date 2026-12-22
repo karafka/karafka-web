@@ -33,7 +33,7 @@ describe_current do
 
   let(:topic) { create_topic }
   let(:target_topic) { shared_topic(:target) }
-  let(:arguments) { { topic: topic, partition: 0, offset: 0, target_topic: target_topic } }
+  let(:arguments) { { topic_name: topic, partition: 0, offset: 0, target_topic_name: target_topic } }
   let(:policy) { Karafka::Web.config.ui.policies.messages }
   let(:copies) { messages_since_start(target_topic, 10) }
 
@@ -84,13 +84,13 @@ describe_current do
   end
 
   context "when the source message does not exist" do
-    let(:arguments) { { topic: topic, partition: 0, offset: 10, target_topic: target_topic } }
+    let(:arguments) { { topic_name: topic, partition: 0, offset: 10, target_topic_name: target_topic } }
 
     it { assert_equal("No source message under these coordinates", tool_error) }
   end
 
   context "when it targets the audit topic" do
-    let(:arguments) { { topic: topic, partition: 0, offset: 0, target_topic: audit_topic } }
+    let(:arguments) { { topic_name: topic, partition: 0, offset: 0, target_topic_name: audit_topic } }
 
     it { assert_equal("The trails topic cannot be changed through MCP", tool_error) }
   end
@@ -98,7 +98,7 @@ describe_current do
   context "when it replays a command from the commands topic" do
     let(:topic) { shared_topic(:commands) }
     let(:offset) { Karafka::Admin.read_watermark_offsets(topic, 0).last - 1 }
-    let(:arguments) { { topic: topic, partition: 0, offset: offset, target_topic: topic } }
+    let(:arguments) { { topic_name: topic, partition: 0, offset: offset, target_topic_name: topic } }
 
     before do
       Karafka::Web.config.topics.consumers.commands.name = topic
@@ -153,7 +153,7 @@ describe_current do
   end
 
   context "when the target topic does not exist" do
-    let(:arguments) { { topic: topic, partition: 0, offset: 0, target_topic: generate_topic_name } }
+    let(:arguments) { { topic_name: topic, partition: 0, offset: 0, target_topic_name: generate_topic_name } }
 
     it "says so, as the Web UI does" do
       assert(result["isError"])

@@ -206,5 +206,9 @@
   "test/lib/karafka/web/pro/ui/helpers/tailwind_helper_test.rb": 0.05,
   "test/lib/karafka/web/pro/ui/helpers/time_helper_test.rb": 0.05,
   "test/lib/karafka/web/pro/ui/models/message_test.rb": 3.0,
-  "test/lib/karafka/web/pro/ui/models/processes_test.rb": 0.05
+  "test/lib/karafka/web/pro/ui/models/processes_test.rb": 0.05,
+  "test/lib/karafka/web/pro/mcp/tools/partitions_test.rb": 5.0,
+  "test/lib/karafka/web/pro/mcp/tools/recurring_tasks_test.rb": 1.5,
+  "test/lib/karafka/web/pro/mcp/tools/command_results_test.rb": 2.5,
+  "test/lib/karafka/web/pro/mcp/tools/stop_process_test.rb": 1.7
 }

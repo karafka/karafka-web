@@ -36,7 +36,21 @@ describe_current do
   context "when the cluster has topics" do
     let(:listed_topic) { create_topic(partitions: 2) }
 
+    let(:arguments) { { "name_contains" => listed_topic } }
+
     before { listed_topic }
+
+    context "when there are more topics than the limit" do
+      let(:arguments) { { "limit" => 1 } }
+
+      before { create_topic }
+
+      it do
+        assert_equal(1, structured[:topics].size)
+        assert_operator(structured[:total_count], :>, 1)
+        assert(structured[:truncated])
+      end
+    end
 
     it "lists them sorted with their partition count" do
       refute(result[:isError])
@@ -51,6 +65,7 @@ describe_current do
 
   context "when internal topics are hidden" do
     let(:internal_topic) { create_topic(topic_name: "__#{generate_topic_name}") }
+    let(:arguments) { { "name_contains" => internal_topic } }
 
     before { internal_topic }
 
@@ -62,6 +77,7 @@ describe_current do
 
   context "when internal topics are visible" do
     let(:internal_topic) { create_topic(topic_name: "__#{generate_topic_name}") }
+    let(:arguments) { { "name_contains" => internal_topic } }
 
     before do
       internal_topic

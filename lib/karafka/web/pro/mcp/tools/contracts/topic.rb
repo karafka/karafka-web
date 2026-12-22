@@ -36,9 +36,19 @@ module Karafka
           module Contracts
             # Validates the arguments of the tools that change one topic
             class Topic < Base
-              arguments :topic_name
+              arguments :topic_name, :expected_partition_count, :dry_run
 
               required(:topic_name) { |val| val.is_a?(String) && !val.empty? }
+              optional(:expected_partition_count) { |val| val.is_a?(Integer) && val >= 1 }
+              optional(:dry_run) { |val| [true, false].include?(val) }
+
+              # Shows that the agent looked at the topic it is about to delete
+              virtual do |data, errors|
+                next unless errors.empty?
+                next if data[:dry_run] || data.key?(:expected_partition_count)
+
+                [[%i[expected_partition_count], :missing]]
+              end
             end
           end
         end

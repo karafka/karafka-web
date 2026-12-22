@@ -38,9 +38,10 @@ module Karafka
             tool(
               "karafka_pause_topic",
               <<~TEXT.tr("\n", " ").strip,
-                Pauses all partitions of a topic in a consumer group, on the processes that
-                consume them, as the Web UI topic pause action does. The command is sent
-                asynchronously.
+                Pauses all partitions of a topic in a consumer group, on all the processes that
+                consume them. The lag of the topic grows meanwhile. karafka_resume_topic reverts
+                it. The process applies it asynchronously: call karafka_command_results with the
+                returned command_offset to check the outcome.
               TEXT
               contract: Contracts::TopicPause.new,
               operation: :produce,

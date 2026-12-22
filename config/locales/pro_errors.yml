@@ -104,12 +104,17 @@ en:
     mcp_tools:
       missing: must be present
       arguments_unknown: contain an unknown argument
+      limit_format: must be an integer from 1 to 200
+      name_contains_format: must be a non-empty string
+      command_offset_format: must be an integer that is 0 or greater
+      dry_run_format: must be true or false
+      expected_partition_count_format: must be an integer that is 1 or greater
+      expected_partition_count_missing: must be present unless dry_run is true
       range_format: must be one of seconds, minutes, hours, days
       page_format: must be an integer that is 1 or greater
       partition_format: must be an integer that is 0 or greater
       offset_format: must be an integer that is 0 or greater
       process_id_format: must be a non-empty string
-      topic_format: must be a non-empty string
       topic_name_format: must be a valid Kafka topic name
       consumer_group_id_format: must be a non-empty string
       duration_format: must be an integer that is 0 or greater
@@ -121,10 +126,10 @@ en:
       partition_count_format: must be an integer that is 1 or greater
       payload_format: must be a string
       key_format: must be a string
-      headers_format: must be a string
+      headers_format: must be an object with string values, without line breaks and without a colon in the names
       tombstone_format: must be true or false
       skip_validation_format: must be true or false
-      target_topic_format: must be a non-empty string
+      target_topic_name_format: must be a non-empty string
       target_partition_format: must be an integer that is 0 or greater
       include_source_headers_format: must be true or false
       topic_id_format: must be a non-empty string

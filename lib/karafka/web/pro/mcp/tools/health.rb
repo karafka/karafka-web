@@ -35,16 +35,20 @@ module Karafka
         module Tools
           # Per-topic health from the consumers reports, as on the Web UI Health page
           class Health < Base
+            include Listing
+
             tool(
               "karafka_health",
               <<~TEXT.tr("\n", " ").strip,
-                Per consumer group and topic health reported by the running consumers, as on the
-                Web UI Health page: total, max and average lag, lag change, the partition with the
-                highest lag, LSO risk state, paused partitions and partitions without data. Lag
-                values of -1 mean not available yet. The lag change can be negative, so use
-                measurable_count to check if any partition has lag data.
+                Finds which topics lag, are paused or are stuck, one row per consumer group and topic, worst
+                total lag first. It uses the reports of running consumers, so it also knows pauses and
+                stuck transactions (lso_risk_state other than active), but it misses topics nobody
+                consumes: use karafka_cluster_lags for those. Lags are in messages and -1 means not known
+                yet. lag_change is the change between the last two reports: positive means falling behind.
+                Next: karafka_partitions for the partitions of one topic.
               TEXT
-              contract: Contracts::NoArguments.new
+              contract: Contracts::GroupTopics.new,
+              properties: GROUP_TOPICS_PROPERTIES
             )
 
             # @return [Array(String, String)] Web UI request of the matching page
@@ -56,17 +60,37 @@ module Karafka
 
             # @return [Hash] health data
             def fetch
-              state = Web::Ui::Models::ConsumersState.current!
-              stats = Ui::Models::Health::TopicsAggregation.call(state)
+              stats = Ui::Models::Health::TopicsAggregation.call(Web::Ui::Models::ConsumersState.current!)
 
-              consumer_groups = stats.transform_values do |details|
-                {
-                  rebalanced_at: details[:rebalanced_at],
-                  topics: details[:topics].transform_values(&:to_h)
-                }
+              rows = stats.flat_map do |consumer_group_id, details|
+                topics = details[:topics].select { |name, _| listed?(consumer_group_id, name) }
+
+                topics.map { |name, topic| row(consumer_group_id, name, topic, details[:rebalanced_at]) }
               end
 
-              { consumer_groups: consumer_groups }
+              list(:topics, rows.sort_by { |row| -row[:total_lag] })
+            end
+
+            # @param consumer_group_id [String]
+            # @param topic_name [String]
+            # @param topic [Ui::Models::Health::AggregatedTopic]
+            # @param rebalanced_at [Float] time of the last rebalance of the consumer group
+            # @return [Hash] health of one consumer group topic
+            def row(consumer_group_id, topic_name, topic, rebalanced_at)
+              {
+                consumer_group_id: consumer_group_id,
+                topic_name: topic_name,
+                total_lag: topic.total_lag,
+                lag_change: topic.lag_hybrid_d,
+                max_lag: topic.max_lag,
+                max_lag_partition: topic.max_lag_partition_id,
+                avg_lag: topic.avg_lag,
+                lso_risk_state: topic.lso_risk_state,
+                paused_partitions: topic.paused_count,
+                partition_count: topic.partitions_count,
+                partitions_without_data: topic.no_data_count,
+                rebalanced_at: rebalanced_at
+              }
             end
           end
         end

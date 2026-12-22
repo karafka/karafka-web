@@ -36,10 +36,11 @@ module Karafka
           module Contracts
             # Validates the karafka_repartition_topic tool arguments
             class TopicRepartitioning < Base
-              arguments :topic_name, :partition_count
+              arguments :topic_name, :partition_count, :dry_run
 
               required(:topic_name) { |val| val.is_a?(String) && !val.empty? }
               required(:partition_count) { |val| val.is_a?(Integer) && val >= 1 }
+              optional(:dry_run) { |val| [true, false].include?(val) }
             end
           end
         end

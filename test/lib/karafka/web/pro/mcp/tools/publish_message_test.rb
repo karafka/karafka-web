@@ -32,7 +32,7 @@ describe_current do
   include McpToolsHelper
 
   let(:topic) { create_topic(partitions: 2) }
-  let(:arguments) { { topic: topic, payload: "hello", key: "k1", partition: 1, headers: "a: b" } }
+  let(:arguments) { { topic_name: topic, payload: "hello", key: "k1", partition: 1, headers: { "a" => "b" } } }
   let(:policy) { Karafka::Web.config.ui.policies.messages }
   let(:messages) { Karafka::Admin.read_topic(topic, 1, 10) }
 
@@ -86,19 +86,19 @@ describe_current do
   end
 
   context "when it targets the audit topic" do
-    let(:arguments) { { topic: audit_topic, payload: "x" } }
+    let(:arguments) { { topic_name: audit_topic, payload: "x" } }
 
     it { assert_equal("The trails topic cannot be changed through MCP", tool_error) }
   end
 
   context "when the topic does not exist" do
-    let(:arguments) { { topic: SecureRandom.uuid, payload: "x" } }
+    let(:arguments) { { topic_name: SecureRandom.uuid, payload: "x" } }
 
     it { assert(result["isError"]) }
   end
 
   context "when the partition does not exist" do
-    let(:arguments) { { topic: topic, payload: "x", partition: 5 } }
+    let(:arguments) { { topic_name: topic, payload: "x", partition: 5 } }
 
     it "fails as the Web UI form without publishing" do
       assert(result["isError"])
@@ -117,7 +117,7 @@ describe_current do
 
   context "when called" do
     it "publishes the message and audits it" do
-      assert_equal({ "topic" => topic, "partition" => 1, "offset" => 0 }, data)
+      assert_equal({ "topic_name" => topic, "partition" => 1, "offset" => 0 }, data)
 
       message = messages.first
 
@@ -129,8 +129,21 @@ describe_current do
     end
   end
 
+  context "when a header would break the Web UI form it goes through" do
+    [{ "a" => "b\nc: d" }, { "a\nb" => "c" }, { "a:b" => "c" }, { "" => "c" }, { "a" => 1 }, "a: b"].each do |headers|
+      context "when headers are #{headers.inspect}" do
+        let(:arguments) { { topic_name: topic, payload: "x", partition: 1, headers: headers } }
+
+        it "refuses the call without publishing" do
+          assert_includes(tool_error, "headers must be an object with string values")
+          assert_empty(messages)
+        end
+      end
+    end
+  end
+
   context "when it is a tombstone" do
-    let(:arguments) { { topic: topic, key: "k1", partition: 1, tombstone: true } }
+    let(:arguments) { { topic_name: topic, key: "k1", partition: 1, tombstone: true } }
 
     it "publishes a null payload" do
       refute(result["isError"])
@@ -140,7 +153,7 @@ describe_current do
   end
 
   context "when the topic is routed and the payload does not match its deserializer" do
-    let(:arguments) { { topic: topic, payload: "{ not valid json", partition: 1 } }
+    let(:arguments) { { topic_name: topic, payload: "{ not valid json", partition: 1 } }
 
     before do
       topic_name = topic
@@ -154,7 +167,7 @@ describe_current do
     end
 
     context "when the payload validation is skipped" do
-      let(:arguments) { { topic: topic, payload: "{ not valid json", partition: 1, skip_validation: true } }
+      let(:arguments) { { topic_name: topic, payload: "{ not valid json", partition: 1, skip_validation: true } }
 
       it "publishes it anyway" do
         refute(result["isError"])

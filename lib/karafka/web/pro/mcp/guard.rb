@@ -48,8 +48,8 @@ module Karafka
 
           class << self
             # @param tool [Tools::Base] changing tool instance with validated arguments
-            # @raise [Errors::Mcp::PolicyDeniedError] when the tool would change an internal topic or
-            #   does not name the topics it changes
+            # @raise [Errors::Mcp::PolicyDeniedError] when the tool would change an internal topic
+            #   or does not name the topics it changes
             def check!(tool)
               operation = tool.class.operation
 

@@ -38,9 +38,9 @@ module Karafka
             tool(
               "karafka_topic_configs",
               <<~TEXT.tr("\n", " ").strip,
-                Configs of one topic as Kafka describes them, as on the Web UI topic Configuration
-                page: name, value, source, synonyms and the default, sensitive and read-only flags
-                of each config. Use karafka_topics to find the topic name.
+                Kafka configs of one topic, such as retention.ms or cleanup.policy: name, value,
+                source (where the value comes from), synonyms and the default, sensitive and read-
+                only flags. For how the application consumes the topic use karafka_routing_topic.
               TEXT
               contract: Contracts::Topics::Configs.new,
               required: %w[topic_name],

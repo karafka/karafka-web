@@ -51,6 +51,24 @@ describe_current do
       Karafka::Admin.seek_consumer_group(described_group, described_topic => { 0 => 0 })
     end
 
+    context "when asking for one group" do
+      let(:arguments) { { "consumer_group_id" => described_group } }
+
+      it "describes only that group" do
+        assert_equal(1, structured[:total_count])
+        assert_equal([described_group], structured[:consumer_groups].map { |cg| cg[:group_id] })
+      end
+    end
+
+    context "when asking for a group outside of the routing" do
+      let(:arguments) { { "consumer_group_id" => "unknown" } }
+
+      it do
+        assert(result[:isError])
+        assert_includes(result.dig(:content, 0, :text), "karafka_routing")
+      end
+    end
+
     it "describes it without members" do
       refute(result[:isError])
 

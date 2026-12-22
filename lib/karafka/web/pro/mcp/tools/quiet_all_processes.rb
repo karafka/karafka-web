@@ -40,9 +40,10 @@ module Karafka
             tool(
               "karafka_quiet_all_processes",
               <<~TEXT.tr("\n", " ").strip,
-                Asks all consumer processes to quiet: finish their work, stop taking new messages
-                and wait for a stop. As the Web UI Quiet All action. They resume only after a
-                restart.
+                Asks all consumer processes to finish their current work, take no new messages and
+                wait to be stopped. All processing stops until they are restarted. The process
+                applies it asynchronously: call karafka_command_results with the returned
+                command_offset to check the outcome.
               TEXT
               contract: Contracts::NoArguments.new,
               operation: :produce,

@@ -36,10 +36,9 @@ describe_current do
   let(:dlq_topic) { create_topic(partitions: 2) }
   let(:other_topic) { create_topic }
 
-  it { assert(described_class.messages?) }
-
-  context "when messages tools are disabled" do
-    it { refute(described_class.available?) }
+  it "needs no messages opt-in, as it returns no messages" do
+    refute(described_class.messages?)
+    assert(described_class.available?)
   end
 
   context "when a routed topic has a dead letter queue" do

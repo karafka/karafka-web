@@ -39,9 +39,11 @@ module Karafka
             tool(
               "karafka_seek_partition",
               <<~TEXT.tr("\n", " ").strip,
-                Moves the offset of a consumer group on one partition, on the process that
-                consumes it, as the Web UI partition offset edit action does. Messages can be
-                skipped or processed again. The command is sent asynchronously.
+                Moves a consumer group to another offset on one partition, on the process that
+                consumes it. Moving forward skips messages and moving back processes them again.
+                Take the current offsets from karafka_partitions. The process applies it
+                asynchronously: call karafka_command_results with the returned command_offset to
+                check the outcome.
               TEXT
               contract: Contracts::PartitionSeek.new,
               operation: :produce,

@@ -36,16 +36,19 @@ module Karafka
           # Per-topic lags read from Kafka and not from the consumers reports, as on the Web UI
           # Health cluster lags page
           class ClusterLags < Base
+            include Listing
+
             tool(
               "karafka_cluster_lags",
               <<~TEXT.tr("\n", " ").strip,
-                Per consumer group and topic lags read from Kafka, as on the Web UI Health cluster
-                lags page: the committed offsets of the consumer groups compared with the topics
-                high watermarks, with total, max and average lag and the partition with the highest
-                lag. It does not use the statistics the consumers report, so it works also when no
-                consumers run. Lag values of -1 mean not available.
+                Finds which topics lag according to Kafka itself, one row per consumer group and topic,
+                worst total lag first. It compares the committed offsets with the end of the partitions, so
+                it works also when no consumers run or report. It is slower than karafka_health and knows
+                nothing about pauses. Lags are in messages and -1 means the group never committed an offset.
+                Next: karafka_partitions for the partitions of one topic.
               TEXT
-              contract: Contracts::NoArguments.new
+              contract: Contracts::GroupTopics.new,
+              properties: GROUP_TOPICS_PROPERTIES
             )
 
             # @return [Array(String, String)] Web UI request of the matching page
@@ -57,13 +60,29 @@ module Karafka
 
             # @return [Hash] cluster lags data
             def fetch
-              stats = Ui::Models::Health::ClusterLagsAggregation.call
-
-              consumer_groups = stats.transform_values do |topics|
-                { topics: topics.transform_values(&:to_h) }
+              rows = Ui::Models::Health::ClusterLagsAggregation.call.flat_map do |consumer_group_id, topics|
+                topics
+                  .select { |name, _| listed?(consumer_group_id, name) }
+                  .map { |name, topic| row(consumer_group_id, name, topic) }
               end
 
-              { consumer_groups: consumer_groups }
+              list(:topics, rows.sort_by { |row| -row[:total_lag] })
+            end
+
+            # @param consumer_group_id [String]
+            # @param topic_name [String]
+            # @param topic [Ui::Models::Health::AggregatedClusterTopic]
+            # @return [Hash] lag of one consumer group topic
+            def row(consumer_group_id, topic_name, topic)
+              {
+                consumer_group_id: consumer_group_id,
+                topic_name: topic_name,
+                total_lag: topic.total_lag,
+                max_lag: topic.max_lag,
+                max_lag_partition: topic.max_lag_partition_id,
+                avg_lag: topic.avg_lag,
+                partition_count: topic.partitions_count
+              }
             end
           end
         end

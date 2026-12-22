@@ -38,7 +38,7 @@ module Karafka
           class RecurringTaskCommand < Base
             # Task id argument of the tools that command one task
             TASK_ID = {
-              task_id: { type: "string", description: "Id of the task, as in the Web UI schedule" }
+              task_id: { type: "string", description: "Id of the task, as listed by karafka_recurring_tasks" }
             }.freeze
 
             class << self

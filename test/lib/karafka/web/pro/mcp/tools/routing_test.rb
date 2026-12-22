@@ -33,7 +33,7 @@ describe_current do
   let(:structured) { result.fetch(:structuredContent) }
   let(:routed_topic) { generate_topic_name }
   let(:routed_group) { "it-routing-#{SecureRandom.uuid}" }
-  let(:group) { structured.fetch(:groups).find { |details| details[:id] == routed_group } }
+  let(:topics) { structured.fetch(:topics).select { |topic| topic[:consumer_group_id] == routed_group } }
 
   context "when the routing has a consumer group" do
     before do
@@ -52,20 +52,26 @@ describe_current do
       end
     end
 
+    context "when filtering by the topic" do
+      let(:arguments) { { "topic_name" => routed_topic } }
+
+      it { assert_equal([routed_topic], structured[:topics].map { |topic| topic[:topic_name] }) }
+    end
+
     it "lists its topics as on the Web UI Routing page" do
       refute(result[:isError])
 
-      topic = group[:topics].find { |details| details[:name] == routed_topic }
-      inactive = group[:topics].find { |details| details[:name] == "#{routed_topic}-inactive" }
+      topic = topics.find { |details| details[:topic_name] == routed_topic }
+      inactive = topics.find { |details| details[:topic_name] == "#{routed_topic}-inactive" }
 
-      assert_equal(Karafka::Routing::Router.find_by(name: routed_topic).id, topic[:id])
-      assert_equal(:consumer, group[:type])
+      assert_equal(Karafka::Routing::Router.find_by(name: routed_topic).id, topic[:topic_id])
+      assert_equal(:consumer, topic[:group_type])
       assert_equal(:regular, topic[:type])
       assert_nil(topic[:multiplexing])
       refute(topic[:assigned])
       assert(topic[:active])
       refute(inactive[:active])
-      assert_equal(Karafka::Routing::Router.find_by(name: routed_topic).subscription_group.id, topic[:subscription_group])
+      assert_equal(Karafka::Routing::Router.find_by(name: routed_topic).subscription_group.id, topic[:subscription_group_id])
       assert_equal(JSON.parse(structured.to_json), JSON.parse(result.dig(:content, 0, :text)))
     end
   end
@@ -88,7 +94,7 @@ describe_current do
     end
 
     it "returns its multiplexing" do
-      assert_equal({ min: 1, max: 2 }, group[:topics].first[:multiplexing])
+      assert_equal({ min: 1, max: 2 }, topics.first[:multiplexing])
     end
   end
 
@@ -107,7 +113,7 @@ describe_current do
     end
 
     it "marks it as assigned" do
-      assert(group[:topics].find { |details| details[:name] == routed_topic }[:assigned])
+      assert(topics.find { |details| details[:topic_name] == routed_topic }[:assigned])
     end
   end
 
@@ -133,15 +139,15 @@ describe_current do
       end
     end
 
-    let(:share_group) { structured.fetch(:groups).find { |details| details[:id] == share_group_id } }
+    let(:share_topic) { structured.fetch(:topics).find { |topic| topic[:consumer_group_id] == share_group_id } }
 
     it "lists both groups as on the Web UI Routing page" do
       refute(result[:isError])
-      assert_equal([routed_topic], group[:topics].map { |details| details[:name] })
-      assert_equal(:share, share_group[:type])
-      assert_equal(["#{routed_topic}-share"], share_group[:topics].map { |details| details[:name] })
-      assert_equal(:share, share_group[:topics].first[:type])
-      assert_equal(Karafka::Routing::Router.find_by(name: "#{routed_topic}-share").id, share_group[:topics].first[:id])
+      assert_equal([routed_topic], topics.map { |details| details[:topic_name] })
+      assert_equal(:share, share_topic[:group_type])
+      assert_equal("#{routed_topic}-share", share_topic[:topic_name])
+      assert_equal(:share, share_topic[:type])
+      assert_equal(Karafka::Routing::Router.find_by(name: "#{routed_topic}-share").id, share_topic[:topic_id])
     end
   end
 

@@ -93,9 +93,9 @@ module Karafka
 
               change = command.slice(:name, :payload, :matchers)
 
-              Ui::Lib::Consumers::Commands::Dispatcher.new(change).call
+              handle = Ui::Lib::Consumers::Commands::Dispatcher.new(change).call
 
-              { dispatched: true }.merge(change)
+              { dispatched: true, command_offset: wait_for(handle) }.merge(change)
             end
 
             # The Web UI actions answer 404 for a consumer group, topic or partition that the

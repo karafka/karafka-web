@@ -48,11 +48,10 @@ module Karafka
             tool(
               "karafka_routing_topic",
               <<~TEXT.tr("\n", " ").strip,
-                Settings of one routed topic, as on the Web UI Routing topic details page: its
-                consumer group or share group, subscription group id and every routing setting as
-                a flat name and value list, with values as the Web UI renders them. It includes
-                the kafka settings of its subscription group and the multiplexing settings. Values
-                of sasl and ssl settings are masked. Use karafka_routing to find the route id.
+                All the routing settings of one consumed topic as a flat list of names and values:
+                consumer class, max messages, dead letter queue, retries, the kafka settings of
+                its subscription group and more. Values of sasl and ssl settings are masked. Take
+                the topic_id from karafka_routing.
               TEXT
               contract: Contracts::Routing::Topic.new,
               required: %w[topic_id],

@@ -32,7 +32,7 @@ describe_current do
   include McpToolsHelper
 
   let(:topic_name) { create_topic(partitions: 2) }
-  let(:arguments) { { topic_name: topic_name } }
+  let(:arguments) { { topic_name: topic_name, expected_partition_count: 2 } }
   let(:exists?) { Karafka::Admin.cluster_info.topics.any? { |details| details[:topic_name] == topic_name } }
 
   before do
@@ -89,19 +89,19 @@ describe_current do
   end
 
   context "when the topic is internal and internal topics are hidden" do
-    let(:arguments) { { topic_name: "__consumer_offsets" } }
+    let(:arguments) { { topic_name: "__consumer_offsets", dry_run: true } }
 
     it { assert_equal("Internal topics are hidden in the Web UI", tool_error) }
   end
 
   context "when it targets the audit topic" do
-    let(:arguments) { { topic_name: audit_topic } }
+    let(:arguments) { { topic_name: audit_topic, dry_run: true } }
 
     it { assert_equal("The trails topic cannot be changed through MCP", tool_error) }
   end
 
   context "when the topic does not exist" do
-    let(:arguments) { { topic_name: SecureRandom.uuid } }
+    let(:arguments) { { topic_name: SecureRandom.uuid, expected_partition_count: 1 } }
 
     it { assert(result["isError"]) }
   end
@@ -121,6 +121,46 @@ describe_current do
 
     it "refuses the call without deleting the topic" do
       assert_equal("Audit log is not available, the call was refused", rpc_error["message"])
+      assert(exists?)
+    end
+  end
+
+  context "when it is a dry run" do
+    let(:arguments) { { topic_name: topic_name, dry_run: true } }
+
+    before { produce_many(topic_name, Array.new(3, &:to_s)) }
+
+    it "tells what it would delete, audits it and keeps the topic" do
+      assert_equal(
+        {
+          "dry_run" => true,
+          "deleted" => false,
+          "topic_name" => topic_name,
+          "partition_count" => 2,
+          "message_count" => 3
+        },
+        data
+      )
+      assert(exists?)
+      assert_equal(%w[intent result], records.map { |record| record["type"] })
+      assert(records.first.dig("arguments", "dry_run"))
+    end
+  end
+
+  context "when the expected partition count is missing" do
+    let(:arguments) { { topic_name: topic_name } }
+
+    it "refuses the call without deleting the topic" do
+      assert_equal("expected_partition_count must be present unless dry_run is true", tool_error)
+      assert(exists?)
+    end
+  end
+
+  context "when the expected partition count is wrong" do
+    let(:arguments) { { topic_name: topic_name, expected_partition_count: 3 } }
+
+    it "refuses the call without deleting the topic" do
+      assert_includes(tool_error, "has 2 partitions and not 3")
       assert(exists?)
     end
   end

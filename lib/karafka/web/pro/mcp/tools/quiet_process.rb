@@ -40,9 +40,11 @@ module Karafka
             tool(
               "karafka_quiet_process",
               <<~TEXT.tr("\n", " ").strip,
-                Asks one consumer process to quiet: finish its work, stop taking new messages and
-                wait for a stop. As the Web UI Quiet action. It resumes only after a restart.
-                Use karafka_processes for the process id.
+                Asks one consumer process to finish its current work, take no new messages and
+                wait to be stopped. It keeps its partitions, so their lag grows, and only a
+                restart makes it consume again. Take the process_id from karafka_processes. The
+                process applies it asynchronously: call karafka_command_results with the returned
+                command_offset to check the outcome.
               TEXT
               contract: Contracts::Process.new,
               operation: :produce,

@@ -40,9 +40,9 @@ module Karafka
             tool(
               "karafka_enable_all_recurring_tasks",
               <<~TEXT.tr("\n", " ").strip,
-                Enables all recurring tasks, as the Web UI Enable All action does. Tasks that
-                were disabled on purpose run on their schedule again. The command is sent
-                asynchronously.
+                Enables all recurring tasks, also those disabled on purpose, so they run by their
+                schedules again. It applies asynchronously: check enabled in
+                karafka_recurring_tasks.
               TEXT
               contract: Contracts::NoArguments.new,
               operation: :produce,

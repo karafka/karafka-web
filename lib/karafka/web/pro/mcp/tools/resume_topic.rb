@@ -39,8 +39,9 @@ module Karafka
             tool(
               "karafka_resume_topic",
               <<~TEXT.tr("\n", " ").strip,
-                Resumes all paused partitions of a topic in a consumer group, as the Web UI
-                topic resume action does. The command is sent asynchronously.
+                Resumes all paused partitions of a topic in a consumer group. The process applies
+                it asynchronously: call karafka_command_results with the returned command_offset
+                to check the outcome.
               TEXT
               contract: Contracts::TopicResume.new,
               operation: :produce,

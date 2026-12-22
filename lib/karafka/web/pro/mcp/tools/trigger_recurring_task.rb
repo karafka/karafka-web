@@ -40,8 +40,9 @@ module Karafka
             tool(
               "karafka_trigger_recurring_task",
               <<~TEXT.tr("\n", " ").strip,
-                Runs one recurring task now, as the Web UI task Trigger action does. Use the Web
-                UI schedule task id. The command is sent asynchronously.
+                Runs one recurring task now, on top of its schedule. Take the task_id from
+                karafka_recurring_tasks. It runs asynchronously: the task ran when its
+                previous_run_at in karafka_recurring_tasks moves.
               TEXT
               contract: Contracts::RecurringTask.new,
               operation: :produce,

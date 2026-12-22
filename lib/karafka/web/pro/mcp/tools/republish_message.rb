@@ -38,18 +38,19 @@ module Karafka
             tool(
               "karafka_republish_message",
               <<~TEXT.tr("\n", " ").strip,
-                Sends a copy of a message to a target topic, as the Web UI Explorer republish
-                action does (for example from a DLQ back to its source topic), and returns the
-                partition and offset the copy got.
+                Sends a copy of an existing message to a topic, for example from a dead letter
+                queue back to its source topic, and returns the partition and offset the copy got.
+                The original stays. Consumers process the copy as any other message, so it cannot
+                be undone and calling it twice sends two copies.
               TEXT
               contract: Contracts::Republishing.new,
               operation: :produce,
               destructive: true,
               properties: {
-                topic: { type: "string", description: "Topic of the source message" },
+                topic_name: { type: "string", description: "Topic of the source message" },
                 partition: { type: "integer", minimum: 0, description: "Source message partition" },
                 offset: { type: "integer", minimum: 0, description: "Source message offset" },
-                target_topic: { type: "string", description: "Topic to send the copy to" },
+                target_topic_name: { type: "string", description: "Topic to send the copy to" },
                 target_partition: {
                   type: "integer",
                   minimum: 0,
@@ -64,7 +65,7 @@ module Karafka
                   description: "Skip the payload consistency check of the Web UI"
                 }
               },
-              required: %w[topic partition offset target_topic]
+              required: %w[topic_name partition offset target_topic_name]
             )
 
             # @param arguments [Hash] tool arguments
@@ -84,12 +85,12 @@ module Karafka
 
             # @return [Array<String>] the target topic
             def topics
-              [@arguments.fetch(:target_topic)]
+              [@arguments.fetch(:target_topic_name)]
             end
 
             # @return [Array(String, String)] Web UI request of the matching action
             def ui_request
-              source = @arguments.values_at(:topic, :partition, :offset).join("/")
+              source = @arguments.values_at(:topic_name, :partition, :offset).join("/")
 
               ["POST", "/explorer/messages/#{source}/republish"]
             end
@@ -98,7 +99,7 @@ module Karafka
 
             # @return [Hash] delivery details
             def fetch
-              target_topic = @arguments.fetch(:target_topic)
+              target_topic = @arguments.fetch(:target_topic_name)
 
               form = Ui::Lib::Explorer::Republishing::Normalizer.call(
                 target_topic: target_topic,
@@ -119,7 +120,7 @@ module Karafka
                 Ui::Lib::Explorer::Republishing::Transform.call(message, form)
               ).call
 
-              { topic: delivery.topic, partition: delivery.partition, offset: delivery.offset }
+              { topic_name: delivery.topic, partition: delivery.partition, offset: delivery.offset }
             end
 
             # @param target_topic [String]
@@ -134,7 +135,7 @@ module Karafka
             # @return [Karafka::Messages::Message] source message
             def message
               @message ||= Web::Ui::Models::Message.find(
-                @arguments.fetch(:topic),
+                @arguments.fetch(:topic_name),
                 @arguments.fetch(:partition),
                 @arguments.fetch(:offset)
               )

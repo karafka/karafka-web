@@ -38,8 +38,10 @@ module Karafka
             tool(
               "karafka_resume_partition",
               <<~TEXT.tr("\n", " ").strip,
-                Resumes one paused partition of a topic in a consumer group, as the Web UI
-                partition resume action does. The command is sent asynchronously.
+                Resumes one paused partition of a topic in a consumer group. Use
+                karafka_partitions to find the paused ones. The process applies it asynchronously:
+                call karafka_command_results with the returned command_offset to check the
+                outcome.
               TEXT
               contract: Contracts::PartitionResume.new,
               operation: :produce,

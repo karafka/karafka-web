@@ -33,6 +33,12 @@ describe_current do
   let(:arguments) { {} }
   let(:structured) { result.fetch(:structuredContent) }
 
+  def row_of(consumer_group_id, topic_name)
+    structured.fetch(:topics).find do |row|
+      row[:consumer_group_id] == consumer_group_id && row[:topic_name] == topic_name
+    end
+  end
+
   context "when a routed consumer group has lags" do
     let(:lagging_topic) { create_topic }
     let(:lagging_group) { "it-cluster-lags-#{SecureRandom.uuid}" }
@@ -56,12 +62,17 @@ describe_current do
     it "returns the per-topic lags read from Kafka" do
       refute(result[:isError])
 
-      row = structured.dig(:consumer_groups, lagging_group, :topics, lagging_topic)
+      row = row_of(lagging_group, lagging_topic)
 
-      assert_equal(lagging_topic, row[:name])
       assert_equal(60, row[:total_lag])
-      assert_equal(0, row[:max_lag_partition_id])
+      assert_equal(0, row[:max_lag_partition])
       assert_equal(JSON.parse(structured.to_json), JSON.parse(result.dig(:content, 0, :text)))
+    end
+
+    context "when filtering by the consumer group" do
+      let(:arguments) { { "consumer_group_id" => lagging_group } }
+
+      it { assert_equal([lagging_group], structured[:topics].map { |row| row[:consumer_group_id] }) }
     end
 
     context "when the group has lags on an inactive topic" do
@@ -86,23 +97,21 @@ describe_current do
       end
 
       it "hides that topic as the Web UI does by default" do
-        topics = structured.dig(:consumer_groups, lagging_group, :topics)
-
-        assert(topics.key?(lagging_topic))
-        refute(topics.key?(inactive_topic))
+        assert(row_of(lagging_group, lagging_topic))
+        assert_nil(row_of(lagging_group, inactive_topic))
       end
 
       it "shows that topic when the Web UI shows inactive topics lags" do
         visibility.stubs(:active_topics_cluster_lags_only).returns(false)
 
-        row = structured.dig(:consumer_groups, lagging_group, :topics, inactive_topic)
+        row = row_of(lagging_group, inactive_topic)
 
         assert_equal(5, row[:total_lag])
       end
     end
   end
 
-  context "when arguments are given" do
+  context "when an unknown argument is given" do
     let(:arguments) { { "topic" => "test" } }
 
     it { assert_raises(Karafka::Web::Errors::Mcp::InvalidArgumentsError) { result } }

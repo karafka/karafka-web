@@ -38,13 +38,12 @@ module Karafka
             tool(
               "karafka_status",
               <<~TEXT.tr("\n", " ").strip,
-                Checks of the Karafka Web UI setup, as on the Web UI Status page: whether the Web
-                UI is enabled, the Kafka connection, its topics, partitions and replication, the
-                initial consumers state and metrics, consumers reports, schemas and materializing
-                lag, routing and commands topics, Pro subscription and producer. Each check has a
-                status (success, info, warning, failure, or halted when a check it depends on
-                failed) and details. Also returns the versions of the Karafka components. Use it
-                first when other tools return no data.
+                Checks whether Karafka Web and its Kafka topics are set up and whether consumers
+                report: Kafka connection, topics, partitions, replication, consumers state and
+                metrics, schemas, routing and producer. Each check has a status (success, info,
+                warning, failure, or halted when a check it depends on failed) and details. Also
+                returns the versions of the Karafka components. Call it first, and when other
+                tools return no data.
               TEXT
               contract: Contracts::NoArguments.new
             )

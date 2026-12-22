@@ -111,6 +111,18 @@ describe_current do
       end
     end
 
+    context "when it is a dry run" do
+      let(:arguments) { { topic_name: topic_name, partition: 0, offset: 4, dry_run: true } }
+
+      it "tells what it would delete without deleting" do
+        assert_equal(
+          { "dry_run" => true, "deleted" => false, "from" => 0, "to" => 3, "count" => 4 },
+          data.slice("dry_run", "deleted", "from", "to", "count")
+        )
+        assert_equal(0, low)
+      end
+    end
+
     context "when called" do
       it "deletes the messages below the offset and audits it" do
         assert_equal(

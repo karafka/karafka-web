@@ -39,9 +39,8 @@ module Karafka
             tool(
               "karafka_delete_messages",
               <<~TEXT.tr("\n", " ").strip,
-                Deletes all messages of a topic partition below the given offset, as the Web UI
-                Explorer "Delete messages up to this offset" action does. The message at the
-                offset stays. It cannot be undone.
+                Deletes all messages of a topic partition below the given offset. The message at
+                the offset stays. It cannot be undone. Call it with dry_run first.
               TEXT
               contract: Contracts::Message.new,
               operation: :delete_records,
@@ -54,7 +53,8 @@ module Karafka
                   type: "integer",
                   minimum: 0,
                   description: "Messages below this offset are deleted"
-                }
+                },
+                dry_run: DRY_RUN
               },
               required: %w[topic_name partition offset]
             )
@@ -80,7 +80,7 @@ module Karafka
 
             private
 
-            # @return [Hash] deleted offsets range
+            # @return [Hash] deleted offsets range, or the one that would be
             def fetch
               range = Ui::Lib::Explorer::Deleting::OffsetRange.new(topic_name, partition, offset)
               low = range.low
@@ -96,6 +96,10 @@ module Karafka
                   "#{offset} in #{topic_name}##{partition} to delete"
               end
 
+              details = { topic_name: topic_name, partition: partition, from: low, to: offset - 1, count: count }
+
+              return { dry_run: true, deleted: false }.merge(details) if dry_run?
+
               ::Karafka::Admin.delete_records(
                 topic_name => [{ partition: partition, offset: offset }]
               )
@@ -105,14 +109,7 @@ module Karafka
                 "(up to #{count} messages) from #{topic_name}##{partition}"
               )
 
-              {
-                deleted: true,
-                topic_name: topic_name,
-                partition: partition,
-                from: low,
-                to: offset - 1,
-                count: count
-              }
+              { deleted: true }.merge(details)
             end
 
             # @return [String]

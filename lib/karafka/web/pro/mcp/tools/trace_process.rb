@@ -40,9 +40,10 @@ module Karafka
             tool(
               "karafka_trace_process",
               <<~TEXT.tr("\n", " ").strip,
-                Asks one consumer process to report the backtraces of all its threads to the
-                Web UI, as the Web UI Trace action does. Use karafka_processes for the process
-                id. The command is sent asynchronously.
+                Asks one consumer process for the backtraces of all its threads, to see what it is
+                doing or where it hangs. It does not affect the processing. The backtraces come as
+                a reply: call karafka_command_results with the returned command_offset to read
+                them. Take the process_id from karafka_processes or karafka_partitions.
               TEXT
               contract: Contracts::Process.new,
               operation: :produce,

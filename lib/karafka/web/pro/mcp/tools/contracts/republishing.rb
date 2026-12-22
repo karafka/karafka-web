@@ -36,18 +36,18 @@ module Karafka
           module Contracts
             # Validates the karafka_republish_message tool arguments
             class Republishing < Base
-              arguments :topic,
+              arguments :topic_name,
                 :partition,
                 :offset,
-                :target_topic,
+                :target_topic_name,
                 :target_partition,
                 :include_source_headers,
                 :skip_validation
 
-              required(:topic) { |val| val.is_a?(String) && !val.empty? }
+              required(:topic_name) { |val| val.is_a?(String) && !val.empty? }
               required(:partition) { |val| val.is_a?(Integer) && val >= 0 }
               required(:offset) { |val| val.is_a?(Integer) && val >= 0 }
-              required(:target_topic) { |val| val.is_a?(String) && !val.empty? }
+              required(:target_topic_name) { |val| val.is_a?(String) && !val.empty? }
               optional(:target_partition) { |val| val.is_a?(Integer) && val >= 0 }
               optional(:include_source_headers) { |val| [true, false].include?(val) }
               optional(:skip_validation) { |val| [true, false].include?(val) }

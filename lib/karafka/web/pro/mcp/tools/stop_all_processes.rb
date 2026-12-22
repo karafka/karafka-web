@@ -40,8 +40,10 @@ module Karafka
             tool(
               "karafka_stop_all_processes",
               <<~TEXT.tr("\n", " ").strip,
-                Asks all consumer processes to finish their work and shut down, as the Web UI
-                Stop All action does.
+                Asks all consumer processes to finish their work and shut down. All processing
+                stops until something outside of Karafka starts them again. The process applies it
+                asynchronously: call karafka_command_results with the returned command_offset to
+                check the outcome.
               TEXT
               contract: Contracts::NoArguments.new,
               operation: :produce,

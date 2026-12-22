@@ -35,16 +35,19 @@ module Karafka
         module Tools
           # Routing of the application, as on the Web UI Routing page
           class Routing < Base
+            include Listing
+
             tool(
               "karafka_routing",
               <<~TEXT.tr("\n", " ").strip,
-                Routing of the application, as on the Web UI Routing page: consumer groups and
-                share groups with their routed topics, each with its route id, subscription group
-                id, type (pattern type, or share for a share group topic), multiplexing, whether
-                it is active and whether any running consumer process reports it as assigned. Use
-                karafka_routing_topic with the route id to read the settings of one routed topic.
+                What this application is set up to consume: one row per routed topic with its
+                consumer group or share group, subscription group, type (pattern type, or share),
+                multiplexing, whether it is active in the routing and whether a running process
+                has it assigned. Use it to get consumer group ids and the topic_id for
+                karafka_routing_topic.
               TEXT
-              contract: Contracts::NoArguments.new
+              contract: Contracts::GroupTopics.new,
+              properties: GROUP_TOPICS_PROPERTIES
             )
 
             # @return [Array(String, String)] Web UI request of the matching page
@@ -60,31 +63,30 @@ module Karafka
 
               assigned = Ui::Lib::Routing.assigned_topics
 
-              groups = Ui::Lib::Routing.groups.map do |group|
-                {
-                  id: group.id,
-                  type: group.group_type,
-                  topics: group.topics.map do |topic|
-                    serialize(topic, assigned[group.id.to_s].include?(topic.name))
-                  end
-                }
+              topics = Ui::Lib::Routing.groups.flat_map do |group|
+                group.topics.to_a.select { |topic| listed?(group.id, topic.name) }.map do |topic|
+                  serialize(group, topic, assigned[group.id.to_s].include?(topic.name))
+                end
               end
 
-              { groups: groups }
+              list(:topics, topics)
             end
 
+            # @param group [Karafka::Routing::ConsumerGroup, Karafka::Routing::ShareGroup]
             # @param topic [Karafka::Routing::Topic]
             # @param assigned [Boolean] is the topic assigned to any active process
             # @return [Hash] routed topic details
-            def serialize(topic, assigned)
+            def serialize(group, topic, assigned)
               subscription_group = topic.subscription_group
               multiplexing = subscription_group.multiplexing
               multiplexed = subscription_group.multiplexing?
 
               {
-                id: topic.id,
-                name: topic.name,
-                subscription_group: subscription_group.id,
+                topic_id: topic.id,
+                topic_name: topic.name,
+                consumer_group_id: group.id,
+                group_type: group.group_type,
+                subscription_group_id: subscription_group.id,
                 type: Ui::Lib::Routing.type(topic),
                 multiplexing: multiplexed ? { min: multiplexing.min, max: multiplexing.max } : nil,
                 assigned: assigned,

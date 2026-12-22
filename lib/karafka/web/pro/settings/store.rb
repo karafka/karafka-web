@@ -81,10 +81,10 @@ module Karafka
               end
             end
 
-            # @return [Hash, false, nil] settings document to apply: the latest one or, when it cannot
-            #   be read, the last valid one this process knows, so a Kafka failure does not turn back
-            #   on what the settings turned off. False when this process never read a valid one, nil
-            #   when the runtime settings are off
+            # @return [Hash, false, nil] settings document to apply: the latest one or, when it
+            #   cannot be read, the last valid one this process knows, so a Kafka failure does not
+            #   turn back on what the settings turned off. False when this process never read a
+            #   valid one, nil when the runtime settings are off
             def applied
               document = current
 

@@ -39,9 +39,10 @@ module Karafka
             tool(
               "karafka_delete_consumer_group_offsets",
               <<~TEXT.tr("\n", " ").strip,
-                Deletes the committed offsets of a consumer group for one topic, as the Web UI
-                Delete Offsets action does. The group then starts from its initial offset. Kafka
-                refuses it while the group consumes the topic. It cannot be undone.
+                Deletes the committed offsets of a consumer group for one topic. The group then
+                starts from its initial offset (earliest or latest), so it can process everything
+                again or skip messages. Kafka refuses it while the group consumes the topic. It
+                cannot be undone. Call it with dry_run first.
               TEXT
               contract: Contracts::ConsumerGroupTopic.new,
               operation: :reset_offsets,
@@ -49,7 +50,8 @@ module Karafka
               idempotent: true,
               properties: {
                 consumer_group_id: { type: "string", description: "Id of the consumer group" },
-                topic_name: { type: "string", description: "Topic of the offsets to delete" }
+                topic_name: { type: "string", description: "Topic of the offsets to delete" },
+                dry_run: DRY_RUN
               },
               required: %w[consumer_group_id topic_name]
             )
@@ -77,10 +79,20 @@ module Karafka
 
             private
 
-            # @return [Hash] deleted offsets
+            # @return [Hash] deleted offsets, or the ones that would be
             def fetch
               offsets = Ui::Lib::Health::Offsets.new(consumer_group_id, topic_name)
               partitions = committed(offsets)
+
+              details = {
+                consumer_group_id: consumer_group_id,
+                topic_name: topic_name,
+                partitions: partitions.map do |partition_id, partition|
+                  { partition: partition_id, offset: partition.fetch(:offset), lag: partition.fetch(:lag) }
+                end
+              }
+
+              return { dry_run: true, deleted: false }.merge(details) if dry_run?
 
               begin
                 offsets.delete
@@ -89,14 +101,7 @@ module Karafka
                   "consumes #{topic_name}: stop its consumers first"
               end
 
-              {
-                deleted: true,
-                consumer_group_id: consumer_group_id,
-                topic_name: topic_name,
-                partitions: partitions.map do |partition_id, details|
-                  { partition: partition_id, offset: details.fetch(:offset), lag: details.fetch(:lag) }
-                end
-              }
+              { deleted: true }.merge(details)
             end
 
             # @param offsets [Ui::Lib::Health::Offsets]

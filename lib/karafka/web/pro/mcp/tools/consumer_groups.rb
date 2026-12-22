@@ -35,15 +35,22 @@ module Karafka
         module Tools
           # State of the routing consumer groups as Kafka describes them
           class ConsumerGroups < Base
+            include Listing
+
             tool(
               "karafka_consumer_groups",
               <<~TEXT.tr("\n", " ").strip,
-                Consumer groups from the routing as Kafka describes them: state (for example
-                stable, preparing_rebalance or empty), partition assignor, coordinator broker and
+                State of the consumer groups from the routing according to Kafka: state (stable,
+                empty, preparing_rebalance and others), partition assignor, coordinator broker and
                 members with their client id, host, group instance id and assigned partitions per
-                topic. Use it to check rebalances and which member consumes which partition.
+                topic. Use it to check for rebalances and groups without members. For lags use
+                karafka_health, and to find which Karafka process has a partition use
+                karafka_partitions.
               TEXT
-              contract: Contracts::NoArguments.new
+              contract: Contracts::ConsumerGroups.new,
+              properties: {
+                consumer_group_id: { type: "string", description: "Only this consumer group (exact id)" }
+              }.merge(LIMIT_PROPERTIES)
             )
 
             # @return [Array(String, String)] Web UI request of the matching page
@@ -56,8 +63,18 @@ module Karafka
             # @return [Hash] consumer groups data
             def fetch
               group_ids = ::Karafka::App.routes.consumer_groups.map(&:id)
+              group_ids &= [@arguments[:consumer_group_id]] if @arguments.key?(:consumer_group_id)
 
-              { consumer_groups: ::Karafka::Admin.describe_consumer_groups(group_ids) }
+              if group_ids.empty?
+                raise Errors::Mcp::NoDataError, "The routing has no such consumer group. " \
+                  "Call karafka_routing to list them"
+              end
+
+              listed = list(:consumer_groups, group_ids)
+
+              listed.merge(
+                consumer_groups: ::Karafka::Admin.describe_consumer_groups(listed[:consumer_groups])
+              )
             end
           end
         end

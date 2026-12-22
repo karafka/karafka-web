@@ -39,8 +39,10 @@ module Karafka
               "karafka_pause_partition",
               <<~TEXT.tr("\n", " ").strip,
                 Pauses one partition of a topic in a consumer group, on the process that consumes
-                it, as the Web UI partition pause action does. Use karafka_consumer_groups or
-                karafka_health to find it. The command is sent asynchronously.
+                it. Other partitions go on and the lag of this one grows. karafka_resume_partition
+                reverts it. Use karafka_partitions to find the partition. The process applies it
+                asynchronously: call karafka_command_results with the returned command_offset to
+                check the outcome.
               TEXT
               contract: Contracts::PartitionPause.new,
               operation: :produce,

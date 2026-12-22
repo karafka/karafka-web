@@ -177,8 +177,9 @@ describe_current do
       assert_equal(
         %w[
           karafka_status karafka_overview karafka_metrics karafka_health karafka_cluster_lags
-          karafka_processes karafka_consumer_groups karafka_topics karafka_topic_configs
-          karafka_routing karafka_routing_topic karafka_errors_list karafka_error
+          karafka_partitions karafka_processes karafka_consumer_groups karafka_topics
+          karafka_topic_configs karafka_routing karafka_routing_topic karafka_recurring_tasks
+          karafka_dead_letter_queues karafka_errors_list karafka_error karafka_command_results
         ],
         tools.map { |tool| tool["name"] }
       )
@@ -196,8 +197,8 @@ describe_current do
 
       it "lists them after the other read-only tools" do
         assert_equal(
-          %w[karafka_dead_letter_queues karafka_topic_messages karafka_message],
-          tools.map { |tool| tool["name"] }.last(3)
+          %w[karafka_topic_messages karafka_message],
+          tools.map { |tool| tool["name"] }.last(2)
         )
 
         tools.each { |tool| assert(tool.dig("annotations", "readOnlyHint")) }
@@ -559,7 +560,7 @@ describe_current do
 
       it "waits for the rejection write" do
         Karafka::Web.producers.fully_acked.expects(:produce_sync).once
-        Karafka::Web.producers.default.expects(:produce_async).never
+        Karafka::Web.producers.fully_acked.expects(:produce_async).never
 
         assert_equal(code(:invalid_params), rpc_error["code"])
       end
@@ -606,7 +607,7 @@ describe_current do
     end
 
     context "when read-only audit write fails" do
-      before { Karafka::Web.producers.stubs(:default).returns(failing) }
+      before { Karafka::Web.producers.stubs(:fully_acked).returns(failing) }
 
       it "still answers" do
         refute(result["isError"])
@@ -616,7 +617,6 @@ describe_current do
       context "when reads fail closed" do
         before do
           Karafka::Web.config.mcp.audit.fail_closed_reads = true
-          Karafka::Web.producers.stubs(:fully_acked).returns(failing)
         end
 
         it "refuses the result" do
@@ -669,7 +669,7 @@ describe_current do
 
       it "waits for the intent and the outcome writes on the acks: all producer" do
         Karafka::Web.producers.fully_acked.expects(:produce_sync).twice
-        Karafka::Web.producers.default.expects(:produce_async).never
+        Karafka::Web.producers.fully_acked.expects(:produce_async).never
 
         refute(result["isError"])
         assert_equal(%w[orders], executions)

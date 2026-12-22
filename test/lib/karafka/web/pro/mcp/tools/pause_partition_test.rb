@@ -117,6 +117,8 @@ describe_current do
     it "sends the same command as the Web UI action" do
       refute(result["isError"])
       wait_for_messages(commands_topic)
+
+      assert_equal(messages_since_start(commands_topic, 10).last.offset, data["command_offset"])
       command = commands.last
 
       assert_equal({

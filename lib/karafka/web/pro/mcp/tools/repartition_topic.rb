@@ -38,9 +38,9 @@ module Karafka
             tool(
               "karafka_repartition_topic",
               <<~TEXT.tr("\n", " ").strip,
-                Increases the number of partitions of a topic, as the Web UI topic repartition
-                action does. Kafka cannot remove partitions, and keyed messages may go to other
-                partitions afterwards. It cannot be undone.
+                Increases the number of partitions of a topic. It cannot be undone, as Kafka
+                cannot remove partitions, and messages with a key may go to another partition than
+                before, which breaks their order. Call it with dry_run first.
               TEXT
               contract: Contracts::TopicRepartitioning.new,
               operation: :repartition_topic,
@@ -52,7 +52,8 @@ module Karafka
                   type: "integer",
                   minimum: 1,
                   description: "New number of partitions, greater than the current one"
-                }
+                },
+                dry_run: DRY_RUN
               },
               required: %w[topic_name partition_count]
             )
@@ -74,6 +75,10 @@ module Karafka
                 Ui::Lib::Topics::Repartitioning::Contracts::Form,
                 form.merge(current_partition_count: from)
               )
+
+              if dry_run?
+                return { dry_run: true, started: false, topic_name: topic_name, from: from, to: to }
+              end
 
               Ui::Lib::Topics::Repartitioning::Dispatcher.new(topic_name, form).call
 

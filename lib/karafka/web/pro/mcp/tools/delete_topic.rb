@@ -38,15 +38,22 @@ module Karafka
             tool(
               "karafka_delete_topic",
               <<~TEXT.tr("\n", " ").strip,
-                Deletes a topic with all its messages, as the Web UI topic delete action does.
-                It cannot be undone.
+                Deletes a topic with all its messages. It cannot be undone. Call it with dry_run
+                first. Then pass the partition count it returned as expected_partition_count.
               TEXT
               contract: Contracts::Topic.new,
               operation: :delete_topic,
               destructive: true,
               idempotent: true,
               properties: {
-                topic_name: { type: "string", description: "Name of the topic to delete" }
+                topic_name: { type: "string", description: "Name of the topic to delete" },
+                expected_partition_count: {
+                  type: "integer",
+                  minimum: 1,
+                  description: "Partition count the topic has, as a dry run or karafka_topics " \
+                    "returned it. Required unless dry_run is true"
+                },
+                dry_run: DRY_RUN
               },
               required: %w[topic_name]
             )
@@ -58,13 +65,41 @@ module Karafka
 
             private
 
-            # @return [Hash] deleted topic
+            # @return [Hash] deleted topic, or the one that would be
             def fetch
               partition_count = current.partition_count
+
+              if dry_run?
+                return {
+                  dry_run: true,
+                  deleted: false,
+                  topic_name: topic_name,
+                  partition_count: partition_count,
+                  message_count: message_count(partition_count)
+                }
+              end
+
+              expected = @arguments.fetch(:expected_partition_count)
+
+              unless expected == partition_count
+                raise Errors::Mcp::ChangeRefusedError, "Topic #{topic_name} has #{partition_count} " \
+                  "partitions and not #{expected}: check that it is the topic to delete"
+              end
 
               ::Karafka::Admin.delete_topic(topic_name)
 
               { deleted: true, topic_name: topic_name, partition_count: partition_count }
+            end
+
+            # @param partition_count [Integer]
+            # @return [Integer] offsets the topic holds. With compaction or transactions it holds
+            #   fewer messages
+            def message_count(partition_count)
+              Web::Ui::Lib::Admin
+                .read_watermark_offsets(topic_name => (0...partition_count).to_a)
+                .fetch(topic_name)
+                .each_value
+                .sum { |low, high| high - low }
             end
           end
         end
