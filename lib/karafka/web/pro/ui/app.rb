@@ -43,6 +43,7 @@ module Karafka
           include Helpers::HealthHelper
           include Helpers::ClusterHelper
           include Helpers::ActionsHelper
+          include Helpers::VirtualPartitionsHelper
           include Helpers::PathsHelper
           include Helpers::PartitionsHelper
           include Helpers::BadgesHelper
