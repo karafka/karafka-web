@@ -102,7 +102,7 @@ describe_current do
         assert_equal(1, document[:version])
         assert_equal([pause], document[:settings][:mcp][:changing_tools])
         assert_same(false, document[:settings][:mcp][:messages][:active])
-        refute(Karafka::Web::Pro::Mcp::Tools::DeleteTopic.enabled?)
+        refute(Karafka::Web::Pro::Mcp::Tools::DeleteTopic.available?)
       end
     end
 
