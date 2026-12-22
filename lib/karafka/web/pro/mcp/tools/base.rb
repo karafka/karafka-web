@@ -125,6 +125,26 @@ module Karafka
                 end
               end
 
+              # @return [Boolean] is the Web UI feature that the tool needs turned on
+              def feature_enabled?
+                true
+              end
+
+              # @return [Array(String, String)] Web UI request of the tool before it has any
+              #   arguments: names are `*`, which no Kafka topic can have, and numbers are 0
+              def listed_request
+                arguments = @required.to_h do |name|
+                  integer = properties.fetch(name.to_sym).fetch(:type) == "integer"
+
+                  [name.to_sym, integer ? 0 : "*"]
+                end
+
+                # The placeholders are not valid arguments, so they skip the contract
+                tool = allocate
+                tool.instance_variable_set(:@arguments, arguments)
+                tool.ui_request
+              end
+
               # @return [Hash] JSON schema of the tool arguments
               def input_schema
                 schema = { type: "object", properties: properties, additionalProperties: false }

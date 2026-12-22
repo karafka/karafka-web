@@ -38,9 +38,16 @@ describe_current do
       .map { |tool| tool["name"] }
   end
 
-  before { Karafka::Web.config.topics.trails.name = audit_topic }
+  # Tools that need commanding are not listed without it
+  before do
+    Karafka::Web.config.topics.trails.name = audit_topic
+    Karafka::Web.config.commanding.active = true
+  end
 
-  after { Karafka::Web.config.mcp.changing_tools = [] }
+  after do
+    Karafka::Web.config.mcp.changing_tools = []
+    Karafka::Web.config.commanding.active = false
+  end
 
   it { assert_equal(%w[karafka_pause_partition], described_class.tools(%w[karafka_pause_partition])) }
 

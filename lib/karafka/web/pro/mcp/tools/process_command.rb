@@ -51,9 +51,14 @@ module Karafka
               end
             end
 
+            # @return [Boolean] is commanding turned on
+            def self.feature_enabled?
+              Ui::Lib::Features.commanding?
+            end
+
             # Commanding must be enabled, as for the Web UI commanding actions
             def authorize!
-              deny!("Commanding is disabled") unless Ui::Lib::Features.commanding?
+              deny!("Commanding is disabled") unless self.class.feature_enabled?
             end
 
             # @return [Array(String, String)] Web UI request of the matching commanding action

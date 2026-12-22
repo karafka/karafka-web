@@ -41,9 +41,14 @@ module Karafka
               @current = nil
             end
 
+            # @return [Boolean] is the topics management turned on
+            def self.feature_enabled?
+              Ui::Lib::Features.topics_management?
+            end
+
             # Topics management must be enabled and internal topics visible, as in the Web UI
             def authorize!
-              deny!("Topics management is disabled") unless Ui::Lib::Features.topics_management?
+              deny!("Topics management is disabled") unless self.class.feature_enabled?
 
               return if ::Karafka::Web.config.ui.visibility.internal_topics
               return unless topic_name.start_with?("__")

@@ -179,7 +179,7 @@ describe_current do
           karafka_status karafka_overview karafka_metrics karafka_health karafka_cluster_lags
           karafka_partitions karafka_processes karafka_consumer_groups karafka_topics
           karafka_topic_configs karafka_routing karafka_routing_topic karafka_recurring_tasks
-          karafka_dead_letter_queues karafka_errors_list karafka_error karafka_command_results
+          karafka_dead_letter_queues karafka_errors_list karafka_error
         ],
         tools.map { |tool| tool["name"] }
       )
@@ -187,6 +187,105 @@ describe_current do
       tools.each do |tool|
         assert_equal("object", tool.dig("inputSchema", "type"))
         assert(tool.dig("annotations", "readOnlyHint"))
+      end
+    end
+
+    context "when all the tools are enabled" do
+      let(:names) { tools.map { |tool| tool["name"] } }
+      let(:requested) { [] }
+      let(:policy) { ->(_env) { true } }
+
+      before do
+        Karafka::Web.config.mcp.messages.active = true
+        Karafka::Web.config.mcp.changing_tools = described_class.changing_tool_names
+        Karafka::Web.config.commanding.active = true
+        Karafka::Web.config.ui.topics.management.active = true
+
+        decide = policy
+        seen = requested
+        requests_policy = Class.new(Karafka::Web::Pro::Ui::Lib::Policies::Requests) do
+          define_method(:allow?) do |env|
+            seen << env.values_at("REQUEST_METHOD", "PATH_INFO")
+            decide.call(env)
+          end
+        end
+
+        Karafka::Web.config.ui.policies.stubs(:requests).returns(requests_policy.new)
+      end
+
+      after do
+        Karafka::Web.config.mcp.messages.active = false
+        Karafka::Web.config.mcp.changing_tools = []
+        Karafka::Web.config.commanding.active = false
+        Karafka::Web.config.ui.topics.management.active = true
+      end
+
+      it "lists all of them and checks each one with placeholders in its Web UI path" do
+        assert_equal(38, names.size)
+        assert_equal(38, requested.size)
+        assert_includes(requested, ["GET", "/status"])
+        assert_includes(requested, ["DELETE", "/topics/*"])
+        assert_includes(requested, ["GET", "/explorer/topics/*/0/0"])
+        assert_includes(requested, ["POST", "/consumers/partitions/*/*/0/pause"])
+      end
+
+      context "when the requests policy allows only reading" do
+        let(:policy) { ->(env) { env["REQUEST_METHOD"] == "GET" } }
+
+        it "lists no changing tools" do
+          assert_equal(19, names.size)
+          assert(tools.all? { |tool| tool.dig("annotations", "readOnlyHint") })
+        end
+      end
+
+      context "when the requests policy denies a part of the Web UI" do
+        let(:policy) { ->(env) { !env["PATH_INFO"].start_with?("/explorer") } }
+
+        it "lists none of its tools" do
+          assert_equal(
+            %w[
+              karafka_publish_message karafka_republish_message karafka_delete_messages
+              karafka_topic_messages karafka_message
+            ],
+            described_class.const_get(:TOOLS).keys - names
+          )
+        end
+      end
+
+      context "when the requests policy denies only one topic" do
+        let(:policy) { ->(env) { !env["PATH_INFO"].include?("/payments") } }
+
+        it { assert_equal(38, names.size) }
+      end
+
+      context "when the requests policy fails" do
+        let(:policy) { ->(_env) { raise "policy" } }
+
+        it { assert_empty(names) }
+      end
+
+      context "when commanding is disabled" do
+        before { Karafka::Web.config.commanding.active = false }
+
+        it "does not list the tools that send commands to consumers or read their results" do
+          missing = described_class.const_get(:TOOLS).keys - names
+
+          assert_equal(11, missing.size)
+          assert_includes(missing, "karafka_command_results")
+          assert_includes(missing, "karafka_pause_topic")
+          assert_includes(missing, "karafka_stop_process")
+        end
+      end
+
+      context "when the topics management is disabled" do
+        before { Karafka::Web.config.ui.topics.management.active = false }
+
+        it do
+          assert_equal(
+            %w[karafka_repartition_topic karafka_delete_topic],
+            described_class.const_get(:TOOLS).keys - names
+          )
+        end
       end
     end
 
@@ -211,9 +310,13 @@ describe_current do
       before do
         Karafka::Web.config.mcp.changing_tools = %w[karafka_pause_topic karafka_delete_topic]
         Karafka::Web.config.ui.settings.active = true
+        Karafka::Web.config.commanding.active = true
       end
 
-      after { Karafka::Web.config.mcp.changing_tools = [] }
+      after do
+        Karafka::Web.config.mcp.changing_tools = []
+        Karafka::Web.config.commanding.active = false
+      end
 
       context "when the settings disable one of them" do
         before do
