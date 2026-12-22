@@ -81,6 +81,11 @@ module Karafka
                   "Call karafka_health or karafka_cluster_lags to list the consumer group topics"
               end
 
+              unless known_group?(consumer_group_id, committed, reported)
+                raise Errors::Mcp::NoDataError, "Consumer group #{consumer_group_id} does not exist. " \
+                  "Call karafka_routing or karafka_cluster_lags to list the consumer groups"
+              end
+
               rows = ids.sort.map { |id| row(id, committed[id], reported[id]) }
 
               {
@@ -88,6 +93,25 @@ module Karafka
                 topic_name: topic_name,
                 **list(:partitions, rows.sort_by { |row| -row[:lag] })
               }
+            end
+
+            # Kafka returns the offsets of a group that does not exist as if it never committed
+            # any, so without this check a mistyped id looks like a group that did not start yet
+            #
+            # @param consumer_group_id [String]
+            # @param committed [Hash{Integer => Hash}] offsets and lags from Kafka
+            # @param reported [Hash{Integer => Web::Ui::Models::Partition}] partitions from the
+            #   consumers reports
+            # @return [Boolean] false when no consumer, the routing nor Kafka knows the group
+            def known_group?(consumer_group_id, committed, reported)
+              return true if reported.any?
+              return true if committed.each_value.any? { |details| details.fetch(:offset) >= 0 }
+              return true if ::Karafka::App.routes.any? { |group| group.id == consumer_group_id }
+
+              # Kafka describes the groups it does not know as dead
+              ::Karafka::Admin
+                .describe_consumer_groups([consumer_group_id])
+                .any? { |group| group.fetch(:state) != :dead }
             end
 
             # @param consumer_group_id [String]

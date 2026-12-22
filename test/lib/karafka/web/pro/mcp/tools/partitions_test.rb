@@ -83,6 +83,46 @@ describe_current do
     end
   end
 
+  context "when the group never committed on the topic" do
+    let(:topic_name) { create_topic }
+
+    before { produce(topic_name, "1") }
+
+    context "when nothing knows the group" do
+      it "says that it does not exist" do
+        assert(result[:isError])
+        assert_includes(
+          result.dig(:content, 0, :text),
+          "Consumer group #{group_id} does not exist. Call karafka_routing"
+        )
+      end
+    end
+
+    context "when the group is in the routing, but did not start yet" do
+      before do
+        group = group_id
+        topic = topic_name
+
+        draw_routes do
+          consumer_group(group) do
+            topic(topic) { consumer Karafka::BaseConsumer }
+          end
+        end
+      end
+
+      it "returns the partitions without offsets" do
+        refute(result[:isError])
+        assert_equal([-1], partitions.map { |row| row[:committed_offset] })
+      end
+    end
+
+    context "when Kafka knows the group from another topic" do
+      before { Karafka::Admin.seek_consumer_group(group_id, create_topic => { 0 => 0 }) }
+
+      it { refute(result[:isError]) }
+    end
+  end
+
   context "when the topic does not exist" do
     let(:topic_name) { generate_topic_name }
 
