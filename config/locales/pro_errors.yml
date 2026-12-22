@@ -95,7 +95,7 @@ en:
     repartitioning_form:
       missing: must be present
       partition_count_format: must be an integer that is 1 or greater
-      partition_count_not_an_increase: 'Must be greater than the current partition count'
+      partition_count_not_an_increase: 'must be greater than the current partition count'
     settings_form:
       missing: must be present
       version_format: must be an integer that is 0 or greater

@@ -120,6 +120,7 @@
 - [Fix] Show the Status page routing topics presence warning even when nothing reports to the Web UI.
 - [Fix] Report a validation error instead of raising `KeyError` when two Explorer search matchers have the same name (Pro).
 - [Fix] Show the incompatible command row and page instead of an error when a commands topic message is a tombstone, a non-hash payload or has keys the views cannot read (Pro).
+- [Fix] Name the field before each message in the form errors box on the topic create, topic config and partition increase pages (Pro), so a validation error says which field it refers to.
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).

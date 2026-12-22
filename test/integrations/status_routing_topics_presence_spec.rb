@@ -64,7 +64,7 @@ end
 # consumers reporting chain.
 response = Rack::MockRequest.new(Karafka::Web::App).get("/status")
 
-assert_equal(200, response.status, "GET /status response status\n#{response.body[0, 2_000]}")
+assert_equal(200, response.status, "GET /status response status")
 
 body = response.body
 checks = status_checks(body)
@@ -84,7 +84,7 @@ web_topics.each { |name| Karafka::Admin.create_topic(name, 1, 1) }
 
 response = Rack::MockRequest.new(Karafka::Web::App).get("/status")
 
-assert_equal(200, response.status, "GET /status response status\n#{response.body[0, 2_000]}")
+assert_equal(200, response.status, "GET /status response status")
 
 body = response.body
 checks = status_checks(body)
