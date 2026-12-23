@@ -38,11 +38,15 @@ describe_current do
   before do
     config.mcp.changing_tools = [pause, resume, delete]
     config.mcp.messages.active = true
+    config.commanding.active = true
+    config.ui.topics.management.active = true
   end
 
   after do
     config.mcp.changing_tools = []
     config.mcp.messages.active = false
+    config.commanding.active = false
+    config.ui.topics.management.active = true
   end
 
   def form(tools, messages_active = nil, extra = {})
@@ -186,8 +190,6 @@ describe_current do
 
   context "when the boot config has commanding off" do
     before { config.commanding.active = false }
-
-    after { config.commanding.active = true }
 
     it "expect the offered value to be ignored" do
       assert_nil(call(form({}, nil, commanding_active: false))[:commanding])
