@@ -51,8 +51,9 @@ module Karafka
             #
             # @param env [Hash] Rack env of the request, for the settings policy and the trail
             def update(env)
-              # Each process caches the record for up to a minute. Without the clear the policy
-              # would compare with an older record and could let a disabled tool be turned back on
+              # Each process caches the record for up to a minute. The clear makes the version
+              # check and the policy judge the newest record, not a cached one: a form rendered
+              # from a newer save then gets its policy decision, not a stale-cache conflict
               Pro::Settings::Store.clear
 
               show
