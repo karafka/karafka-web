@@ -44,7 +44,10 @@ module Karafka
               @boot_messages = ::Karafka::Web.config.mcp.messages.active
               @effective = Pro::Settings.effective
               @boot = boot_values
-              @stored = @document ? @document[:settings] : {}
+              # When the topic cannot be read the page still shows the last settings this
+              # process applied, in the disabled form
+              applied = Pro::Settings::Store.applied
+              @stored = applied ? applied[:settings] : {}
 
               render
             end

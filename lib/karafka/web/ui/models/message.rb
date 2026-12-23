@@ -61,12 +61,15 @@ module Karafka
             # @return [Array] We return page data as well as all the details needed to build
             #   the pagination details.
             def offset_page(topic_id, partition_id, start_offset, watermark_offsets)
+              # One read, so the whole page is built for one elements count
+              elements_per_page = per_page
+
               low_offset = watermark_offsets.low
               high_offset = watermark_offsets.high
 
               # If we start from offset -1, it means we want first page with the most recent
               # results. We obtain this page by using the offset based on the high watermark off
-              start_offset = high_offset - per_page if start_offset == -1
+              start_offset = high_offset - elements_per_page if start_offset == -1
 
               # No previous pages, no data, and no more offsets
               no_data_result = [false, [], false]
@@ -77,16 +80,16 @@ module Karafka
               if start_offset <= low_offset
                 # If this page does not contain max per page, compute how many messages we can
                 # fetch before stopping
-                count = per_page - (low_offset - start_offset)
+                count = elements_per_page - (low_offset - start_offset)
                 next_offset = false
                 start_offset = low_offset
               else
-                next_offset = start_offset - per_page
+                next_offset = start_offset - elements_per_page
                 # Do not go below the lowest possible offset
                 next_offset = low_offset if next_offset < low_offset
                 count = high_offset - start_offset
                 # If there would be more messages that we want to get, force max
-                count = per_page if count > per_page
+                count = elements_per_page if count > elements_per_page
               end
 
               # This code is a bit tricky. Since topics can be compacted and certain offsets may
@@ -119,8 +122,8 @@ module Karafka
 
                 if previous_offset >= high_offset
                   previous_offset = false
-                elsif previous_offset + (per_page - 1) > high_offset
-                  previous_offset = high_offset - per_page
+                elsif previous_offset + (elements_per_page - 1) > high_offset
+                  previous_offset = high_offset - elements_per_page
                 else
                   previous_offset
                 end

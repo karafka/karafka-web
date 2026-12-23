@@ -42,7 +42,6 @@ module Karafka
                 # @return [Hash] typed settings form data
                 def call(params)
                   tools = params.fetch(:changing_tools, {})
-                  messages = params.fetch(:messages_active, nil)
 
                   # A list is not coerced: the contract refuses it, so such a save shows an error
                   # instead of silently offering no tools
@@ -51,7 +50,7 @@ module Karafka
                   {
                     version: params.fetch(:version, "").to_s,
                     changing_tools: tools,
-                    messages_active: messages.nil? ? nil : truthy?(messages),
+                    messages_active: bool_param(params, :messages_active),
                     commanding_active: bool_param(params, :commanding_active),
                     topics_management_active: bool_param(params, :topics_management_active),
                     internal_topics: select_param(params, :internal_topics),
