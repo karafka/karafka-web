@@ -33,7 +33,15 @@ describe_current do
 
   let(:topic_name) { generate_topic_name }
 
-  before { Karafka::Web.config.ui.dead_letter_queue_patterns = [/#{topic_name}-dlq/] }
+  let(:original_patterns) { Karafka::Web.config.ui.dead_letter_queue_patterns }
+
+  before do
+    # Memoize before the assignment below replaces the patterns, so the restore sees the original
+    original_patterns
+    Karafka::Web.config.ui.dead_letter_queue_patterns = [/#{topic_name}-dlq/]
+  end
+
+  after { Karafka::Web.config.ui.dead_letter_queue_patterns = original_patterns }
 
   describe "#index" do
     context "when there are no dlq topics" do

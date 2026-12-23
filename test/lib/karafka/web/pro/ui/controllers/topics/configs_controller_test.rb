@@ -330,7 +330,7 @@ describe_current do
         it "renders the edit form with a validation error and does not alter" do
           assert_ok
           assert_body("Please Correct the Following Errors")
-          assert_body("non-empty")
+          assert_body("property_value: must be a non-empty value")
         end
       end
     end
