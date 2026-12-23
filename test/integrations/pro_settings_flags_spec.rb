@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-# Verifies the Pro runtime settings flags end to end: turning the internal topics visibility on
-# and off on the Settings page changes what both the Web UI and the MCP server show, turning
-# commanding off hides its MCP tools and refuses its Web UI pages, and the default policy refuses
+# Verifies the Pro runtime settings flags end to end: showing internal topics and removing that
+# setting again changes what both the Web UI and the MCP server show, turning commanding off
+# hides its MCP tools and refuses its Web UI pages, and the default policy refuses
 # turning it back on.
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092) and a Pro license in

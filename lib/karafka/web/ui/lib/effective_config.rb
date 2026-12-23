@@ -24,8 +24,8 @@ module Karafka
               ::Karafka::Web.config.ui.per_page
             end
 
-            # @return [Integer] how far the last stable offset may fall behind the high watermark
-            #   before the partition is considered at risk
+            # @return [Integer] how long (in ms) the last stable offset may stand still before
+            #   the partition is considered at risk
             def lso_threshold
               ::Karafka::Web.config.ui.lso_threshold
             end

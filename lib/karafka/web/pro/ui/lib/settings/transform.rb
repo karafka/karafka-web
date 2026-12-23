@@ -55,8 +55,8 @@ module Karafka
 
                   changed = mcp.merge(disabled_changing_tools: disabled)
 
-                  # A setting the boot config has off is not offered, so it stays without an
-                  # override
+                  # The boot config has the messages tools off: the page did not offer them,
+                  # so their stored value stays
                   if !form[:messages_active].nil? && config.mcp.messages.active
                     changed = changed.merge(messages: { active: form[:messages_active] })
                   end

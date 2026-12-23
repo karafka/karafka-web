@@ -205,10 +205,10 @@ module Karafka
                 shift = 0
                 elements = 0
 
-                # Position the offset as close to the middle of offset based page as possible
                 # One read, so the page window is built for one elements count
                 per_page = Web::Ui::Lib::EffectiveConfig.per_page
 
+                # Position the offset as close to the middle of offset based page as possible
                 per_page.times do
                   break if elements >= per_page
 

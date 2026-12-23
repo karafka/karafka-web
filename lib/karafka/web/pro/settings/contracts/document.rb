@@ -34,8 +34,8 @@ module Karafka
       module Settings
         module Contracts
           # Checks that a record read from the settings topic is a settings document this
-          # version understands. A record of any other shape makes the settings unavailable,
-          # so nothing that reads it can act on a half-known state
+          # version understands. A record that breaks one of these rules makes the settings
+          # unavailable, so nothing that reads it can act on a half-known state
           class Document < Web::Contracts::Base
             configure
 

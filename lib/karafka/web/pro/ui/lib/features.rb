@@ -61,7 +61,7 @@ module Karafka
                 Pro::Settings.override(:commanding, :active) == false
               end
 
-              # @return [Boolean] are topics managements turned on: the boot config and not
+              # @return [Boolean] is topics management turned on: the boot config and not
               #   turned off by the runtime settings
               def topics_management?
                 return false unless Karafka::Web.config.ui.topics.management.active
@@ -77,7 +77,7 @@ module Karafka
                 forbidden!
               end
 
-              # @return [Boolean] are topics management off because the runtime settings turned
+              # @return [Boolean] is topics management off because the runtime settings turned
               #   them off while the boot config keeps them on
               def topics_management_off_at_runtime?
                 return false unless Karafka::Web.config.ui.topics.management.active

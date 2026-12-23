@@ -31,8 +31,9 @@
 module Karafka
   module Web
     module Pro
-      # Settings changed at runtime from the Web UI and stored in the settings topic. They can
-      # only change values the boot config already defines
+      # Settings changed at runtime from the Web UI and stored in the settings topic. MCP tools,
+      # commanding and topics management can be on only when the boot config has them on; the
+      # other settings replace the boot value
       module Settings
         class << self
           # Validates that the settings config is correct

@@ -8,9 +8,10 @@ module Karafka
           module Checks
             # Checks if the settings topic exists when the Pro runtime settings are turned on.
             #
-            # Without the topic the settings cannot be read, so the MCP changing and messages
-            # tools stay disabled. For OSS users and when the runtime settings are off, this
-            # check always succeeds.
+            # Without the topic the settings cannot be read, so a process that has read no
+            # valid settings keeps the MCP changing and messages tools off and uses the boot
+            # configuration for the rest. For OSS users and when the runtime settings are off,
+            # this check always succeeds.
             class SettingsTopicPresence < Base
               depends_on :topics
 

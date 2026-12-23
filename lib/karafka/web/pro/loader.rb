@@ -62,6 +62,7 @@ module Karafka
             Web::Config::DefaultsInjector.singleton_class.prepend(Config::DefaultsInjector)
 
             # Layer the runtime settings on top of the OSS UI config reads, the same way
+            # as the defaults injector above
             Web::Ui::Lib::EffectiveConfig.singleton_class.prepend(Ui::Lib::EffectiveConfig)
 
             # Expand the config with commanding and MCP configuration

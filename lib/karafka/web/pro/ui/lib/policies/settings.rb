@@ -43,11 +43,10 @@ module Karafka
               # @param current [Hash] settings in effect before the save
               # @param requested [Hash] settings in effect after the save
               # @return [Boolean] true if we should allow saving them
-              # @note Allows only narrowing by default: no changing tool may be enabled that is
-              #   not enabled in the current settings, the messages tools may not be turned on
-              #   when they are off, and neither may `commanding.active` nor
-              #   `ui.topics.management.active`. The other settings go both ways. Override it to
-              #   allow enabling again what was disabled at runtime.
+              # @note By default refuses turning on a changing tool, the messages tools,
+              #   `commanding.active` or `ui.topics.management.active` when they are off in the
+              #   current settings; any other change passes. Override it to allow turning them
+              #   back on.
               def change?(_env, current, requested)
                 current_tools = current.dig(:mcp, :changing_tools)
                 requested_tools = requested.dig(:mcp, :changing_tools)

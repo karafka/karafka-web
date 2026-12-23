@@ -31,7 +31,7 @@
         'shared/alerts/box_error',
         locals: {
           title: 'Settings unavailable',
-          description: 'The settings topic cannot be read. The Web UI and MCP keep the last settings they read. If they have read none, the changing and messages tools are disabled until the topic can be read again.'
+          description: 'The settings topic cannot be read. The Web UI and MCP keep the last settings they read. If they have read none, the MCP changing and messages tools are off and everything else uses the boot configuration, until the topic can be read again.'
         }
       )
     %>
@@ -40,7 +40,7 @@
   <div class="card bg-base-100">
     <div class="card-body">
       <p class="mb-4 text-base-content/70">
-        These settings can only change values the boot configuration already defines. Changes reach all the processes within a minute.
+        The MCP changing tools, commanding and topics management can be on only when the boot configuration has them on. The other settings replace the boot value. Changes reach all the processes within a minute.
       </p>
 
       <form method="post" action="<%= root_path('settings') %>" data-turbo="false">

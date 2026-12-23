@@ -33,7 +33,7 @@ module Karafka
     module Pro
       module Ui
         module Controllers
-          # Runtime settings that change the boot config of the Web UI and the MCP server
+          # Runtime settings of the Web UI and the MCP server, applied on top of the boot config
           class SettingsController < BaseController
             # Displays the settings in effect and the form to change them
             def show
@@ -52,7 +52,7 @@ module Karafka
               render
             end
 
-            # Saves the narrowed settings
+            # Saves what the form offered, when the settings policy allows it
             #
             # @param env [Hash] Rack env of the request, for the settings policy and the trail
             def update(env)
