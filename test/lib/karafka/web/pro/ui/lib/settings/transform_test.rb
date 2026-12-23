@@ -135,6 +135,14 @@ describe_current do
     it "expect the offered value to be ignored" do
       assert_nil(call(form({}, true)).dig(:mcp, :messages))
     end
+
+    context "when a false override is stored" do
+      let(:stored) { { mcp: { messages: { active: false } } } }
+
+      it "expect the stored false to stay when the form turns them on" do
+        assert_same(false, call(form({}, true)).dig(:mcp, :messages, :active))
+      end
+    end
   end
 
   context "when the boot config has the messages tools on" do
@@ -194,6 +202,32 @@ describe_current do
     it "expect the offered value to be ignored" do
       assert_nil(call(form({}, nil, commanding_active: false))[:commanding])
     end
+
+    context "when a false override is stored" do
+      let(:stored) { { commanding: { active: false } } }
+
+      it "expect the stored false to stay when the form turns it on" do
+        assert_same(false, call(form({}, nil, commanding_active: true))[:commanding][:active])
+      end
+    end
+  end
+
+  context "when the boot config has topics management off" do
+    before { config.ui.topics.management.active = false }
+
+    it "expect the offered value to be ignored" do
+      assert_nil(call(form({}, nil, topics_management_active: false))[:ui])
+    end
+
+    context "when a false override is stored" do
+      let(:stored) { { ui: { topics: { management: { active: false } } } } }
+
+      it "expect the stored false to stay when the form turns it on" do
+        settings = call(form({}, nil, topics_management_active: true))
+
+        assert_same(false, settings.dig(:ui, :topics, :management, :active))
+      end
+    end
   end
 
   context "when the form turns topics management off" do
@@ -235,6 +269,38 @@ describe_current do
 
       it "expect no offered value to keep the stored one" do
         assert_same(true, call(form({}, nil)).dig(:ui, :visibility, :internal_topics))
+      end
+    end
+  end
+
+  context "when the form posts the cluster lags select" do
+    it "expect on and off to store booleans" do
+      assert_same(
+        true,
+        call(form({}, nil, active_topics_cluster_lags_only: true))
+          .dig(:ui, :visibility, :active_topics_cluster_lags_only)
+      )
+      assert_same(
+        false,
+        call(form({}, nil, active_topics_cluster_lags_only: false))
+          .dig(:ui, :visibility, :active_topics_cluster_lags_only)
+      )
+    end
+
+    it "expect the empty value to remove the stored override" do
+      settings = call(form({}, nil, active_topics_cluster_lags_only: ""))
+
+      assert_nil(settings[:ui])
+    end
+
+    context "when an override is stored" do
+      let(:stored) { { ui: { visibility: { active_topics_cluster_lags_only: false } } } }
+
+      it "expect no offered value to keep the stored one" do
+        assert_same(
+          false,
+          call(form({}, nil)).dig(:ui, :visibility, :active_topics_cluster_lags_only)
+        )
       end
     end
   end

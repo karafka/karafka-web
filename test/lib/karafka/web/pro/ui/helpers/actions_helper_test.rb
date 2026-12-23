@@ -38,6 +38,8 @@ describe_current do
   before do
     features.stubs(:commanding?).returns(true)
     features.stubs(:topics_management?).returns(true)
+    features.stubs(:commanding_off_at_runtime?).returns(false)
+    features.stubs(:topics_management_off_at_runtime?).returns(false)
   end
 
   describe "#commanding_disabled_reason" do
@@ -47,6 +49,20 @@ describe_current do
       before { features.stubs(:commanding?).returns(false) }
 
       it { assert_equal("Commanding is disabled in the Web UI configuration", commanding_disabled_reason) }
+    end
+
+    context "when the runtime settings turned commanding off" do
+      before do
+        features.stubs(:commanding?).returns(false)
+        features.stubs(:commanding_off_at_runtime?).returns(true)
+      end
+
+      it do
+        assert_equal(
+          "Commanding is disabled in the runtime settings of the Web UI",
+          commanding_disabled_reason
+        )
+      end
     end
   end
 
@@ -59,6 +75,20 @@ describe_current do
       it do
         assert_equal(
           "Topics management is disabled in the Web UI configuration",
+          topics_management_disabled_reason
+        )
+      end
+    end
+
+    context "when the runtime settings turned topics management off" do
+      before do
+        features.stubs(:topics_management?).returns(false)
+        features.stubs(:topics_management_off_at_runtime?).returns(true)
+      end
+
+      it do
+        assert_equal(
+          "Topics management is disabled in the runtime settings of the Web UI",
           topics_management_disabled_reason
         )
       end

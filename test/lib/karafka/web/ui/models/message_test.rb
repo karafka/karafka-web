@@ -100,6 +100,19 @@ describe_current do
       end
     end
 
+    context "when the elements per page change between reads and we start from last" do
+      let(:start_offset) { -1 }
+      let(:watermark_offsets) { Karafka::Web::Ui::Models::Cluster::WatermarkOffsets.new(low: 0, high: 50) }
+
+      before { described_class.stubs(:per_page).returns(100, 25) }
+
+      it "expect the whole page to be built for the first read" do
+        dummies = (0..49).map { |i| [0, i] }.reverse
+
+        assert_equal([false, dummies, false], page)
+      end
+    end
+
     context "when partition is fully compacted and we start from the middle" do
       let(:start_offset) { 50 }
       let(:watermark_offsets) { Karafka::Web::Ui::Models::Cluster::WatermarkOffsets.new(low: 0, high: 100) }

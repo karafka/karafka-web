@@ -30,6 +30,12 @@ describe_current do
     it { assert(pagination[2]) }
   end
 
+  context "when the caller passes one elements per page read and 26 partitions fit one page" do
+    let(:pagination) { described_class.call(26, 1, 26) }
+
+    it { assert_equal([(0..25).to_a, 1, false], pagination) }
+  end
+
   context "when there are 26 partitions and second page" do
     let(:partitions_count) { 26 }
     let(:page) { 2 }

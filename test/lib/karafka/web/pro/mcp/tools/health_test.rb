@@ -75,7 +75,7 @@ describe_current do
       end
 
       it "expect it to apply instead of the boot value" do
-        refute_equal(:active, lagging[:lso_risk_state])
+        assert_equal(:stopped, lagging[:lso_risk_state])
       end
     end
 

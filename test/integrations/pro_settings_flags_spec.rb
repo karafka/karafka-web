@@ -173,6 +173,13 @@ mcp_hidden = !mcp_topics.call.include?(internal_topic)
 assert(ui_hidden, "Internal topic visible after the override was removed")
 assert(mcp_hidden, "Internal topic listed by MCP after removal")
 
+listed = mcp_tools.call
+pause_listed = listed.include?("karafka_pause_topic")
+controls_ok = ui.get("/consumers/controls").status == 200
+
+assert(pause_listed, "Commanding tool not listed before commanding was turned off")
+assert(controls_ok, "Commanding page unavailable before commanding was turned off")
+
 response = save.call(2, commanding_active: "off")
 
 assert_equal(302, response.status, "Turning commanding off save status")

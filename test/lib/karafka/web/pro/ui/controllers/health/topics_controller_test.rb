@@ -966,6 +966,26 @@ describe_current do
           assert_body("health/topics/#{lagging_group}/#{outside_topic}/cluster_lags")
         end
       end
+
+      context "when the runtime settings turn the limit off" do
+        before do
+          Karafka::Web.config.ui.settings.active = true
+          Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+            {
+              version: 1,
+              settings: { ui: { visibility: { active_topics_cluster_lags_only: false } } }
+            }
+          )
+
+          get "health/cluster_lags"
+        end
+
+        it do
+          assert_ok
+          assert_body(routed_topic)
+          assert_body(outside_topic)
+        end
+      end
     end
   end
 end

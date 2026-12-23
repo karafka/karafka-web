@@ -68,6 +68,10 @@ describe_current do
     refute(contract.call({ schema_version: version, settings: {} }).success?)
   end
 
+  it "expect a record with a version that is not an integer not to be valid" do
+    refute(contract.call({ schema_version: version, version: "1", settings: {} }).success?)
+  end
+
   it "expect a record with non-Hash settings not to be valid" do
     refute(contract.call({ schema_version: version, version: 1, settings: "x" }).success?)
   end

@@ -156,6 +156,10 @@ describe_current do
     end
 
     context "when the record stores the UI flags" do
+      before { config.commanding.active = true }
+
+      after { config.commanding.active = false }
+
       let(:document) do
         {
           version: 1,
@@ -203,6 +207,18 @@ describe_current do
 
       it "expect it to stay off" do
         refute(described_class.effective[:commanding][:active])
+      end
+    end
+
+    context "when the boot config has topics management off and the record turns it on" do
+      before { config.ui.topics.management.active = false }
+
+      after { config.ui.topics.management.active = true }
+
+      let(:document) { { version: 1, settings: { ui: { topics: { management: { active: true } } } } } }
+
+      it "expect it to stay off" do
+        refute(described_class.effective.dig(:ui, :topics, :management, :active))
       end
     end
 

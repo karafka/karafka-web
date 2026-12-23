@@ -45,6 +45,14 @@ describe_current do
 
       it { assert_equal({}, pagination) }
     end
+
+    context "when the elements per page change between reads" do
+      before { described_class.stubs(:per_page).returns(2, 1) }
+
+      it "expect the whole page to be built for the first read" do
+        assert_equal({ 0 => 0..1 }, described_class.call([5], 1))
+      end
+    end
   end
 
   context "when not enough data and many sets" do

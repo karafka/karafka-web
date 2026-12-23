@@ -140,6 +140,26 @@ describe_current do
       before { config.ui.topics.management.active = false }
 
       it { refute(described_class.topics_management?) }
+
+      context "when the settings store true" do
+        let(:settings) { { ui: { topics: { management: { active: true } } } } }
+
+        it "expect the boot config to keep it off" do
+          refute(described_class.topics_management?)
+        end
+      end
+    end
+  end
+
+  describe "#topics_management!" do
+    context "when the settings turned topics management off" do
+      before { config.ui.topics.management.active = true }
+
+      let(:settings) { { ui: { topics: { management: { active: false } } } } }
+
+      it "expect to raise" do
+        assert_raises(Karafka::Web::Errors::Ui::ForbiddenError) { described_class.topics_management! }
+      end
     end
   end
 

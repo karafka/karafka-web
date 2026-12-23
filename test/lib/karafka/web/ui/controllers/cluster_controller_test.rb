@@ -97,6 +97,46 @@ describe_current do
       end
     end
 
+    context "when the cluster has internal topics" do
+      let(:partition) do
+        { partition_id: 0, leader: 1, replica_count: 1, in_sync_replica_brokers: 1, replicas: [1], isrs: [1] }
+      end
+      let(:fake_topics) do
+        [
+          { topic_name: "orders_topic", partition_count: 1, partitions: [partition] },
+          { topic_name: "__internal", partition_count: 1, partitions: [partition] }
+        ]
+      end
+      let(:fake_brokers) do
+        [{ broker_id: 1, broker_name: "10.0.0.1", broker_port: 9092 }]
+      end
+
+      before do
+        Karafka::Web::Ui::Models::Cluster::Info
+          .stubs(:fetch)
+          .returns(stub(topics: fake_topics, brokers: fake_brokers))
+      end
+
+      it "expect the internal topic hidden by default" do
+        get "cluster/replication"
+
+        assert_ok
+        assert_body("orders_topic")
+        refute_body("__internal")
+      end
+
+      context "when the boot config shows internal topics" do
+        before { Karafka::Web.config.ui.visibility.stubs(:internal_topics).returns(true) }
+
+        it "expect the internal topic listed" do
+          get "cluster/replication"
+
+          assert_ok
+          assert_body("__internal")
+        end
+      end
+    end
+
     context "when there are many pages with topics" do
       before { 30.times { create_topic } }
 

@@ -70,6 +70,9 @@ describe_current do
         assert_body("name=\"changing_tools[#{pause}]\" value=\"off\"")
         assert_body("name=\"changing_tools[#{delete}]\" value=\"off\"")
         assert_body("name=\"messages_active\" value=\"off\"")
+        assert_body("Boot (hidden)")
+        assert_body("Boot (active topics)")
+        assert_body('placeholder="25"')
         assert_body("Save Settings")
         refute_body("Settings unavailable")
       end
@@ -100,6 +103,27 @@ describe_current do
         assert_ok
         assert_body("Settings unavailable")
         refute_body("Save Settings")
+      end
+
+      context "when this process read a valid record before" do
+        before do
+          store.stubs(:current).returns(false)
+          store.stubs(:applied).returns(
+            {
+              version: 1,
+              settings: { ui: { per_page: 40, visibility: { internal_topics: true } } }
+            }
+          )
+
+          get "settings"
+        end
+
+        it "expect the last valid values shown in the disabled form" do
+          assert_ok
+          assert_body("Settings unavailable")
+          assert_body('value="40"')
+          assert_body('value="on" selected>Visible')
+        end
       end
     end
 
@@ -461,6 +485,7 @@ describe_current do
           "settings",
           form.merge(
             internal_topics: "on",
+            active_topics_cluster_lags_only: "off",
             per_page: "40",
             lso_threshold: "0",
             max_visible_payload_size: "2048"
@@ -474,6 +499,7 @@ describe_current do
         settings = store.current[:settings]
 
         assert_same(true, settings.dig(:ui, :visibility, :internal_topics))
+        assert_same(false, settings.dig(:ui, :visibility, :active_topics_cluster_lags_only))
         assert_equal(40, settings.dig(:ui, :per_page))
         assert_equal(0, settings.dig(:ui, :lso_threshold))
         assert_equal(2048, settings.dig(:ui, :max_visible_payload_size))
@@ -493,18 +519,42 @@ describe_current do
     end
 
     context "when per_page is not a number" do
-      before { post "settings", form.merge(per_page: "1abc", commanding_active: "off") }
+      before do
+        post(
+          "settings",
+          form.merge(
+            per_page: "1abc",
+            internal_topics: "on",
+            active_topics_cluster_lags_only: "off",
+            lso_threshold: "7",
+            max_visible_payload_size: "9",
+            messages_active: "off",
+            commanding_active: "off",
+            topics_management_active: "off"
+          )
+        )
+      end
 
       it "expect the error and every posted value shown again" do
         assert_ok
         assert_body("Please Correct the Following Errors Before Continuing")
         assert_body('value="1abc"')
+        assert_body('value="7"')
+        assert_body('value="9"')
+        assert_body('value="on" selected>Visible')
+        assert_body('value="off" selected>All topics')
 
+        pause_box = /type="checkbox"[^>]*name="changing_tools\[#{pause}\]"[^>]*checked/
         delete_box = /type="checkbox"[^>]*name="changing_tools\[#{delete}\]"[^>]*checked/
+        messages_box = /type="checkbox"[^>]*name="messages_active"[^>]*checked/
         commanding_box = /type="checkbox"[^>]*name="commanding_active"[^>]*checked/
+        topics_box = /type="checkbox"[^>]*name="topics_management_active"[^>]*checked/
 
+        assert_match(pause_box, body)
         refute_match(delete_box, body)
+        refute_match(messages_box, body)
         refute_match(commanding_box, body)
+        refute_match(topics_box, body)
         assert_equal(0, store.current[:version])
       end
     end

@@ -67,6 +67,23 @@ describe_current do
       end
     end
 
+    context "when topics management is turned off at runtime" do
+      before do
+        Karafka::Web.config.ui.settings.active = true
+        Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+          { version: 1, settings: { ui: { topics: { management: { active: false } } } } }
+        )
+
+        get "topics"
+      end
+
+      it "expect the create button to be disabled with the runtime reason" do
+        assert_ok
+        assert_body('class="btn btn-primary btn-sm btn-disabled"')
+        assert_body('title="Topics management is disabled in the runtime settings of the Web UI"')
+      end
+    end
+
     context "when there are no topics" do
       before do
         Karafka::Web::Pro::Ui::Models::Cluster::Topic.stubs(:all).returns([])
@@ -162,6 +179,22 @@ describe_current do
     context "when topics management feature is not enabled" do
       before do
         Karafka::Web.config.ui.topics.management.active = false
+
+        get "topics/new"
+      end
+
+      it "returns unauthorized status" do
+        refute(response.ok?)
+        assert_equal(403, status)
+      end
+    end
+
+    context "when topics management is turned off at runtime" do
+      before do
+        Karafka::Web.config.ui.settings.active = true
+        Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+          { version: 1, settings: { ui: { topics: { management: { active: false } } } } }
+        )
 
         get "topics/new"
       end
