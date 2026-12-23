@@ -76,7 +76,7 @@ module Karafka
 
             # Commanding must be enabled, as for the Web UI commands pages
             def authorize!
-              deny!("Commanding is disabled") unless self.class.feature_enabled?
+              deny!(commanding_denial) unless self.class.feature_enabled?
             end
 
             # @return [Array(String, String)] Web UI request of the matching page

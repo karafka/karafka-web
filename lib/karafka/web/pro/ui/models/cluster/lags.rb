@@ -81,7 +81,7 @@ module Karafka
                 #   limited to active topics, they also cover the topics outside the routing for
                 #   which those consumer groups have committed offsets
                 def read_lags_with_offsets
-                  if Web.config.ui.visibility.active_topics_cluster_lags_only
+                  if Web::Ui::Lib::EffectiveConfig.active_topics_cluster_lags_only?
                     return ::Karafka::Admin.read_lags_with_offsets
                   end
 

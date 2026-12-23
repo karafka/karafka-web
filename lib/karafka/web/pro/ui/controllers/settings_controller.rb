@@ -33,9 +33,9 @@ module Karafka
     module Pro
       module Ui
         module Controllers
-          # Runtime settings that narrow the boot config of the MCP server
+          # Runtime settings that change the boot config of the Web UI and the MCP server
           class SettingsController < BaseController
-            # Displays the settings in effect and the form to narrow them
+            # Displays the settings in effect and the form to change them
             def show
               features.settings!
 
@@ -43,6 +43,8 @@ module Karafka
               @boot_tools = Mcp::Presets.tools(::Karafka::Web.config.mcp.changing_tools)
               @boot_messages = ::Karafka::Web.config.mcp.messages.active
               @effective = Pro::Settings.effective
+              @boot = boot_values
+              @stored = @document ? @document[:settings] : {}
 
               render
             end
@@ -62,6 +64,9 @@ module Karafka
 
               form = Lib::Settings::Normalizer.call(params)
               @errors = Lib::Settings::Contracts::Form.new.call(form).errors
+              # The re-rendered page shows what was posted, so a refused save does not silently
+              # drop the fields to their stored values
+              @form = form
 
               return show unless @errors.empty?
 
@@ -97,6 +102,21 @@ module Karafka
             end
 
             private
+
+            # @return [Hash] the boot config values the page shows as the boot defaults
+            def boot_values
+              config = ::Karafka::Web.config
+
+              {
+                commanding: config.commanding.active,
+                topics_management: config.ui.topics.management.active,
+                internal_topics: config.ui.visibility.internal_topics,
+                lags_only: config.ui.visibility.active_topics_cluster_lags_only,
+                per_page: config.ui.per_page,
+                lso_threshold: config.ui.lso_threshold,
+                max_visible_payload_size: config.ui.max_visible_payload_size
+              }
+            end
 
             # @param env [Hash] Rack env of the request
             # @return [Hash] request details of who changed the settings. Rack servers pass

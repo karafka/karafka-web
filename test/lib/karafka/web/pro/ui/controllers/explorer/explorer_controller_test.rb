@@ -480,6 +480,22 @@ describe_current do
     context "when there are multiple pages" do
       before { produce_many(topic, Array.new(100, "1")) }
 
+      context "when the runtime settings lower the elements per page" do
+        before do
+          Karafka::Web.config.ui.settings.active = true
+          Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+            { version: 1, settings: { ui: { per_page: 5 } } }
+          )
+
+          get "explorer/topics/#{topic}/0?offset=99"
+        end
+
+        it "expect a page of the stored size" do
+          assert_ok
+          assert_body("?offset=94")
+        end
+      end
+
       context "when we view the from the highest available offset" do
         before { get "explorer/topics/#{topic}/0?offset=99" }
 
@@ -847,6 +863,24 @@ describe_current do
         assert_body("Metadata")
         assert_body("Message payloads larger than")
         refute_body(pagination)
+      end
+    end
+
+    context "when the runtime settings lower the visible payload size" do
+      before do
+        Karafka::Web.config.ui.settings.active = true
+        Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+          { version: 1, settings: { ui: { max_visible_payload_size: 100 } } }
+        )
+
+        produce(topic, "a" * 200)
+        get "explorer/topics/#{topic}/0/0"
+      end
+
+      it "expect the payload not to be presented" do
+        assert_ok
+        refute_body('<code class="json')
+        assert_body("Message payloads larger than")
       end
     end
 

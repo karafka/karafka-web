@@ -37,9 +37,12 @@ module Karafka
           # features checks
           module Features
             class << self
-              # @return [Boolean] is commanding turned on
+              # @return [Boolean] is commanding turned on: the boot config and not turned off
+              #   by the runtime settings
               def commanding?
-                ::Karafka::Web.config.commanding.active
+                return false unless ::Karafka::Web.config.commanding.active
+
+                Pro::Settings.override(:commanding, :active) != false
               end
 
               # Ensures that commanding is on.
@@ -50,9 +53,20 @@ module Karafka
                 forbidden!
               end
 
-              # @return [Boolean] is topics managements turned on
+              # @return [Boolean] is commanding off because the runtime settings turned it off
+              #   while the boot config keeps it on
+              def commanding_off_at_runtime?
+                return false unless ::Karafka::Web.config.commanding.active
+
+                Pro::Settings.override(:commanding, :active) == false
+              end
+
+              # @return [Boolean] are topics managements turned on: the boot config and not
+              #   turned off by the runtime settings
               def topics_management?
-                Karafka::Web.config.ui.topics.management.active
+                return false unless Karafka::Web.config.ui.topics.management.active
+
+                Pro::Settings.override(:ui, :topics, :management, :active) != false
               end
 
               # @raise [Karafka::Web::Errors::Ui::ForbiddenError] raised when topic management is
@@ -61,6 +75,14 @@ module Karafka
                 return if topics_management?
 
                 forbidden!
+              end
+
+              # @return [Boolean] are topics management off because the runtime settings turned
+              #   them off while the boot config keeps them on
+              def topics_management_off_at_runtime?
+                return false unless Karafka::Web.config.ui.topics.management.active
+
+                Pro::Settings.override(:ui, :topics, :management, :active) == false
               end
 
               # @return [Boolean] are the runtime settings turned on

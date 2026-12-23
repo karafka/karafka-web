@@ -68,6 +68,20 @@ describe_current do
       assert_equal(JSON.parse(structured.to_json), JSON.parse(text))
     end
 
+    context "when the runtime settings lower the elements per page" do
+      before do
+        Karafka::Web.config.ui.settings.active = true
+        Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+          { version: 1, settings: { ui: { per_page: 5 } } }
+        )
+      end
+
+      it "returns the newest page of the stored size" do
+        refute(result[:isError])
+        assert_equal(5, messages.size)
+      end
+    end
+
     context "when asking for the older page" do
       let(:arguments) { { "topic_name" => topic_name, "partition" => 0, "offset" => 0 } }
 

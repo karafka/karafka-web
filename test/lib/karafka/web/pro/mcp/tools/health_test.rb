@@ -66,6 +66,19 @@ describe_current do
       assert_equal(-1, row[:max_lag_partition])
     end
 
+    context "when the runtime settings lower the LSO threshold to zero" do
+      before do
+        Karafka::Web.config.ui.settings.active = true
+        Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+          { version: 1, settings: { ui: { lso_threshold: 0 } } }
+        )
+      end
+
+      it "expect it to apply instead of the boot value" do
+        refute_equal(:active, lagging[:lso_risk_state])
+      end
+    end
+
     context "when there are more topics than the limit" do
       let(:arguments) { { "limit" => 1 } }
 

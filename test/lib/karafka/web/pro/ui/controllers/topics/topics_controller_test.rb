@@ -121,6 +121,19 @@ describe_current do
         assert_body(internal_topic)
       end
     end
+
+    context "when internal topics are made visible by the runtime settings" do
+      before do
+        Karafka::Web.config.ui.settings.active = true
+        Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+          { version: 1, settings: { ui: { visibility: { internal_topics: true } } } }
+        )
+
+        get "topics"
+      end
+
+      it { assert_body(internal_topic) }
+    end
   end
 
   describe "#new" do

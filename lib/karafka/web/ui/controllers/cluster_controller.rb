@@ -65,7 +65,7 @@ module Karafka
               .topics
               .sort_by { |topic| topic[:topic_name] }
 
-            return all if ::Karafka::Web.config.ui.visibility.internal_topics
+            return all if Lib::EffectiveConfig.internal_topics?
 
             all.reject { |topic| topic[:topic_name].start_with?("__") }
           end

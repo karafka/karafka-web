@@ -61,6 +61,9 @@ module Karafka
             # Karafka::Pro::Loader prepends its defaults injector onto the OSS one.
             Web::Config::DefaultsInjector.singleton_class.prepend(Config::DefaultsInjector)
 
+            # Layer the runtime settings on top of the OSS UI config reads, the same way
+            Web::Ui::Lib::EffectiveConfig.singleton_class.prepend(Ui::Lib::EffectiveConfig)
+
             # Expand the config with commanding and MCP configuration
             config.instance_eval do
               setting(:commanding, default: Commanding::Config.config)
@@ -83,8 +86,9 @@ module Karafka
               setting(:cluster, default: Ui::Lib::Cluster::Config.config)
 
               setting :settings do
-                # Should the settings topic narrow the MCP config at runtime and the Settings page
-                # be available. When off, nothing is read and the boot config alone applies
+                # Should the settings topic change the MCP and Web UI config at runtime and the
+                # Settings page be available. When off, nothing is read and the boot config
+                # alone applies
                 setting(:active, default: false)
               end
 

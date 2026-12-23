@@ -78,6 +78,26 @@ describe_current do
       end
     end
 
+    context "when message exists in an internal topic the runtime settings show" do
+      let(:topic) { create_topic(topic_name: "__#{generate_topic_name}") }
+      let(:payload) { rand.to_s }
+
+      before do
+        Karafka::Web.config.ui.settings.active = true
+        Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+          { version: 1, settings: { ui: { visibility: { internal_topics: true } } } }
+        )
+
+        produce(topic, payload)
+        get "explorer/messages/#{topic}/0/0/forward"
+      end
+
+      it "renders the form" do
+        assert_ok
+        assert_body("message-republish-form")
+      end
+    end
+
     context "when message has a key" do
       let(:key) { SecureRandom.uuid }
 

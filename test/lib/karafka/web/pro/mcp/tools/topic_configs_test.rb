@@ -116,6 +116,19 @@ describe_current do
     it { refute(result[:isError]) }
   end
 
+  context "when the topic is internal and the runtime settings show internal topics" do
+    let(:described_topic) { create_topic(topic_name: "__#{generate_topic_name}") }
+
+    before do
+      Karafka::Web.config.ui.settings.active = true
+      Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+        { version: 1, settings: { ui: { visibility: { internal_topics: true } } } }
+      )
+    end
+
+    it { refute(result[:isError]) }
+  end
+
   context "when Kafka refuses the request" do
     before do
       Karafka::Web::Ui::Lib::Admin

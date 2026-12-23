@@ -123,6 +123,48 @@ describe_current do
         refute_body("Save Settings")
       end
     end
+
+    context "when the record stores the UI flags" do
+      before do
+        store.save(
+          {
+            commanding: { active: false },
+            ui: { visibility: { internal_topics: true }, per_page: 40 }
+          },
+          0,
+          {}
+        )
+        get "settings"
+      end
+
+      it "expect the stored values in the fields" do
+        assert_ok
+        refute_match(/type="checkbox"[^>]*name="commanding_active"[^>]*checked/, body)
+        assert_body('<option value="on" selected>Visible</option>')
+        assert_body('value="40"')
+      end
+    end
+
+    context "when the boot config has commanding and topics management off" do
+      before do
+        config.commanding.active = false
+        config.ui.topics.management.active = false
+        get "settings"
+      end
+
+      after do
+        config.commanding.active = true
+        config.ui.topics.management.active = true
+      end
+
+      it "expect the fields not to be offered" do
+        assert_ok
+        assert_body("Commanding is off in the boot configuration.")
+        assert_body("Topics management is off in the boot configuration.")
+        refute_body("name=\"commanding_active\"")
+        refute_body("name=\"topics_management_active\"")
+      end
+    end
   end
 
   describe "#update" do
@@ -368,6 +410,102 @@ describe_current do
       it do
         assert_equal(302, response.status)
         assert_includes(flash[:error], "Settings could not be saved")
+      end
+    end
+
+    context "when the form turns commanding and topics management off" do
+      before do
+        post "settings", form.merge(commanding_active: "off", topics_management_active: "off")
+      end
+
+      it "expect the overrides stored and the features off" do
+        assert_equal(302, response.status)
+
+        settings = store.current[:settings]
+
+        assert_same(false, settings.dig(:commanding, :active))
+        assert_same(false, settings.dig(:ui, :topics, :management, :active))
+        refute(Karafka::Web::Pro::Ui::Lib::Features.commanding?)
+        refute(Karafka::Web::Pro::Ui::Lib::Features.topics_management?)
+      end
+    end
+
+    context "when the form turns commanding back on" do
+      before do
+        store.save({ commanding: { active: false } }, 0, {})
+        post "settings", form.merge(version: "1", commanding_active: "on")
+      end
+
+      it "expect the default policy to refuse it" do
+        assert_equal(403, status)
+        assert_equal(1, store.current[:version])
+      end
+    end
+
+    context "when the boot config has commanding off and the form posts it" do
+      before do
+        config.commanding.active = false
+        post "settings", form.merge(commanding_active: "off")
+        config.commanding.active = true
+      end
+
+      it "expect the field not to have been offered and nothing stored" do
+        assert_equal(302, response.status)
+        assert_nil(store.current[:settings][:commanding])
+      end
+    end
+
+    context "when the form posts the UI value fields" do
+      before do
+        post(
+          "settings",
+          form.merge(
+            internal_topics: "on",
+            per_page: "40",
+            lso_threshold: "0",
+            max_visible_payload_size: "2048"
+          )
+        )
+      end
+
+      it "expect them stored typed" do
+        assert_equal(302, response.status)
+
+        settings = store.current[:settings]
+
+        assert_same(true, settings.dig(:ui, :visibility, :internal_topics))
+        assert_equal(40, settings.dig(:ui, :per_page))
+        assert_equal(0, settings.dig(:ui, :lso_threshold))
+        assert_equal(2048, settings.dig(:ui, :max_visible_payload_size))
+      end
+    end
+
+    context "when the form posts the empty select and number values" do
+      before do
+        store.save({ ui: { visibility: { internal_topics: true }, per_page: 40 } }, 0, {})
+        post "settings", form.merge(version: "1", internal_topics: "", per_page: "")
+      end
+
+      it "expect the stored overrides removed" do
+        assert_equal(302, response.status)
+        assert_nil(store.current[:settings][:ui])
+      end
+    end
+
+    context "when per_page is not a number" do
+      before { post "settings", form.merge(per_page: "1abc", commanding_active: "off") }
+
+      it "expect the error and every posted value shown again" do
+        assert_ok
+        assert_body("Please Correct the Following Errors Before Continuing")
+        assert_body('value="1abc"')
+
+        delete_box = /type="checkbox"[^>]*name="changing_tools\[#{delete}\]"[^>]*checked/
+        commanding_box = /type="checkbox"[^>]*name="commanding_active"[^>]*checked/
+
+        refute_match(delete_box, body)
+        refute_match(commanding_box, body)
+        assert_equal(0, store.current[:version])
       end
     end
   end

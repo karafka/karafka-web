@@ -312,6 +312,26 @@ module Karafka
               raise Errors::Mcp::PolicyDeniedError, message
             end
 
+            # @return [String] why commanding tools are denied: the runtime settings or the
+            #   boot config turned commanding off
+            def commanding_denial
+              if Ui::Lib::Features.commanding_off_at_runtime?
+                "Commanding is disabled in the runtime settings of the Web UI"
+              else
+                "Commanding is disabled"
+              end
+            end
+
+            # @return [String] why topic change tools are denied: the runtime settings or the
+            #   boot config turned topics management off
+            def topics_management_denial
+              if Ui::Lib::Features.topics_management_off_at_runtime?
+                "Topics management is disabled in the runtime settings of the Web UI"
+              else
+                "Topics management is disabled"
+              end
+            end
+
             # @param message [String] failure details
             # @return [Hash] MCP tool result marked as an error
             def failure(message)
@@ -330,7 +350,7 @@ module Karafka
             # @return [Ui::Models::Cluster::Topic] the topic when it exists and the Web UI shows it
             # @raise [Errors::Mcp::NoDataError] when there is no such topic or the Web UI hides it
             def find_topic(topic_name)
-              hidden = !::Karafka::Web.config.ui.visibility.internal_topics &&
+              hidden = !Web::Ui::Lib::EffectiveConfig.internal_topics? &&
                 topic_name.start_with?("__")
 
               raise Errors::Ui::NotFoundError, topic_name if hidden

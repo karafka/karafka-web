@@ -140,6 +140,20 @@ describe_current do
 
         assert_equal(5, row[:total_lag])
       end
+
+      it "shows that topic when the runtime settings turn the limit off" do
+        Karafka::Web.config.ui.settings.active = true
+        Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+          {
+            version: 1,
+            settings: { ui: { visibility: { active_topics_cluster_lags_only: false } } }
+          }
+        )
+
+        row = row_of(lagging_group, inactive_topic)
+
+        assert_equal(5, row[:total_lag])
+      end
     end
   end
 

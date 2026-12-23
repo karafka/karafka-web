@@ -48,9 +48,9 @@ module Karafka
 
             # Topics management must be enabled and internal topics visible, as in the Web UI
             def authorize!
-              deny!("Topics management is disabled") unless self.class.feature_enabled?
+              deny!(topics_management_denial) unless self.class.feature_enabled?
 
-              return if ::Karafka::Web.config.ui.visibility.internal_topics
+              return if Web::Ui::Lib::EffectiveConfig.internal_topics?
               return unless topic_name.start_with?("__")
 
               deny!("Internal topics are hidden in the Web UI")

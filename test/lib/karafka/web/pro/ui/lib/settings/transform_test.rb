@@ -45,8 +45,8 @@ describe_current do
     config.mcp.messages.active = false
   end
 
-  def form(tools, messages_active = nil)
-    { version: "1", changing_tools: tools, messages_active: messages_active }
+  def form(tools, messages_active = nil, extra = {})
+    { version: "1", changing_tools: tools, messages_active: messages_active }.merge(extra)
   end
 
   def call(form)
@@ -162,10 +162,135 @@ describe_current do
     end
   end
 
+  context "when the form turns commanding off" do
+    it "expect the override to be stored" do
+      assert_same(false, call(form({}, nil, commanding_active: false)).dig(:commanding, :active))
+    end
+  end
+
+  context "when the form turns commanding back on" do
+    let(:stored) { { commanding: { active: false } } }
+
+    it "expect the override to be removed" do
+      assert_nil(call(form({}, nil, commanding_active: true))[:commanding])
+    end
+  end
+
+  context "when the form does not offer commanding" do
+    let(:stored) { { commanding: { active: false } } }
+
+    it "expect the stored override to stay" do
+      assert_same(false, call(form({}, nil))[:commanding][:active])
+    end
+  end
+
+  context "when the boot config has commanding off" do
+    before { config.commanding.active = false }
+
+    after { config.commanding.active = true }
+
+    it "expect the offered value to be ignored" do
+      assert_nil(call(form({}, nil, commanding_active: false))[:commanding])
+    end
+  end
+
+  context "when the form turns topics management off" do
+    it "expect the override to be stored" do
+      settings = call(form({}, nil, topics_management_active: false))
+
+      assert_same(false, settings.dig(:ui, :topics, :management, :active))
+    end
+  end
+
+  context "when the form turns topics management back on" do
+    let(:stored) { { ui: { topics: { management: { active: false } } } } }
+
+    it "expect the empty levels to be removed with the override" do
+      assert_nil(call(form({}, nil, topics_management_active: true))[:ui])
+    end
+  end
+
+  context "when the form posts the internal topics select" do
+    it "expect on and off to store booleans" do
+      assert_same(
+        true,
+        call(form({}, nil, internal_topics: true)).dig(:ui, :visibility, :internal_topics)
+      )
+      assert_same(
+        false,
+        call(form({}, nil, internal_topics: false)).dig(:ui, :visibility, :internal_topics)
+      )
+    end
+
+    it "expect the empty value to remove the stored override" do
+      settings = call(form({}, nil, internal_topics: ""))
+
+      assert_nil(settings[:ui])
+    end
+
+    context "when an override is stored" do
+      let(:stored) { { ui: { visibility: { internal_topics: true } } } }
+
+      it "expect no offered value to keep the stored one" do
+        assert_same(true, call(form({}, nil)).dig(:ui, :visibility, :internal_topics))
+      end
+    end
+  end
+
+  context "when the form posts the number fields" do
+    it "expect them to be stored as integers" do
+      settings = call(
+        form(
+          {},
+          nil,
+          per_page: "40",
+          lso_threshold: "0",
+          max_visible_payload_size: "2048"
+        )
+      )
+
+      assert_equal(40, settings.dig(:ui, :per_page))
+      assert_equal(0, settings.dig(:ui, :lso_threshold))
+      assert_equal(2048, settings.dig(:ui, :max_visible_payload_size))
+    end
+
+    it "expect the empty values to remove the stored ones" do
+      settings = call(form({}, nil, per_page: "", lso_threshold: "", max_visible_payload_size: ""))
+
+      assert_nil(settings[:ui])
+    end
+
+    context "when numbers are stored" do
+      let(:stored) { { ui: { per_page: 10, lso_threshold: 5, max_visible_payload_size: 9 } } }
+
+      it "expect no offered value to keep the stored ones" do
+        settings = call(form({}, nil))
+
+        assert_equal(10, settings.dig(:ui, :per_page))
+        assert_equal(5, settings.dig(:ui, :lso_threshold))
+        assert_equal(9, settings.dig(:ui, :max_visible_payload_size))
+      end
+    end
+  end
+
   it "expect the stored settings not to be mutated" do
     stored_settings = { mcp: { disabled_changing_tools: [delete] } }
     described_class.call(stored_settings, form(pause => false), config)
 
     assert_equal({ mcp: { disabled_changing_tools: [delete] } }, stored_settings)
+  end
+
+  it "expect the stored UI settings not to be mutated" do
+    stored_settings = { ui: { visibility: { internal_topics: true }, per_page: 10 } }
+    described_class.call(
+      stored_settings,
+      form({}, nil, internal_topics: false, per_page: "20"),
+      config
+    )
+
+    assert_equal(
+      { ui: { visibility: { internal_topics: true }, per_page: 10 } },
+      stored_settings
+    )
   end
 end

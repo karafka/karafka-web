@@ -72,17 +72,22 @@ module Karafka
             # @return [Hash] errors page
             def fetch
               page = @arguments.fetch(:page, 1)
+              # Read once: the settings cache can refresh between the reads below and slices
+              # built for different elements counts would never match the current ones
+              elements_per_page = PARTITIONS_PAGINATOR.per_page
               partition_count = Ui::Models::Cluster::Topic.partitions_count(errors_topic)
 
               active_partitions, materialized_page, limited = PARTITIONS_PAGINATOR.call(
-                partition_count, page
+                partition_count, page, elements_per_page
               )
 
               messages, next_page = Ui::Models::Message.topic_page(
                 errors_topic, active_partitions, materialized_page
               )
 
-              next_page ||= limited && later_slices?(partition_count, page, active_partitions)
+              next_page ||= limited && later_slices?(
+                partition_count, page, active_partitions, elements_per_page
+              )
 
               {
                 page: page,
@@ -103,11 +108,12 @@ module Karafka
             # @param partition_count [Integer] number of the errors topic partitions
             # @param page [Integer] current page
             # @param active_partitions [Array<Integer>] partitions of the current page slice
+            # @param elements_per_page [Integer] elements per page the current slice was built for
             # @return [Boolean] true if any other slice has data on a later page
-            def later_slices?(partition_count, page, active_partitions)
+            def later_slices?(partition_count, page, active_partitions, elements_per_page)
               later_slices = (page + 1..)
                 .lazy
-                .map { |later_page| PARTITIONS_PAGINATOR.call(partition_count, later_page) }
+                .map { |later_page| PARTITIONS_PAGINATOR.call(partition_count, later_page, elements_per_page) }
                 .take_while { |partitions, _, _| partitions != active_partitions }
                 .to_a
 
@@ -121,7 +127,7 @@ module Karafka
                   high - low
                 end
 
-                count > PARTITIONS_PAGINATOR.per_page * (materialized_page - 1)
+                count > elements_per_page * (materialized_page - 1)
               end
             end
 

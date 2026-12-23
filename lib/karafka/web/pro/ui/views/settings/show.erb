@@ -31,7 +31,7 @@
         'shared/alerts/box_error',
         locals: {
           title: 'Settings unavailable',
-          description: 'The settings topic cannot be read. MCP keeps the last settings it read. If it has read none, the changing and messages tools are disabled until the topic can be read again.'
+          description: 'The settings topic cannot be read. The Web UI and MCP keep the last settings they read. If they have read none, the changing and messages tools are disabled until the topic can be read again.'
         }
       )
     %>
@@ -40,7 +40,7 @@
   <div class="card bg-base-100">
     <div class="card-body">
       <p class="mb-4 text-base-content/70">
-        These settings can only narrow what the boot configuration allows. Changes reach all the processes within a minute.
+        These settings can only change values the boot configuration already defines. Changes reach all the processes within a minute.
       </p>
 
       <form method="post" action="<%= root_path('settings') %>" data-turbo="false">
@@ -52,6 +52,8 @@
           <p class="mb-4">No changing tools are enabled in the boot configuration.</p>
         <% else %>
           <% @boot_tools.each do |tool_name| %>
+            <% on = @effective[:mcp][:changing_tools].include?(tool_name) %>
+            <% on = @form[:changing_tools].fetch(tool_name) { on } if @form && @form[:changing_tools].is_a?(Hash) %>
             <label class="flex items-center gap-2 mb-2">
               <input type="hidden" name="changing_tools[<%= tool_name %>]" value="off">
               <input
@@ -59,7 +61,7 @@
                 class="checkbox"
                 name="changing_tools[<%= tool_name %>]"
                 value="on"
-                <%= 'checked' if @effective[:mcp][:changing_tools].include?(tool_name) %>
+                <%= 'checked' if on %>
                 <%= 'disabled' unless @document %>
               >
               <code><%= tool_name %></code>
@@ -70,6 +72,7 @@
         <h3 class="text-lg mb-3 mt-6">MCP messages tools</h3>
 
         <% if @boot_messages %>
+          <% messages_on = @form && !@form[:messages_active].nil? ? @form[:messages_active] : @effective[:mcp][:messages][:active] %>
           <label class="flex items-center gap-2 mb-2">
             <input type="hidden" name="messages_active" value="off">
             <input
@@ -77,7 +80,7 @@
               class="checkbox"
               name="messages_active"
               value="on"
-              <%= 'checked' if @effective[:mcp][:messages][:active] %>
+              <%= 'checked' if messages_on %>
               <%= 'disabled' unless @document %>
             >
             Messages tools active
@@ -85,6 +88,118 @@
         <% else %>
           <p class="mb-4">The messages tools are off in the boot configuration.</p>
         <% end %>
+
+        <h3 class="text-lg mb-3 mt-6">Web UI</h3>
+
+        <% if @boot[:commanding] %>
+          <% commanding_on = @form && !@form[:commanding_active].nil? ? @form[:commanding_active] : @effective[:commanding][:active] %>
+          <label class="flex items-center gap-2 mb-2">
+            <input type="hidden" name="commanding_active" value="off">
+            <input
+              type="checkbox"
+              class="checkbox"
+              name="commanding_active"
+              value="on"
+              <%= 'checked' if commanding_on %>
+              <%= 'disabled' unless @document %>
+            >
+            Commanding active
+          </label>
+        <% else %>
+          <p class="mb-4">Commanding is off in the boot configuration.</p>
+        <% end %>
+
+        <% if @boot[:topics_management] %>
+          <% topics_management_on = @form && !@form[:topics_management_active].nil? ? @form[:topics_management_active] : @effective[:ui][:topics][:management][:active] %>
+          <label class="flex items-center gap-2 mb-2">
+            <input type="hidden" name="topics_management_active" value="off">
+            <input
+              type="checkbox"
+              class="checkbox"
+              name="topics_management_active"
+              value="on"
+              <%= 'checked' if topics_management_on %>
+              <%= 'disabled' unless @document %>
+            >
+            Topics management active
+          </label>
+        <% else %>
+          <p class="mb-4">Topics management is off in the boot configuration.</p>
+        <% end %>
+
+        <% internal = @form && !@form[:internal_topics].nil? ? @form[:internal_topics] : @stored.dig(:ui, :visibility, :internal_topics) %>
+        <label class="flex items-center gap-2 mb-2">
+          Internal topics
+          <select
+            class="select select-bordered"
+            name="internal_topics"
+            <%= 'disabled' unless @document %>
+          >
+            <option value="" <%= 'selected' if internal.nil? || internal == '' %>>Boot (<%= @boot[:internal_topics] ? 'visible' : 'hidden' %>)</option>
+            <option value="on" <%= 'selected' if internal == true %>>Visible</option>
+            <option value="off" <%= 'selected' if internal == false %>>Hidden</option>
+          </select>
+        </label>
+
+        <% lags_only = @form && !@form[:active_topics_cluster_lags_only].nil? ? @form[:active_topics_cluster_lags_only] : @stored.dig(:ui, :visibility, :active_topics_cluster_lags_only) %>
+        <label class="flex items-center gap-2 mb-2">
+          Cluster lags
+          <select
+            class="select select-bordered"
+            name="active_topics_cluster_lags_only"
+            <%= 'disabled' unless @document %>
+          >
+            <option value="" <%= 'selected' if lags_only.nil? || lags_only == '' %>>Boot (<%= @boot[:lags_only] ? 'active topics' : 'all topics' %>)</option>
+            <option value="on" <%= 'selected' if lags_only == true %>>Active topics only</option>
+            <option value="off" <%= 'selected' if lags_only == false %>>All topics</option>
+          </select>
+        </label>
+
+        <% per_page = @form && !@form[:per_page].nil? ? @form[:per_page] : @stored.dig(:ui, :per_page) %>
+        <label class="flex items-center gap-2 mb-2">
+          Elements per page
+          <input
+            type="number"
+            class="input input-bordered w-32"
+            name="per_page"
+            autocomplete="on"
+            min="1"
+            max="100"
+            value="<%= per_page %>"
+            placeholder="<%= @boot[:per_page] %>"
+            <%= 'disabled' unless @document %>
+          >
+        </label>
+
+        <% lso_threshold = @form && !@form[:lso_threshold].nil? ? @form[:lso_threshold] : @stored.dig(:ui, :lso_threshold) %>
+        <label class="flex items-center gap-2 mb-2">
+          LSO threshold
+          <input
+            type="number"
+            class="input input-bordered w-32"
+            name="lso_threshold"
+            autocomplete="on"
+            min="0"
+            value="<%= lso_threshold %>"
+            placeholder="<%= @boot[:lso_threshold] %>"
+            <%= 'disabled' unless @document %>
+          >
+        </label>
+
+        <% max_payload = @form && !@form[:max_visible_payload_size].nil? ? @form[:max_visible_payload_size] : @stored.dig(:ui, :max_visible_payload_size) %>
+        <label class="flex items-center gap-2 mb-2">
+          Max visible payload size
+          <input
+            type="number"
+            class="input input-bordered w-32"
+            name="max_visible_payload_size"
+            autocomplete="on"
+            min="1"
+            value="<%= max_payload %>"
+            placeholder="<%= @boot[:max_visible_payload_size] %>"
+            <%= 'disabled' unless @document %>
+          >
+        </label>
 
         <% if @document %>
           <div class="flex justify-end mt-4">

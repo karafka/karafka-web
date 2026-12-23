@@ -149,7 +149,7 @@ module Karafka
 
             # @return [Integer] elements per page
             def per_page
-              ::Karafka::Web.config.ui.per_page
+              Lib::EffectiveConfig.per_page
             end
 
             # Since we paginate with compacted offsets visible but we do not get compacted messages

@@ -166,25 +166,7 @@ module Karafka
             # @param document [Object] deserialized record
             # @return [Boolean] is it a settings document this version understands
             def valid?(document)
-              return false unless document.is_a?(Hash)
-              return false unless document[:schema_version] == SCHEMA_VERSION
-              return false unless document[:version].is_a?(Integer)
-
-              settings = document[:settings]
-
-              return false unless settings.is_a?(Hash)
-
-              mcp = settings.fetch(:mcp, {})
-
-              return false unless mcp.is_a?(Hash)
-
-              disabled = mcp.fetch(:disabled_changing_tools, [])
-              messages = mcp.fetch(:messages, {})
-
-              return false unless disabled.is_a?(Array) && disabled.all?(String)
-              return false unless messages.is_a?(Hash)
-
-              [nil, true, false].include?(messages[:active])
+              Contracts::Document.new.call(document).success?
             end
 
             # Writes the change to the trails topic with full acks

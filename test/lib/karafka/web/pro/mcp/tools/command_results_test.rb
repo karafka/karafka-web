@@ -59,6 +59,22 @@ describe_current do
     it { assert_equal("Commanding is disabled", tool_error) }
   end
 
+  context "when commanding is disabled in the runtime settings" do
+    before do
+      Karafka::Web.config.ui.settings.active = true
+      Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+        { version: 1, settings: { commanding: { active: false } } }
+      )
+    end
+
+    it do
+      assert_equal(
+        "Commanding is disabled in the runtime settings of the Web UI",
+        tool_error
+      )
+    end
+  end
+
   context "when there is no reply yet" do
     it do
       assert_equal("consumers.trace", data.dig("command", "name"))

@@ -65,7 +65,7 @@ module Karafka
             def fetch
               topics = Ui::Models::Cluster::Topic.all.sort_by(&:topic_name)
 
-              unless ::Karafka::Web.config.ui.visibility.internal_topics
+              unless Web::Ui::Lib::EffectiveConfig.internal_topics?
                 topics.delete_if { |topic| topic[:topic_name].start_with?("__") }
               end
 

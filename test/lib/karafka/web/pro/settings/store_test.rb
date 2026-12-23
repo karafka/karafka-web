@@ -123,6 +123,62 @@ describe_current do
     it { assert_same(false, described_class.current) }
   end
 
+  context "when the record stores the UI settings" do
+    let(:ui_settings) do
+      {
+        commanding: { active: false },
+        ui: {
+          topics: { management: { active: false } },
+          visibility: { internal_topics: true, active_topics_cluster_lags_only: false },
+          per_page: 40,
+          lso_threshold: 0,
+          max_visible_payload_size: 2048
+        }
+      }
+    end
+
+    before do
+      produce(
+        settings_topic,
+        {
+          schema_version: described_class::SCHEMA_VERSION,
+          version: 1,
+          settings: ui_settings
+        }.to_json,
+        key: "settings"
+      )
+    end
+
+    it "expect it to be read back" do
+      assert_equal(ui_settings, described_class.current[:settings])
+    end
+  end
+
+  [
+    { ui: "x" },
+    { ui: { per_page: 0 } },
+    { ui: { visibility: { internal_topics: "yes" } } },
+    { commanding: { active: "yes" } }
+  ].each do |settings|
+    context "when the record stores #{settings.inspect}" do
+      before do
+        produce(
+          settings_topic,
+          {
+            schema_version: described_class::SCHEMA_VERSION,
+            version: 1,
+            settings: settings
+          }.to_json,
+          key: "settings"
+        )
+      end
+
+      it "expect the record to be refused" do
+        assert_same(false, described_class.current)
+      end
+    end
+  end
+
   context "when settings are saved" do
     before { described_class.save(settings, 0, actor) }
 

@@ -98,6 +98,22 @@ describe_current do
       end
     end
 
+    context "when commanding is disabled in the runtime settings" do
+      before do
+        Karafka::Web.config.ui.settings.active = true
+        Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+          { version: 1, settings: { commanding: { active: false } } }
+        )
+
+        get "consumers/overview"
+      end
+
+      it "expect the disabled tabs to name the runtime settings" do
+        assert_ok
+        assert_body('title="Commanding is disabled in the runtime settings of the Web UI"')
+      end
+    end
+
     context "when commanding is enabled" do
       before do
         Karafka::Web.config.commanding.active = true

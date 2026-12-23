@@ -26,7 +26,7 @@
       Message payloads larger than
       <strong>
       <%=
-        format_memory((Karafka::Web.config.ui.max_visible_payload_size / 1024.to_f).round(4))
+        format_memory((Karafka::Web::Ui::Lib::EffectiveConfig.max_visible_payload_size / 1024.to_f).round(4))
       %>
       </strong>
       are not displayed to prevent browser performance issues.

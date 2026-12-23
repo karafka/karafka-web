@@ -89,6 +89,21 @@ describe_current do
     it { assert_includes(topic_names, internal_topic) }
   end
 
+  context "when internal topics are made visible by the runtime settings" do
+    let(:internal_topic) { create_topic(topic_name: "__#{generate_topic_name}") }
+    let(:arguments) { { "name_contains" => internal_topic } }
+
+    before do
+      internal_topic
+      Karafka::Web.config.ui.settings.active = true
+      Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+        { version: 1, settings: { ui: { visibility: { internal_topics: true } } } }
+      )
+    end
+
+    it { assert_includes(topic_names, internal_topic) }
+  end
+
   context "when Kafka refuses the request" do
     before do
       Karafka::Web::Ui::Models::Cluster::Info

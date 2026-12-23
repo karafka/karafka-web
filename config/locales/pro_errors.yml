@@ -101,6 +101,13 @@ en:
       version_format: must be an integer that is 0 or greater
       changing_tools_format: must be changing tool names, each on or off
       messages_active_format: must be empty, true or false
+      commanding_active_format: must be empty, true or false
+      topics_management_active_format: must be empty, true or false
+      internal_topics_format: must be empty, on or off
+      active_topics_cluster_lags_only_format: must be empty, on or off
+      per_page_format: must be empty or an integer from 1 to 100
+      lso_threshold_format: must be empty or an integer that is 0 or greater
+      max_visible_payload_size_format: must be empty or an integer that is 1 or greater
     mcp_tools:
       missing: must be present
       arguments_unknown: contain an unknown argument

@@ -55,5 +55,80 @@ describe_current do
 
       it { refute(policy.change?({}, current, requested(%w[a b], true))) }
     end
+
+    context "when the change turns commanding off" do
+      it do
+        assert(
+          policy.change?(
+            {},
+            with_commanding(current, true),
+            with_commanding(requested(%w[a b], true), false)
+          )
+        )
+      end
+    end
+
+    context "when the change turns commanding back on" do
+      it do
+        refute(
+          policy.change?(
+            {},
+            with_commanding(current, false),
+            with_commanding(requested(%w[a b], true), true)
+          )
+        )
+      end
+    end
+
+    context "when the change turns topics management off" do
+      it do
+        assert(
+          policy.change?(
+            {},
+            with_management(current, true),
+            with_management(requested(%w[a b], true), false)
+          )
+        )
+      end
+    end
+
+    context "when the change turns topics management back on" do
+      it do
+        refute(
+          policy.change?(
+            {},
+            with_management(current, false),
+            with_management(requested(%w[a b], true), true)
+          )
+        )
+      end
+    end
+
+    context "when the change moves a UI value in either direction" do
+      it "expect both ways to pass" do
+        assert(
+          policy.change?(
+            {},
+            current.merge(ui: { visibility: { internal_topics: false } }),
+            requested(%w[a b], true).merge(ui: { visibility: { internal_topics: true } })
+          )
+        )
+        assert(
+          policy.change?(
+            {},
+            current.merge(ui: { visibility: { internal_topics: true } }),
+            requested(%w[a b], true).merge(ui: { visibility: { internal_topics: false } })
+          )
+        )
+      end
+    end
+  end
+
+  def with_commanding(settings, active)
+    settings.merge(commanding: { active: active })
+  end
+
+  def with_management(settings, active)
+    settings.merge(ui: { topics: { management: { active: active } } })
   end
 end

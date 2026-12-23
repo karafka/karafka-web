@@ -45,10 +45,58 @@ describe_current do
         {
           version: "3",
           changing_tools: { "karafka_pause_topic" => true, "karafka_delete_topic" => false },
-          messages_active: true
+          messages_active: true,
+          commanding_active: nil,
+          topics_management_active: nil,
+          internal_topics: nil,
+          active_topics_cluster_lags_only: nil,
+          per_page: nil,
+          lso_threshold: nil,
+          max_visible_payload_size: nil
         },
         described_class.call(params)
       )
+    end
+  end
+
+  context "when the Web UI fields are given" do
+    let(:raw) do
+      {
+        "version" => "1",
+        "commanding_active" => "off",
+        "topics_management_active" => "on",
+        "internal_topics" => "on",
+        "active_topics_cluster_lags_only" => "off",
+        "per_page" => "40",
+        "lso_threshold" => "0",
+        "max_visible_payload_size" => ""
+      }
+    end
+
+    it "expect the selects and checkboxes to be typed and the numbers to stay Strings" do
+      assert_equal(
+        {
+          version: "1",
+          changing_tools: {},
+          messages_active: nil,
+          commanding_active: false,
+          topics_management_active: true,
+          internal_topics: true,
+          active_topics_cluster_lags_only: false,
+          per_page: "40",
+          lso_threshold: "0",
+          max_visible_payload_size: ""
+        },
+        described_class.call(params)
+      )
+    end
+  end
+
+  context "when a select posts a value that is neither on nor off" do
+    let(:raw) { { "version" => "1", "internal_topics" => "maybe" } }
+
+    it "expect it to stay as posted so the contract refuses it" do
+      assert_equal("maybe", described_class.call(params)[:internal_topics])
     end
   end
 
@@ -57,7 +105,18 @@ describe_current do
 
     it do
       assert_equal(
-        { version: "", changing_tools: {}, messages_active: nil },
+        {
+          version: "",
+          changing_tools: {},
+          messages_active: nil,
+          commanding_active: nil,
+          topics_management_active: nil,
+          internal_topics: nil,
+          active_topics_cluster_lags_only: nil,
+          per_page: nil,
+          lso_threshold: nil,
+          max_visible_payload_size: nil
+        },
         described_class.call(params)
       )
     end
@@ -68,7 +127,18 @@ describe_current do
 
     it "expect the list to stay a list so the contract refuses it" do
       assert_equal(
-        { version: "1", changing_tools: %w[karafka_pause_topic], messages_active: nil },
+        {
+          version: "1",
+          changing_tools: %w[karafka_pause_topic],
+          messages_active: nil,
+          commanding_active: nil,
+          topics_management_active: nil,
+          internal_topics: nil,
+          active_topics_cluster_lags_only: nil,
+          per_page: nil,
+          lso_threshold: nil,
+          max_visible_payload_size: nil
+        },
         described_class.call(params)
       )
     end

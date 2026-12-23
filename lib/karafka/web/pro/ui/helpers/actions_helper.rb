@@ -46,7 +46,11 @@ module Karafka
             def commanding_disabled_reason
               return nil if Lib::Features.commanding?
 
-              "Commanding is disabled in the Web UI configuration"
+              if Lib::Features.commanding_off_at_runtime?
+                "Commanding is disabled in the runtime settings of the Web UI"
+              else
+                "Commanding is disabled in the Web UI configuration"
+              end
             end
 
             # @return [String, nil] why topics management actions are not available or nil when
@@ -54,7 +58,11 @@ module Karafka
             def topics_management_disabled_reason
               return nil if Lib::Features.topics_management?
 
-              "Topics management is disabled in the Web UI configuration"
+              if Lib::Features.topics_management_off_at_runtime?
+                "Topics management is disabled in the runtime settings of the Web UI"
+              else
+                "Topics management is disabled in the Web UI configuration"
+              end
             end
 
             # @param process [Karafka::Web::Ui::Models::Process] consumer process

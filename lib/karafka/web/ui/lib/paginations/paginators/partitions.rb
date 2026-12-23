@@ -21,12 +21,14 @@ module Karafka
                 # for a given page
                 # @param partitions_count [Integer] number of partitions for a given topic
                 # @param current_page [Integer] current page
+                # @param elements_per_page [Integer] elements per page the slices are built for.
+                #   Callers that slice more than once pass one read, so all the slices match
                 # @return [Array<Array<Integer>, Integer, Boolean>] list of partitions that should
                 #   be active on a given page, materialized page for them and info if we had to
                 #   limit the partitions number on a given page
-                def call(partitions_count, current_page)
+                def call(partitions_count, current_page, elements_per_page = per_page)
                   # How many "chunks" of partitions we will have
-                  slices_count = (partitions_count / per_page.to_f).ceil
+                  slices_count = (partitions_count / elements_per_page.to_f).ceil
                   # How many partitions in a single slice should we have
                   in_slice = (partitions_count / slices_count.to_f).ceil
                   # Which "chunked" page do we want to get

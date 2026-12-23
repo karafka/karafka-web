@@ -49,7 +49,7 @@ module Karafka
                     .all
                     .sort_by { |topic| topic[:topic_name] }
 
-                  unless ::Karafka::Web.config.ui.visibility.internal_topics
+                  unless Web::Ui::Lib::EffectiveConfig.internal_topics?
                     @topics.reject! { |topic| topic[:topic_name].start_with?("__") }
                   end
 

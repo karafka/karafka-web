@@ -43,16 +43,31 @@ module Karafka
               # @param current [Hash] settings in effect before the save
               # @param requested [Hash] settings in effect after the save
               # @return [Boolean] true if we should allow saving them
-              # @note Allows only narrowing by default: no tool may be enabled that is not enabled
-              #   in the current settings and the messages tools may not be turned on when they are
-              #   off. Override it to allow enabling again what was disabled at runtime.
+              # @note Allows only narrowing by default: no changing tool may be enabled that is
+              #   not enabled in the current settings, the messages tools may not be turned on
+              #   when they are off, and neither may `commanding.active` nor
+              #   `ui.topics.management.active`. The other settings go both ways. Override it to
+              #   allow enabling again what was disabled at runtime.
               def change?(_env, current, requested)
                 current_tools = current.dig(:mcp, :changing_tools)
                 requested_tools = requested.dig(:mcp, :changing_tools)
 
                 return false unless (requested_tools - current_tools).empty?
 
+                return false if turned_on?(current, requested, :commanding, :active)
+                return false if turned_on?(current, requested, :ui, :topics, :management, :active)
+
                 current.dig(:mcp, :messages, :active) || !requested.dig(:mcp, :messages, :active)
+              end
+
+              private
+
+              # @param current [Hash] settings in effect before the save
+              # @param requested [Hash] settings in effect after the save
+              # @param path [Array<Symbol>] path of an off-only flag inside the settings
+              # @return [Boolean] does the save turn that flag on
+              def turned_on?(current, requested, *path)
+                !current.dig(*path) && requested.dig(*path)
               end
             end
           end

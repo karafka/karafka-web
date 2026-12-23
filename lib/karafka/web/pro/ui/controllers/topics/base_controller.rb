@@ -45,7 +45,7 @@ module Karafka
               #
               # @param topic_name [String]
               def ensure_visible!(topic_name)
-                return if ::Karafka::Web.config.ui.visibility.internal_topics
+                return if Web::Ui::Lib::EffectiveConfig.internal_topics?
                 return unless topic_name.start_with?("__")
 
                 not_found!(topic_name)

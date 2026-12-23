@@ -46,7 +46,7 @@ module Karafka
                   .all
                   .sort_by { |topic| topic[:topic_name] }
 
-                unless ::Karafka::Web.config.ui.visibility.internal_topics
+                unless Web::Ui::Lib::EffectiveConfig.internal_topics?
                   @topics.reject! { |topic| topic[:topic_name].start_with?("__") }
                 end
 
@@ -206,8 +206,11 @@ module Karafka
                 elements = 0
 
                 # Position the offset as close to the middle of offset based page as possible
-                ::Karafka::Web.config.ui.per_page.times do
-                  break if elements >= ::Karafka::Web.config.ui.per_page
+                # One read, so the page window is built for one elements count
+                per_page = Web::Ui::Lib::EffectiveConfig.per_page
+
+                per_page.times do
+                  break if elements >= per_page
 
                   elements += 1 if offset + shift < watermark_offsets.high
 

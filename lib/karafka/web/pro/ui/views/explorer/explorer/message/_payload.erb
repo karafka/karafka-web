@@ -35,7 +35,7 @@
     %>
   <% end %>
 
-  <% if (@message.raw_payload&.bytesize || 0) > Karafka::Web.config.ui.max_visible_payload_size %>
+  <% if (@message.raw_payload&.bytesize || 0) > Karafka::Web::Ui::Lib::EffectiveConfig.max_visible_payload_size %>
     <%== partial('explorer/explorer/message/too_big_to_be_displayed') %>
   <% else %>
     <% if @safe_payload.failure? || @safe_pretty_payload.failure? %>

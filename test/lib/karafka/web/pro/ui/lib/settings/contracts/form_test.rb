@@ -34,7 +34,14 @@ describe_current do
     {
       version: "0",
       changing_tools: { "karafka_pause_topic" => true },
-      messages_active: false
+      messages_active: false,
+      commanding_active: nil,
+      topics_management_active: nil,
+      internal_topics: nil,
+      active_topics_cluster_lags_only: nil,
+      per_page: nil,
+      lso_threshold: nil,
+      max_visible_payload_size: nil
     }
   end
 
@@ -91,5 +98,120 @@ describe_current do
         contract.call(form).errors[:messages_active]
       )
     end
+  end
+
+  context "when commanding_active is not a boolean" do
+    before { form[:commanding_active] = "true" }
+
+    it do
+      assert_equal(
+        "must be empty, true or false",
+        contract.call(form).errors[:commanding_active]
+      )
+    end
+  end
+
+  context "when topics_management_active is not a boolean" do
+    before { form[:topics_management_active] = "true" }
+
+    it { assert(contract.call(form).errors.key?(:topics_management_active)) }
+  end
+
+  %w[on off].each do |value|
+    context "when internal_topics is #{value}" do
+      before { form[:internal_topics] = value == "on" }
+
+      it { assert(contract.call(form).success?) }
+    end
+  end
+
+  context "when internal_topics is the empty value" do
+    before { form[:internal_topics] = "" }
+
+    it { assert(contract.call(form).success?) }
+  end
+
+  context "when internal_topics is neither on nor off" do
+    before { form[:internal_topics] = "maybe" }
+
+    it do
+      assert_equal(
+        "must be empty, on or off",
+        contract.call(form).errors[:internal_topics]
+      )
+    end
+  end
+
+  context "when active_topics_cluster_lags_only is neither on nor off" do
+    before { form[:active_topics_cluster_lags_only] = 5 }
+
+    it do
+      assert_equal(
+        "must be empty, on or off",
+        contract.call(form).errors[:active_topics_cluster_lags_only]
+      )
+    end
+  end
+
+  context "when per_page is the empty value" do
+    before { form[:per_page] = "" }
+
+    it { assert(contract.call(form).success?) }
+  end
+
+  {
+    "0" => "must be empty or an integer from 1 to 100",
+    "101" => "must be empty or an integer from 1 to 100",
+    "1abc" => "must be empty or an integer from 1 to 100",
+    "-1" => "must be empty or an integer from 1 to 100",
+    "01" => "must be empty or an integer from 1 to 100"
+  }.each do |value, message|
+    context "when per_page is #{value.inspect}" do
+      before { form[:per_page] = value }
+
+      it { assert_equal(message, contract.call(form).errors[:per_page]) }
+    end
+  end
+
+  %w[1 25 100].each do |value|
+    context "when per_page is #{value}" do
+      before { form[:per_page] = value }
+
+      it { assert(contract.call(form).success?) }
+    end
+  end
+
+  context "when lso_threshold is negative" do
+    before { form[:lso_threshold] = "-1" }
+
+    it do
+      assert_equal(
+        "must be empty or an integer that is 0 or greater",
+        contract.call(form).errors[:lso_threshold]
+      )
+    end
+  end
+
+  context "when lso_threshold is 0" do
+    before { form[:lso_threshold] = "0" }
+
+    it { assert(contract.call(form).success?) }
+  end
+
+  context "when max_visible_payload_size is 0" do
+    before { form[:max_visible_payload_size] = "0" }
+
+    it do
+      assert_equal(
+        "must be empty or an integer that is 1 or greater",
+        contract.call(form).errors[:max_visible_payload_size]
+      )
+    end
+  end
+
+  context "when max_visible_payload_size is the empty value" do
+    before { form[:max_visible_payload_size] = "" }
+
+    it { assert(contract.call(form).success?) }
   end
 end

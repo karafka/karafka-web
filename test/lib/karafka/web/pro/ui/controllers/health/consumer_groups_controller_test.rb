@@ -515,6 +515,19 @@ describe_current do
         refute_body("client-c")
       end
 
+      it "expect the page size of the runtime settings to be used" do
+        Karafka::Web.config.ui.settings.active = true
+        Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+          { version: 1, settings: { ui: { per_page: 1 } } }
+        )
+
+        get "health/consumer_groups/#{group_id}/members"
+
+        assert_ok
+        assert_body(pagination)
+        assert_equal(1, body.scan(%r{<td>member-}).size)
+      end
+
       it "expect sorting by the client id to order them by it" do
         get "health/consumer_groups/#{group_id}/members?sort=client_id+desc"
 

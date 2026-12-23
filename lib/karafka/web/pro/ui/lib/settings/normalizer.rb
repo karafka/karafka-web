@@ -51,11 +51,58 @@ module Karafka
                   {
                     version: params.fetch(:version, "").to_s,
                     changing_tools: tools,
-                    messages_active: messages.nil? ? nil : truthy?(messages)
+                    messages_active: messages.nil? ? nil : truthy?(messages),
+                    commanding_active: bool_param(params, :commanding_active),
+                    topics_management_active: bool_param(params, :topics_management_active),
+                    internal_topics: select_param(params, :internal_topics),
+                    active_topics_cluster_lags_only: select_param(
+                      params, :active_topics_cluster_lags_only
+                    ),
+                    per_page: string_param(params, :per_page),
+                    lso_threshold: string_param(params, :lso_threshold),
+                    max_visible_payload_size: string_param(params, :max_visible_payload_size)
                   }
                 end
 
                 private
+
+                # A checkbox posts on or off when the page offered it and is absent when it did
+                # not, so an absent field leaves the stored value alone
+                #
+                # @param params [Karafka::Web::Ui::Controllers::Requests::Params] request params
+                # @param name [Symbol] field name
+                # @return [Boolean, nil]
+                def bool_param(params, name)
+                  value = params.fetch(name, nil)
+
+                  value.nil? ? nil : truthy?(value)
+                end
+
+                # A select posts its value and an empty value means the boot value applies
+                # again. Anything else than on and off is kept as it is for the contract to
+                # refuse it
+                #
+                # @param params [Karafka::Web::Ui::Controllers::Requests::Params] request params
+                # @param name [Symbol] field name
+                # @return [Boolean, String, nil]
+                def select_param(params, name)
+                  case value = params.fetch(name, nil)
+                  when nil, "" then value
+                  when "on" then true
+                  when "off" then false
+                  else value
+                  end
+                end
+
+                # Numbers stay Strings so a refused save can show the typed value again and the
+                # contract can refuse a non-number with its message
+                #
+                # @param params [Karafka::Web::Ui::Controllers::Requests::Params] request params
+                # @param name [Symbol] field name
+                # @return [String, nil]
+                def string_param(params, name)
+                  params.fetch(name, nil)&.to_s
+                end
 
                 # The form posts on or off per checkbox and a field can be absent, so the fields
                 # are defaulted in {call} and the truthy values are checked here ourselves

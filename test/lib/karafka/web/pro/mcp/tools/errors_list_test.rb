@@ -92,6 +92,19 @@ describe_current do
     end
   end
 
+  context "when the elements per page change between the slice reads" do
+    let(:errors_topic) { create_topic(partitions: 4) }
+
+    before do
+      Karafka::Web.config.ui.stubs(:per_page).returns(2, 1)
+      produce(errors_topic, error_report, partition: 2)
+    end
+
+    it "expect the slices to match and the next page to be found" do
+      assert_equal(2, structured[:next_page])
+    end
+  end
+
   context "when there are more partitions than fit on a page" do
     let(:per_page) { Karafka::Web.config.ui.per_page }
     let(:errors_topic) { create_topic(partitions: per_page + 1) }

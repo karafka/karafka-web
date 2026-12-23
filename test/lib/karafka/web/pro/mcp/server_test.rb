@@ -287,6 +287,39 @@ describe_current do
           )
         end
       end
+
+      context "when commanding is disabled in the runtime settings" do
+        before do
+          Karafka::Web.config.ui.settings.active = true
+          Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+            { version: 1, settings: { commanding: { active: false } } }
+          )
+        end
+
+        it "does not list the tools that send commands to consumers or read their results" do
+          missing = described_class.const_get(:TOOLS).keys - names
+
+          assert_equal(11, missing.size)
+          assert_includes(missing, "karafka_pause_topic")
+          assert_includes(missing, "karafka_stop_process")
+        end
+      end
+
+      context "when the topics management is disabled in the runtime settings" do
+        before do
+          Karafka::Web.config.ui.settings.active = true
+          Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+            { version: 1, settings: { ui: { topics: { management: { active: false } } } } }
+          )
+        end
+
+        it do
+          assert_equal(
+            %w[karafka_repartition_topic karafka_delete_topic],
+            described_class.const_get(:TOOLS).keys - names
+          )
+        end
+      end
     end
 
     context "when messages tools are enabled" do

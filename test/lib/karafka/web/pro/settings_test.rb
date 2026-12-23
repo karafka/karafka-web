@@ -116,8 +116,8 @@ describe_current do
         refute(described_class.messages_active?)
         refute(Karafka::Web::Pro::Mcp::Tools::TopicMessages.available?)
         assert_equal(
-          { mcp: { changing_tools: [pause.name], messages: { active: false } } },
-          described_class.effective
+          { changing_tools: [pause.name], messages: { active: false } },
+          described_class.effective[:mcp]
         )
       end
     end
@@ -149,9 +149,46 @@ describe_current do
         assert(pause.available?)
         refute(delete.available?)
         assert_equal(
-          { mcp: { changing_tools: [pause.name], messages: { active: false } } },
-          described_class.effective
+          { changing_tools: [pause.name], messages: { active: false } },
+          described_class.effective[:mcp]
         )
+      end
+    end
+
+    context "when the record stores the UI flags" do
+      let(:document) do
+        {
+          version: 1,
+          settings: {
+            commanding: { active: false },
+            ui: {
+              topics: { management: { active: false } },
+              visibility: { internal_topics: true },
+              per_page: 40
+            }
+          }
+        }
+      end
+
+      it "expect them in effect" do
+        effective = described_class.effective
+
+        refute(effective[:commanding][:active])
+        refute(effective.dig(:ui, :topics, :management, :active))
+        assert(effective.dig(:ui, :visibility, :internal_topics))
+        assert_equal(40, effective.dig(:ui, :per_page))
+      end
+    end
+
+    context "when the boot config has commanding off and the record turns it on" do
+      before { config.commanding.active = false }
+
+      after { config.commanding.active = true }
+
+      let(:document) { { version: 1, settings: { commanding: { active: true } } } }
+
+      it "expect it to stay off" do
+        refute(described_class.effective[:commanding][:active])
       end
     end
 
@@ -162,6 +199,14 @@ describe_current do
         refute(pause.available?)
         refute(delete.available?)
         refute(described_class.messages_active?)
+      end
+
+      it "expect the UI flags to fall back to the boot config" do
+        assert_equal(config.ui.per_page, described_class.effective.dig(:ui, :per_page))
+        assert_equal(
+          config.ui.visibility.internal_topics,
+          described_class.effective.dig(:ui, :visibility, :internal_topics)
+        )
       end
     end
   end

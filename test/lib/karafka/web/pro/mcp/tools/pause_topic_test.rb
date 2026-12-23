@@ -95,6 +95,23 @@ describe_current do
     end
   end
 
+  context "when commanding is disabled in the runtime settings" do
+    before do
+      Karafka::Web.config.ui.settings.active = true
+      Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+        { version: 1, settings: { commanding: { active: false } } }
+      )
+    end
+
+    it "refuses the call without sending a command" do
+      assert_equal(
+        "Commanding is disabled in the runtime settings of the Web UI",
+        tool_error
+      )
+      assert_empty(commands)
+    end
+  end
+
   context "when the audit intent cannot be written" do
     before { Karafka::Web.producers.stubs(:fully_acked).returns(failing) }
 

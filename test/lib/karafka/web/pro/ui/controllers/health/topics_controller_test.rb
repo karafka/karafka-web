@@ -439,6 +439,34 @@ describe_current do
       end
     end
 
+    context "when the runtime settings lower the LSO threshold to zero" do
+      before do
+        topics_config.consumers.reports.name = reports_topic
+
+        report = Fixtures.consumers_reports_json(symbolize_names: false)
+
+        partition_data = report.dig(*partition_scope)
+        partition_data["committed_offset"] = 1_000
+        partition_data["ls_offset"] = 3_000
+        # Below the boot threshold, so it is only the stored one that makes it at risk
+        partition_data["ls_offset_fd"] = 60_000
+
+        Karafka::Web.config.ui.settings.active = true
+        Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+          { version: 1, settings: { ui: { lso_threshold: 0 } } }
+        )
+
+        produce(reports_topic, report.to_json)
+
+        get "health/topics"
+      end
+
+      it "expect the aggregated row to escalate to at_risk" do
+        assert_ok
+        assert_body("at_risk")
+      end
+    end
+
     context "when one of the partitions is stopped due to LSO" do
       before do
         topics_config.consumers.reports.name = reports_topic

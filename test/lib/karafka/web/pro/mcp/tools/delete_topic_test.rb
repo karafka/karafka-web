@@ -88,6 +88,42 @@ describe_current do
     end
   end
 
+  context "when topics management is disabled in the runtime settings" do
+    before do
+      Karafka::Web.config.ui.settings.active = true
+      Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+        { version: 1, settings: { ui: { topics: { management: { active: false } } } } }
+      )
+    end
+
+    it "refuses the call without deleting the topic" do
+      assert_equal(
+        "Topics management is disabled in the runtime settings of the Web UI",
+        tool_error
+      )
+      assert(exists?)
+    end
+  end
+
+  context "when internal topics are hidden in the runtime settings" do
+    let(:arguments) { { topic_name: "__consumer_offsets", dry_run: true } }
+
+    before do
+      Karafka::Web.config.ui.visibility.internal_topics = true
+      Karafka::Web.config.ui.settings.active = true
+      Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+        { version: 1, settings: { ui: { visibility: { internal_topics: false } } } }
+      )
+    end
+
+    after do
+      Karafka::Web.config.ui.visibility.internal_topics = false
+      Karafka::Web.config.ui.settings.active = false
+    end
+
+    it { assert_equal("Internal topics are hidden in the Web UI", tool_error) }
+  end
+
   context "when the topic is internal and internal topics are hidden" do
     let(:arguments) { { topic_name: "__consumer_offsets", dry_run: true } }
 

@@ -19,13 +19,16 @@ module Karafka
                 #   location and the range needed to be taken of elements (counting backwards) for
                 #   each partition
                 def call(counts, current_page)
+                  # One read, so the whole page is built for one elements count
+                  elements_per_page = per_page
+
                   return {} if current_page < 1
 
                   lists = counts.dup.map.with_index { |el, i| [i, el] }
 
                   curr_item_index = 0
                   curr_list_index = 0
-                  items_to_skip_count = per_page * (current_page - 1)
+                  items_to_skip_count = elements_per_page * (current_page - 1)
 
                   loop do
                     lists_count = lists.length
@@ -49,7 +52,7 @@ module Karafka
                   page_items = []
                   largest_list_count = lists.map(&:last).max
 
-                  while page_items.length < per_page && curr_item_index < largest_list_count
+                  while page_items.length < elements_per_page && curr_item_index < largest_list_count
                     curr_list = lists[curr_list_index]
 
                     if curr_item_index < curr_list.last

@@ -3,6 +3,7 @@
   "test/lib/karafka/web/mcp/app_test.rb": 0.01,
   "test/lib/karafka/web/ui/models/metrics/aggregated_test.rb": 3.0,
   "test/lib/karafka/web/ui/models/status_test.rb": 135.926,
+  "test/lib/karafka/web/ui/lib/effective_config_test.rb": 0.31,
   "test/lib/karafka/web/ui/controllers/cluster_controller_test.rb": 125.172,
   "test/lib/karafka/web/ui/controllers/jobs_controller_test.rb": 30.673,
   "test/lib/karafka/web/processing/consumers/aggregators/state_test.rb": 30.667,
