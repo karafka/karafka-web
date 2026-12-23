@@ -149,6 +149,26 @@ describe_current do
       it { assert_same(false, described_class.applied) }
     end
 
+    context "when the topic stops being readable after a read" do
+      before do
+        produce(
+          settings_topic,
+          { schema_version: "1.0.0", version: 1, settings: settings }.to_json,
+          key: "settings"
+        )
+        described_class.current
+        described_class.clear
+        Karafka::Admin
+          .stubs(:read_topic)
+          .raises(Rdkafka::RdkafkaError.new(Rdkafka::Bindings::RD_KAFKA_RESP_ERR__TIMED_OUT))
+      end
+
+      it "expect the read document to stay applied" do
+        assert_same(false, described_class.current)
+        assert_equal(settings, described_class.applied[:settings])
+      end
+    end
+
     context "when the topic stops being readable after a save" do
       before do
         described_class.save(settings, 0, actor)

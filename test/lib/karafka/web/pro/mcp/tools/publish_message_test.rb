@@ -130,7 +130,8 @@ describe_current do
   end
 
   context "when a header would break the Web UI form it goes through" do
-    [{ "a" => "b\nc: d" }, { "a\nb" => "c" }, { "a:b" => "c" }, { "" => "c" }, { "a" => 1 }, "a: b"].each do |headers|
+    [{ "a" => "b\nc: d" }, { "a\nb" => "c" }, { "a:b" => "c" }, { "" => "c" }, { "a" => 1 }, "a: b",
+      { "sig" => " padded" }, { "sig" => "padded\t" }, { " a" => "1" }, { "a" => "1", "a " => "2" }, { " " => "c" }].each do |headers|
       context "when headers are #{headers.inspect}" do
         let(:arguments) { { topic_name: topic, payload: "x", partition: 1, headers: headers } }
 
@@ -139,6 +140,25 @@ describe_current do
           assert_empty(messages)
         end
       end
+    end
+  end
+
+  context "when the headers have whitespace that the Web UI form keeps" do
+    let(:headers) { { "a b" => "c  d", "e" => "" } }
+    let(:arguments) { { topic_name: topic, payload: "x", partition: 1, headers: headers } }
+
+    it "publishes them unchanged" do
+      refute(result["isError"])
+      assert_equal(headers, messages.first.raw_headers)
+    end
+  end
+
+  context "when the key is empty" do
+    let(:arguments) { { topic_name: topic, payload: "x", partition: 1, key: "" } }
+
+    it "refuses the call instead of publishing without a key" do
+      assert_includes(tool_error, "key must be a non-empty string")
+      assert_empty(messages)
     end
   end
 

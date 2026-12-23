@@ -51,6 +51,22 @@ describe_current do
     end
   end
 
+  context "when topics have different lags" do
+    let(:metrics_topic) { create_topic }
+
+    before do
+      metrics = Fixtures.consumers_metrics_json
+      metrics[:consumer_groups][:seconds].last.last[:example_app6_app][:visits][:lag_hybrid] = 5
+      Karafka::Web.config.topics.consumers.metrics.name = metrics_topic
+      produce(metrics_topic, metrics.to_json)
+    end
+
+    it "lists the highest lag first" do
+      assert_equal(%w[visits default], structured[:topics].first(2).map { |row| row[:topic_name] })
+      assert_equal([5, 1, 0], structured[:topics].map { |row| row[:lag][:last] })
+    end
+  end
+
   context "when asking for one topic" do
     let(:listed) { described_class.new({}).call.dig(:structuredContent, :topics).first }
     let(:arguments) do

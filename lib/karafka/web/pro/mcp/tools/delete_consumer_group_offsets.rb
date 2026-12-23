@@ -41,8 +41,8 @@ module Karafka
               <<~TEXT.tr("\n", " ").strip,
                 Deletes the committed offsets of a consumer group for one topic. The group then
                 starts from its initial offset (earliest or latest), so it can process everything
-                again or skip messages. Kafka refuses it while the group consumes the topic. It
-                cannot be undone. Call it with dry_run first.
+                again or skip messages. Kafka refuses it while the group consumes the topic, which
+                the dry run does not check. It cannot be undone. Call it with dry_run first.
               TEXT
               contract: Contracts::ConsumerGroupTopic.new,
               operation: :reset_offsets,
@@ -51,7 +51,10 @@ module Karafka
               properties: {
                 consumer_group_id: { type: "string", description: "Id of the consumer group" },
                 topic_name: { type: "string", description: "Topic of the offsets to delete" },
-                dry_run: DRY_RUN
+                dry_run: DRY_RUN.merge(
+                  description: "Return the offsets that would be deleted, without deleting them. " \
+                    "It does not check whether the group consumes the topic"
+                )
               },
               required: %w[consumer_group_id topic_name]
             )

@@ -62,6 +62,29 @@ describe_current do
     end
   end
 
+  context "when there are more processes" do
+    let(:reports_topic) { create_topic }
+
+    before do
+      Karafka::Web.config.topics.consumers.reports.name = reports_topic
+
+      { "shinra:1:1" => 10, "shinra:2:2" => 20 }.each do |process_id, lag|
+        report = Fixtures.consumers_reports_json
+        report[:process][:id] = process_id
+        report[:consumer_groups][:example_app6_app][:subscription_groups].each_value do |group|
+          group[:topics][:default][:partitions][:"0"][:lag_stored] = lag
+        end
+
+        produce(reports_topic, report.to_json, key: process_id)
+      end
+    end
+
+    it "lists the highest lag first" do
+      assert_equal(%w[shinra:2:2 shinra:1:1], structured[:processes].map { |row| row[:id] })
+      assert_equal([20, 10], structured[:processes].map { |row| row[:lag_hybrid] })
+    end
+  end
+
   context "when a process report has an incompatible schema" do
     let(:reports_topic) { create_topic }
 

@@ -74,6 +74,8 @@ module Karafka
               consumer_group_id = @arguments.fetch(:consumer_group_id)
               topic_name = @arguments.fetch(:topic_name)
 
+              refuse_share_group!(consumer_group_id)
+
               committed = ::Karafka::Admin
                 .read_lags_with_offsets({ consumer_group_id => [topic_name] })
                 .dig(consumer_group_id, topic_name) || {}
@@ -118,7 +120,7 @@ module Karafka
             def known_group?(consumer_group_id, committed, reported)
               return true if reported.any?
               return true if committed.each_value.any? { |details| details.fetch(:offset) >= 0 }
-              return true if ::Karafka::App.routes.any? { |group| group.id == consumer_group_id }
+              return true if ::Karafka::App.routes.consumer_groups.any? { |group| group.id == consumer_group_id }
 
               # Kafka describes the groups it does not know as dead
               ::Karafka::Admin

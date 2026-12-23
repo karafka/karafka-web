@@ -116,6 +116,17 @@ describe_current do
     end
   end
 
+  context "when Kafka does not return the offset of the command" do
+    let(:commands_topic) { create_topic }
+
+    before { Karafka::Web.producers.stubs(:acked).returns(Karafka::Web.producer) }
+
+    it "sends the command and returns no offset" do
+      assert(data["dispatched"])
+      assert_nil(data.fetch("command_offset"))
+    end
+  end
+
   context "when the requests policy denies the matching Web UI request" do
     let(:requested) { [] }
 

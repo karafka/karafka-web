@@ -97,6 +97,8 @@ describe_current do
 
       assert_equal("shinra:1:1", consumer[:process_id])
       assert_equal(213_731_273, consumer[:lag])
+      assert_equal(-3, consumer[:lag_change])
+      assert_equal(327_356, consumer[:end_offset])
       assert_equal("active", consumer[:poll_state])
       assert_equal(:active, consumer[:lso_risk_state])
       assert_equal(327_355, consumer[:stored_offset])
@@ -140,6 +142,28 @@ describe_current do
       before { Karafka::Admin.seek_consumer_group(group_id, create_topic => { 0 => 0 }) }
 
       it { refute(result[:isError]) }
+    end
+  end
+
+  context "when the group is a share group of the routing" do
+    let(:topic_name) { create_topic }
+
+    before do
+      group = group_id
+      topic = topic_name
+
+      draw_routes do
+        share_group(group) do
+          topic(topic) { consumer Karafka::ShareConsumer }
+        end
+      end
+
+      produce_many(topic_name, Array.new(5, &:to_s))
+    end
+
+    it "says so instead of showing all the messages as waiting" do
+      assert(result[:isError])
+      assert_includes(result.dig(:content, 0, :text), "#{group_id} is a share group")
     end
   end
 

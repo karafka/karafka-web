@@ -62,6 +62,8 @@ module Karafka
 
             # @return [Hash] consumer groups data
             def fetch
+              refuse_share_group!(@arguments[:consumer_group_id]) if @arguments.key?(:consumer_group_id)
+
               group_ids = ::Karafka::App.routes.consumer_groups.map(&:id)
               group_ids &= [@arguments[:consumer_group_id]] if @arguments.key?(:consumer_group_id)
 

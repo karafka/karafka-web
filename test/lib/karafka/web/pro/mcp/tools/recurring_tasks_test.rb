@@ -32,11 +32,16 @@ describe_current do
   let(:arguments) { {} }
   let(:structured) { result.fetch(:structuredContent) }
   let(:schedules_topic) { create_topic }
+  let(:schedules_config) { Karafka::App.config.recurring_tasks.topics.schedules }
+  let(:original_name) { schedules_config.name }
 
   before do
-    Karafka::App.config.recurring_tasks.topics.schedules.name = schedules_topic
+    original_name
+    schedules_config.name = schedules_topic
     draw_routes { recurring_tasks(true) }
   end
+
+  after { schedules_config.name = original_name }
 
   context "when there is a schedule" do
     before do

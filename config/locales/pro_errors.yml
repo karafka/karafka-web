@@ -125,8 +125,8 @@ en:
       task_id_format: must be a task id
       partition_count_format: must be an integer that is 1 or greater
       payload_format: must be a string
-      key_format: must be a string
-      headers_format: must be an object with string values, without line breaks and without a colon in the names
+      key_format: must be a non-empty string
+      headers_format: must be an object with string values, without line breaks, leading or trailing whitespace and without a colon in the names
       tombstone_format: must be true or false
       skip_validation_format: must be true or false
       target_topic_name_format: must be a non-empty string

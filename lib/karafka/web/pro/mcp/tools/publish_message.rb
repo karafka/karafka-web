@@ -57,7 +57,7 @@ module Karafka
                 headers: {
                   type: "object",
                   additionalProperties: { type: "string" },
-                  description: "Header names with their string values"
+                  description: "Header names with their string values, without leading or trailing whitespace"
                 },
                 tombstone: { type: "boolean", description: "Publish a null payload" },
                 skip_validation: {

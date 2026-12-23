@@ -46,15 +46,16 @@ module Karafka
 
               required(:topic_name) { |val| val.is_a?(String) && !val.empty? }
               optional(:payload) { |val| val.is_a?(String) }
-              optional(:key) { |val| val.is_a?(String) }
+              # The Web UI form publishes a message without a key when its key field is empty
+              optional(:key) { |val| val.is_a?(String) && !val.empty? }
               optional(:partition) { |val| val.is_a?(Integer) && val >= 0 }
 
-              # Headers go through the Web UI form, which has one "name: value" per line, so what
-              # would break a line or end a name is refused
+              # Headers go through the Web UI form, which has one "name: value" per line and strips
+              # both, so what would break a line, end a name or get stripped is refused
               optional(:headers) do |val|
                 val.is_a?(Hash) && val.all? do |name, value|
-                  name.is_a?(String) && name.match?(/\A[^:\r\n]*[^:\s][^:\r\n]*\z/) &&
-                    value.is_a?(String) && !value.match?(/[\r\n]/)
+                  name.is_a?(String) && name.match?(/\A[^:\r\n]+\z/) && name == name.strip &&
+                    value.is_a?(String) && !value.match?(/[\r\n]/) && value == value.strip
                 end
               end
 

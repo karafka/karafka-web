@@ -66,6 +66,15 @@ describe_current do
     end
   end
 
+  context "when the same command was sent again" do
+    before do
+      offset = dispatcher.request(command, {}, matchers: matchers).wait.offset
+      wait_for_offset_visible(commands_topic, 0, offset)
+    end
+
+    it { assert_empty(replies) }
+  end
+
   context "when the process sent its trace" do
     let(:threads) { { t1: { label: "Thread 1", backtrace: "a.rb:1" }, t2: { label: "Thread 2", backtrace: "b.rb:2" } } }
 

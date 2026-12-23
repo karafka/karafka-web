@@ -140,6 +140,15 @@ describe_current do
 
       refute_includes(group_ids, share_group_id)
     end
+
+    context "when asking for the share group" do
+      let(:arguments) { { "consumer_group_id" => share_group_id } }
+
+      it "says that it is not a consumer group" do
+        assert(result[:isError])
+        assert_includes(result.dig(:content, 0, :text), "#{share_group_id} is a share group")
+      end
+    end
   end
 
   context "when Kafka refuses the request" do

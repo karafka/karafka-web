@@ -321,6 +321,20 @@ module Karafka
               }
             end
 
+            # karafka_routing lists share groups next to the consumer groups, but they have no
+            # committed offsets, so as consumer groups they would look like they never started
+            #
+            # @param group_id [String]
+            # @raise [Errors::Mcp::NoDataError] when the routing has a share group with this id
+            def refuse_share_group!(group_id)
+              return unless Ui::Lib::Routing.groups.any? do |group|
+                group.share_group? && group.id.to_s == group_id
+              end
+
+              raise Errors::Mcp::NoDataError, "#{group_id} is a share group: this tool shows only " \
+                "consumer groups. Call karafka_routing for the topics of the share group"
+            end
+
             # @return [String] errors topic name
             def errors_topic
               ::Karafka::Web.config.topics.errors.name

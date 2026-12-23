@@ -128,6 +128,42 @@ describe_current do
       end
     end
 
+    context "when the consumer group has a live member" do
+      let(:member) do
+        Rdkafka::Config.new(
+          "bootstrap.servers": "127.0.0.1:9092",
+          "group.id": consumer_group_id,
+          "enable.auto.commit": false
+        ).consumer
+      end
+
+      before do
+        member.subscribe(topic_name)
+        member.poll(100) while member.assignment.empty?
+      end
+
+      after { member.close }
+
+      it "refuses to delete the offsets" do
+        assert_includes(tool_error, "consumes #{topic_name}: stop its consumers first")
+        assert_equal({ 0 => 1, 1 => 2 }, committed)
+      end
+
+      context "when it is a dry run" do
+        let(:arguments) { { consumer_group_id: consumer_group_id, topic_name: topic_name, dry_run: true } }
+
+        it "returns the offsets, as the description says that it does not check the members" do
+          assert(data["dry_run"])
+          assert_equal([1, 2], data["partitions"].map { |partition| partition["offset"] })
+          assert_includes(described_class.description, "which the dry run does not check")
+          assert_includes(
+            described_class.properties.dig(:dry_run, :description),
+            "does not check whether the group consumes the topic"
+          )
+        end
+      end
+    end
+
     context "when the audit intent cannot be written" do
       before { Karafka::Web.producers.stubs(:fully_acked).returns(failing) }
 
