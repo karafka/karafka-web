@@ -67,10 +67,27 @@ describe_current do
       it do
         assert_ok
         assert_body(breadcrumbs)
-        assert_body("value=\"#{pause}\"")
-        assert_body("value=\"#{delete}\"")
+        assert_body("name=\"changing_tools[#{pause}]\" value=\"off\"")
+        assert_body("name=\"changing_tools[#{delete}]\" value=\"off\"")
+        assert_body("name=\"messages_active\" value=\"off\"")
         assert_body("Save Settings")
         refute_body("Settings unavailable")
+      end
+    end
+
+    context "when a tool is disabled in the settings" do
+      before do
+        store.save({ mcp: { disabled_changing_tools: [delete] } }, 0, {})
+        get "settings"
+      end
+
+      it "expect the disabled tool unchecked and the kept one checked" do
+        assert_ok
+        pause_box = /type="checkbox"[^>]*name="changing_tools\[#{pause}\]"[^>]*checked/
+        delete_box = /type="checkbox"[^>]*name="changing_tools\[#{delete}\]"[^>]*checked/
+
+        assert_match(pause_box, body)
+        refute_match(delete_box, body)
       end
     end
 
@@ -85,10 +102,37 @@ describe_current do
         refute_body("Save Settings")
       end
     end
+
+    context "when the record uses the old enabled-tools shape" do
+      before do
+        produce(
+          settings_topic,
+          {
+            schema_version: "1.0.0",
+            version: 1,
+            settings: { mcp: { changing_tools: [pause] } }
+          }.to_json,
+          key: "settings"
+        )
+        get "settings"
+      end
+
+      it "expect the settings to show as unavailable" do
+        assert_ok
+        assert_body("Settings unavailable")
+        refute_body("Save Settings")
+      end
+    end
   end
 
   describe "#update" do
-    let(:form) { { version: "0", changing_tools: [pause] } }
+    let(:form) do
+      {
+        version: "0",
+        changing_tools: { pause => "on", delete => "off" },
+        messages_active: "on"
+      }
+    end
 
     context "when the change narrows the settings" do
       before { post "settings", form }
@@ -100,9 +144,25 @@ describe_current do
         document = store.current
 
         assert_equal(1, document[:version])
-        assert_equal([pause], document[:settings][:mcp][:changing_tools])
-        assert_same(false, document[:settings][:mcp][:messages][:active])
+        assert_equal([delete], document[:settings][:mcp][:disabled_changing_tools])
+        assert_same(true, document[:settings][:mcp][:messages][:active])
+        assert(Karafka::Web::Pro::Mcp::Tools::PauseTopic.available?)
         refute(Karafka::Web::Pro::Mcp::Tools::DeleteTopic.available?)
+      end
+    end
+
+    context "when the save changes nothing" do
+      before do
+        post "settings", form.merge(
+          changing_tools: { pause => "on", delete => "on" }
+        )
+      end
+
+      it "expect an empty disabled list and all the tools to stay on" do
+        assert_equal(302, response.status)
+        assert_equal([], store.current[:settings][:mcp][:disabled_changing_tools])
+        assert(Karafka::Web::Pro::Mcp::Tools::PauseTopic.available?)
+        assert(Karafka::Web::Pro::Mcp::Tools::DeleteTopic.available?)
       end
     end
 
@@ -128,7 +188,7 @@ describe_current do
     context "when the boot config has the messages tools off" do
       before do
         config.mcp.messages.active = false
-        post "settings", { version: "0", changing_tools: [pause, delete] }
+        post "settings", { version: "0", changing_tools: { pause => "on", delete => "on" } }
         config.mcp.messages.active = true
       end
 
@@ -142,19 +202,60 @@ describe_current do
     context "when the form names a tool the boot config does not enable" do
       before do
         config.mcp.changing_tools = [pause]
-        post "settings", { version: "0", changing_tools: [pause, delete], messages_active: "true" }
+        post "settings", { version: "0", changing_tools: { pause => "on", delete => "on" } }
       end
 
-      it "expect only boot tools to be saved" do
+      it "expect only boot tools to be offered and the boot ceiling to hold" do
         assert_equal(302, response.status)
-        assert_equal([pause], store.current[:settings][:mcp][:changing_tools])
+        assert_equal([], store.current[:settings][:mcp][:disabled_changing_tools])
+        refute(Karafka::Web::Pro::Mcp::Tools::DeleteTopic.available?)
+      end
+    end
+
+    context "when the form turns on a disabled tool the boot config no longer enables" do
+      before do
+        store.save({ mcp: { disabled_changing_tools: [delete] } }, 0, {})
+        config.mcp.changing_tools = [pause]
+        post "settings", { version: "1", changing_tools: { pause => "on", delete => "on" } }
+      end
+
+      it "expect it to stay disabled" do
+        assert_equal(302, response.status)
+        assert_equal([delete], store.current[:settings][:mcp][:disabled_changing_tools])
+        refute(Karafka::Web::Pro::Mcp::Tools::DeleteTopic.available?)
+      end
+    end
+
+    context "when the boot config gained a tool after the last save" do
+      before do
+        store.save({ mcp: { disabled_changing_tools: [delete] } }, 0, {})
+        config.mcp.changing_tools = [pause, delete, "karafka_resume_topic"]
+      end
+
+      it "expect it to be on without a new save" do
+        assert(Karafka::Web::Pro::Mcp::Tools::ResumeTopic.available?)
+      end
+
+      it "expect the page to be able to turn it off" do
+        post(
+          "settings",
+          version: "1",
+          changing_tools: { pause => "on", delete => "off", "karafka_resume_topic" => "off" }
+        )
+
+        assert_equal(302, response.status)
+        assert_equal(
+          [delete, "karafka_resume_topic"],
+          store.current[:settings][:mcp][:disabled_changing_tools]
+        )
+        refute(Karafka::Web::Pro::Mcp::Tools::ResumeTopic.available?)
       end
     end
 
     context "when the change enables again a tool disabled at runtime" do
       before do
-        store.save({ mcp: { changing_tools: [pause], messages: { active: true } } }, 0, {})
-        post "settings", { version: "1", changing_tools: [pause, delete], messages_active: "true" }
+        store.save({ mcp: { disabled_changing_tools: [pause], messages: { active: true } } }, 0, {})
+        post "settings", { version: "1", changing_tools: { pause => "on", delete => "on" }, messages_active: "on" }
       end
 
       it "expect the default policy to refuse it" do
@@ -165,7 +266,7 @@ describe_current do
 
     context "when the settings changed since the form was rendered" do
       before do
-        store.save({ mcp: { changing_tools: [pause, delete], messages: { active: true } } }, 0, {})
+        store.save({ mcp: { disabled_changing_tools: [pause, delete], messages: { active: true } } }, 0, {})
         post "settings", form
       end
 
@@ -176,8 +277,42 @@ describe_current do
       end
     end
 
+    context "when a newer record disabled a tool the stale form turns on" do
+      before do
+        store.save({ mcp: { disabled_changing_tools: [pause] } }, 0, {})
+        post "settings", { version: "0", changing_tools: { pause => "on", delete => "on" } }
+      end
+
+      it "expect the conflict flash, not the policy refusal" do
+        assert_equal(302, response.status)
+        assert_includes(flash[:error], "changed by someone else")
+        assert_equal(1, store.current[:version])
+      end
+    end
+
+    context "when the cached record is older than the one the form was rendered from" do
+      before do
+        store.current
+        produce(
+          settings_topic,
+          {
+            schema_version: Karafka::Web::Pro::Settings::Store::SCHEMA_VERSION,
+            version: 1,
+            settings: { mcp: { disabled_changing_tools: [pause] } }
+          }.to_json,
+          key: "settings"
+        )
+        post "settings", { version: "1", changing_tools: { pause => "on", delete => "on" } }
+      end
+
+      it "expect the newest record to decide and the widening to be refused" do
+        assert_equal(403, status)
+        assert_equal(1, store.current[:version])
+      end
+    end
+
     context "when the version is not a number" do
-      before { post "settings", { version: "1abc", changing_tools: [pause] } }
+      before { post "settings", { version: "1abc", changing_tools: { pause => "on" } } }
 
       it do
         assert_ok
@@ -186,11 +321,21 @@ describe_current do
     end
 
     context "when the form names an unknown tool" do
-      before { post "settings", { version: "0", changing_tools: ["karafka_unknown"] } }
+      before { post "settings", { version: "0", changing_tools: { "karafka_unknown" => "on" } } }
 
       it do
         assert_ok
         assert_body("Please Correct the Following Errors Before Continuing")
+      end
+    end
+
+    context "when the form posts a tool list instead of the on/off fields" do
+      before { post "settings", { version: "0", changing_tools: [pause] } }
+
+      it do
+        assert_ok
+        assert_body("Please Correct the Following Errors Before Continuing")
+        assert_equal(0, store.current[:version])
       end
     end
 
@@ -205,6 +350,18 @@ describe_current do
     context "when the settings cannot be written" do
       before do
         Karafka::Web.producers.fully_acked.stubs(:produce_sync).raises(WaterDrop::Errors::ProduceError)
+        post "settings", form
+      end
+
+      it do
+        assert_equal(302, response.status)
+        assert_includes(flash[:error], "Settings could not be saved")
+      end
+    end
+
+    context "when the settings topic became unreadable during the save" do
+      before do
+        store.stubs(:save).raises(Karafka::Web::Errors::Settings::UnavailableError)
         post "settings", form
       end
 

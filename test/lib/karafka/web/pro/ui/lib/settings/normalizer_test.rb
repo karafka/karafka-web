@@ -32,11 +32,21 @@ describe_current do
   let(:params) { Karafka::Web::Ui::Controllers::Requests::Params.new(raw) }
 
   context "when all fields are given" do
-    let(:raw) { { "version" => "3", "changing_tools" => %w[a b], "messages_active" => "true" } }
+    let(:raw) do
+      {
+        "version" => "3",
+        "changing_tools" => { "karafka_pause_topic" => "on", "karafka_delete_topic" => "off" },
+        "messages_active" => "on"
+      }
+    end
 
     it do
       assert_equal(
-        { version: "3", changing_tools: %w[a b], messages_active: true },
+        {
+          version: "3",
+          changing_tools: { "karafka_pause_topic" => true, "karafka_delete_topic" => false },
+          messages_active: true
+        },
         described_class.call(params)
       )
     end
@@ -47,9 +57,26 @@ describe_current do
 
     it do
       assert_equal(
-        { version: "", changing_tools: [], messages_active: false },
+        { version: "", changing_tools: {}, messages_active: nil },
         described_class.call(params)
       )
     end
+  end
+
+  context "when the form posts a tool list instead of the on/off fields" do
+    let(:raw) { { "version" => "1", "changing_tools" => %w[karafka_pause_topic] } }
+
+    it "expect the list to stay a list so the contract refuses it" do
+      assert_equal(
+        { version: "1", changing_tools: %w[karafka_pause_topic], messages_active: nil },
+        described_class.call(params)
+      )
+    end
+  end
+
+  context "when messages_active is off" do
+    let(:raw) { { "version" => "1", "messages_active" => "off" } }
+
+    it { assert_same(false, described_class.call(params)[:messages_active]) }
   end
 end

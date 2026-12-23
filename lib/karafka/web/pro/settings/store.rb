@@ -38,7 +38,7 @@ module Karafka
           extend ::Karafka::Core::Helpers::Time
 
           # Version of the settings document format
-          SCHEMA_VERSION = "1.0.0"
+          SCHEMA_VERSION = "2.0.0"
 
           # Version of the format of the settings change records in the trails topic
           TRAIL_SCHEMA_VERSION = "1.0.0"
@@ -178,10 +178,10 @@ module Karafka
 
               return false unless mcp.is_a?(Hash)
 
-              tools = mcp.fetch(:changing_tools, [])
+              disabled = mcp.fetch(:disabled_changing_tools, [])
               messages = mcp.fetch(:messages, {})
 
-              return false unless tools.is_a?(Array) && tools.all?(String)
+              return false unless disabled.is_a?(Array) && disabled.all?(String)
               return false unless messages.is_a?(Hash)
 
               [nil, true, false].include?(messages[:active])

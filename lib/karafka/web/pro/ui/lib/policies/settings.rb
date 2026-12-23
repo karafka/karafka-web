@@ -40,8 +40,8 @@ module Karafka
               # Should it be allowed to save the requested settings
               #
               # @param _env [Hash] Rack env of the request
-              # @param current [Hash] settings currently in effect
-              # @param requested [Hash] settings to save
+              # @param current [Hash] settings in effect before the save
+              # @param requested [Hash] settings in effect after the save
               # @return [Boolean] true if we should allow saving them
               # @note Allows only narrowing by default: no tool may be enabled that is not enabled
               #   in the current settings and the messages tools may not be turned on when they are

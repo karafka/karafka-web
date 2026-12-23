@@ -102,11 +102,11 @@ describe_current do
       end
     end
 
-    context "when the record narrows the boot config" do
+    context "when the record disables one tool and the messages tools" do
       let(:document) do
         {
           version: 1,
-          settings: { mcp: { changing_tools: [pause.name], messages: { active: false } } }
+          settings: { mcp: { disabled_changing_tools: [delete.name], messages: { active: false } } }
         }
       end
 
@@ -122,12 +122,24 @@ describe_current do
       end
     end
 
-    context "when the record names a tool the boot config does not enable" do
+    context "when the record disables nothing" do
+      let(:document) do
+        { version: 1, settings: { mcp: { disabled_changing_tools: [] } } }
+      end
+
+      it "expect all the boot tools to stay enabled" do
+        assert(pause.available?)
+        assert(delete.available?)
+        assert(described_class.messages_active?)
+      end
+    end
+
+    context "when the record disables a tool the boot config does not enable" do
       let(:boot_tools) { [pause.name] }
       let(:document) do
         {
           version: 1,
-          settings: { mcp: { changing_tools: [pause.name, delete.name], messages: { active: true } } }
+          settings: { mcp: { disabled_changing_tools: [delete.name], messages: { active: true } } }
         }
       end
 

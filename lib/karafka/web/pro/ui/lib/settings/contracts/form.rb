@@ -47,10 +47,12 @@ module Karafka
                 required(:version) { |val| val.is_a?(String) && val.match?(/\A\d+\z/) }
 
                 required(:changing_tools) do |val|
-                  val.is_a?(Array) && (val - Mcp::Server.changing_tool_names).empty?
+                  val.is_a?(Hash) &&
+                    val.keys.all? { |key| Mcp::Server.changing_tool_names.include?(key) } &&
+                    val.values.all? { |value| [true, false].include?(value) }
                 end
 
-                required(:messages_active) { |val| [true, false].include?(val) }
+                required(:messages_active) { |val| [nil, true, false].include?(val) }
               end
             end
           end

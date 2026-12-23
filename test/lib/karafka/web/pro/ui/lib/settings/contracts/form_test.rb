@@ -30,9 +30,21 @@
 
 describe_current do
   let(:contract) { described_class.new }
-  let(:form) { { version: "0", changing_tools: %w[karafka_pause_topic], messages_active: false } }
+  let(:form) do
+    {
+      version: "0",
+      changing_tools: { "karafka_pause_topic" => true },
+      messages_active: false
+    }
+  end
 
   it { assert(contract.call(form).success?) }
+
+  context "when messages_active is not given" do
+    before { form[:messages_active] = nil }
+
+    it { assert(contract.call(form).success?) }
+  end
 
   %w[1abc -1 1.5].push("").each do |version|
     context "when version is #{version.inspect}" do
@@ -48,7 +60,24 @@ describe_current do
   end
 
   context "when a tool is not a changing tool" do
-    before { form[:changing_tools] = %w[karafka_status] }
+    before { form[:changing_tools] = { "karafka_status" => true } }
+
+    it do
+      assert_equal(
+        "must be changing tool names, each on or off",
+        contract.call(form).errors[:changing_tools]
+      )
+    end
+  end
+
+  context "when the tools are not a hash" do
+    before { form[:changing_tools] = %w[karafka_pause_topic] }
+
+    it { assert(contract.call(form).errors.key?(:changing_tools)) }
+  end
+
+  context "when a tool is neither on nor off" do
+    before { form[:changing_tools] = { "karafka_pause_topic" => "on" } }
 
     it { assert(contract.call(form).errors.key?(:changing_tools)) }
   end
@@ -56,6 +85,11 @@ describe_current do
   context "when messages_active is not a boolean" do
     before { form[:messages_active] = "true" }
 
-    it { assert(contract.call(form).errors.key?(:messages_active)) }
+    it do
+      assert_equal(
+        "must be empty, true or false",
+        contract.call(form).errors[:messages_active]
+      )
+    end
   end
 end

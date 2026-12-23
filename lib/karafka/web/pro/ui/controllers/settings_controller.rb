@@ -51,6 +51,10 @@ module Karafka
             #
             # @param env [Hash] Rack env of the request, for the settings policy and the trail
             def update(env)
+              # Each process caches the record for up to a minute. Without the clear the policy
+              # would compare with an older record and could let a disabled tool be turned back on
+              Pro::Settings::Store.clear
+
               show
 
               raise Errors::Ui::ForbiddenError unless @document
@@ -60,17 +64,25 @@ module Karafka
 
               return show unless @errors.empty?
 
-              requested = { mcp: { changing_tools: form[:changing_tools] & @boot_tools } }
-
-              # A setting the boot config has off is not offered, so it stays without an override
-              requested[:mcp][:messages] = { active: form[:messages_active] } if @boot_messages
-
-              unless ::Karafka::Web.config.ui.policies.settings.change?(env, @effective, requested)
-                raise Errors::Ui::ForbiddenError
-              end
-
               begin
-                Pro::Settings::Store.save(requested, form[:version].to_i, actor(env))
+                # Without the version check a stale form would overwrite newer changes or get a
+                # policy refusal instead of the "changed by someone else" flash
+                raise Errors::Settings::ConflictError unless @document[:version] == form[:version].to_i
+
+                requested = Lib::Settings::Transform.call(
+                  @document[:settings],
+                  form,
+                  ::Karafka::Web.config
+                )
+
+                current = Pro::Settings.effective(@document)
+                after_save = Pro::Settings.effective(@document.merge(settings: requested))
+
+                unless ::Karafka::Web.config.ui.policies.settings.change?(env, current, after_save)
+                  raise Errors::Ui::ForbiddenError
+                end
+
+                Pro::Settings::Store.save(requested, @document[:version], actor(env))
               rescue Errors::Settings::ConflictError
                 return redirect(
                   "settings",

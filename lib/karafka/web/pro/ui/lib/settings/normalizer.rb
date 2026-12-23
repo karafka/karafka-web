@@ -41,11 +41,30 @@ module Karafka
                 # @param params [Karafka::Web::Ui::Controllers::Requests::Params] request params
                 # @return [Hash] typed settings form data
                 def call(params)
+                  tools = params.fetch(:changing_tools, {})
+                  messages = params.fetch(:messages_active, nil)
+
+                  # A list is not coerced: the contract refuses it, so such a save shows an error
+                  # instead of silently offering no tools
+                  tools = tools.transform_values { |value| truthy?(value) } if tools.is_a?(Hash)
+
                   {
                     version: params.fetch(:version, "").to_s,
-                    changing_tools: Array(params.fetch(:changing_tools, [])).map(&:to_s),
-                    messages_active: params.fetch(:messages_active, "") == "true"
+                    changing_tools: tools,
+                    messages_active: messages.nil? ? nil : truthy?(messages)
                   }
+                end
+
+                private
+
+                # The form posts on or off per checkbox and a field can be absent, so the fields
+                # are defaulted in {call} and the truthy values are checked here ourselves
+                # instead of using params.bool.
+                #
+                # @param value [Object] raw param value
+                # @return [Boolean]
+                def truthy?(value)
+                  %w[on yes true].include?(value.to_s)
                 end
               end
             end

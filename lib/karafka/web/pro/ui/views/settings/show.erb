@@ -53,11 +53,12 @@
         <% else %>
           <% @boot_tools.each do |tool_name| %>
             <label class="flex items-center gap-2 mb-2">
+              <input type="hidden" name="changing_tools[<%= tool_name %>]" value="off">
               <input
                 type="checkbox"
                 class="checkbox"
-                name="changing_tools[]"
-                value="<%= tool_name %>"
+                name="changing_tools[<%= tool_name %>]"
+                value="on"
                 <%= 'checked' if @effective[:mcp][:changing_tools].include?(tool_name) %>
                 <%= 'disabled' unless @document %>
               >
@@ -70,11 +71,12 @@
 
         <% if @boot_messages %>
           <label class="flex items-center gap-2 mb-2">
+            <input type="hidden" name="messages_active" value="off">
             <input
               type="checkbox"
               class="checkbox"
               name="messages_active"
-              value="true"
+              value="on"
               <%= 'checked' if @effective[:mcp][:messages][:active] %>
               <%= 'disabled' unless @document %>
             >

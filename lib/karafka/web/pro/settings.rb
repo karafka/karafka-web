@@ -43,43 +43,42 @@ module Karafka
           end
 
           # @param tool [Class] changing MCP tool the boot config enables
+          # @param document [Hash, false, nil] settings document to apply (see {Store.applied})
           # @return [Boolean] do the runtime settings keep it enabled. When they were never read
           #   successfully, no changing tool is, as the settings could have turned it off
-          def tool_enabled?(tool)
-            document = Store.applied
-
+          def tool_enabled?(tool, document = Store.applied)
             return true if document.nil?
             return false unless document
 
-            tools = document.dig(:settings, :mcp, :changing_tools)
+            disabled = document.dig(:settings, :mcp, :disabled_changing_tools)
 
-            tools.nil? || tools.include?(tool.name)
+            disabled.nil? || !disabled.include?(tool.name)
           end
 
+          # @param document [Hash, false, nil] settings document to apply (see {Store.applied})
           # @return [Boolean] do the runtime settings keep the messages tools on when the boot
           #   config turns them on. When they were never read successfully, they do not
-          def messages_active?
-            document = Store.applied
-
+          def messages_active?(document = Store.applied)
             return true if document.nil?
             return false unless document
 
             document.dig(:settings, :mcp, :messages, :active) != false
           end
 
+          # @param document [Hash, false, nil] settings document to apply (see {Store.applied})
           # @return [Hash] settings in effect: the boot config narrowed by the runtime settings
-          def effective
+          def effective(document = Store.applied)
             config = ::Karafka::Web.config.mcp
             boot_tools = Mcp::Presets.tools(config.changing_tools)
 
             tools = Mcp::Server.changing_tools.select do |tool|
-              boot_tools.include?(tool.name) && tool_enabled?(tool)
+              boot_tools.include?(tool.name) && tool_enabled?(tool, document)
             end
 
             {
               mcp: {
                 changing_tools: tools.map(&:name),
-                messages: { active: config.messages.active && messages_active? }
+                messages: { active: config.messages.active && messages_active?(document) }
               }
             }
           end

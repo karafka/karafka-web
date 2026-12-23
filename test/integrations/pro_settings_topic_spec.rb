@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 # Verifies the Pro runtime settings end to end: the migrate creates the settings topic, a save on
-# the Settings page narrows the MCP changing tools listed over MCP, and a page save cannot enable
-# a tool the boot config does not enable.
+# the Settings page narrows the MCP changing tools listed over MCP, a page save cannot enable a
+# tool the boot config does not enable, and a tool the boot config gains after a save is on and
+# can be turned off.
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092) and a Pro license in
 # `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it passes unrun, because Pro cannot load without
@@ -89,7 +90,12 @@ assert(boot_listed, "Boot tool not listed before a save")
 
 response = ui.post(
   "/settings",
-  same_origin.merge(params: { version: "0", changing_tools: %w[karafka_pause_topic] })
+  same_origin.merge(
+    params: {
+      version: "0",
+      changing_tools: { "karafka_pause_topic" => "on", "karafka_delete_topic" => "off" }
+    }
+  )
 )
 
 assert_equal(302, response.status, "Narrowing save status")
@@ -101,19 +107,54 @@ disabled_hidden = !listed.include?("karafka_delete_topic")
 assert(kept_listed, "Kept tool not listed")
 assert(disabled_hidden, "Disabled tool still listed")
 
+# A save cannot remove a tool the boot config does not enable from the disabled list, so it
+# stays disabled when the boot config enables it
 Karafka::Web.config.mcp.changing_tools = %w[karafka_pause_topic]
-Karafka::Web.config.ui.policies.settings.define_singleton_method(:change?) { |*| true }
 
 response = ui.post(
   "/settings",
   same_origin.merge(
-    params: { version: "1", changing_tools: %w[karafka_pause_topic karafka_delete_topic] }
+    params: {
+      version: "1",
+      changing_tools: { "karafka_pause_topic" => "on", "karafka_delete_topic" => "on" }
+    }
   )
 )
 
-assert_equal(302, response.status, "Widening save status")
+assert_equal(302, response.status, "Save naming a tool outside the boot config status")
 
 Karafka::Web.config.mcp.changing_tools = %w[karafka_pause_topic karafka_delete_topic]
 ceiling_kept = !tools.call.include?("karafka_delete_topic")
 
 assert(ceiling_kept, "Save enabled a tool the boot config does not")
+
+# A tool the boot config gains after a save is on and the page can turn it off
+Karafka::Web.config.mcp.changing_tools =
+  %w[karafka_pause_topic karafka_delete_topic karafka_resume_topic]
+
+gained_listed = tools.call.include?("karafka_resume_topic")
+
+assert(gained_listed, "Tool gained by the boot config after a save is not on")
+
+response = ui.post(
+  "/settings",
+  same_origin.merge(
+    params: {
+      version: "2",
+      changing_tools: {
+        "karafka_pause_topic" => "on",
+        "karafka_delete_topic" => "off",
+        "karafka_resume_topic" => "off"
+      }
+    }
+  )
+)
+
+assert_equal(302, response.status, "Turning the gained tool off status")
+
+listed = tools.call
+resume_hidden = !listed.include?("karafka_resume_topic")
+pause_listed = listed.include?("karafka_pause_topic")
+
+assert(resume_hidden, "Tool turned off on the page still listed")
+assert(pause_listed, "Kept tool not listed after the last save")

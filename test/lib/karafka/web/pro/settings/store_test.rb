@@ -33,7 +33,7 @@ describe_current do
   let(:settings_topic) { create_topic }
   let(:trails_topic) { create_topic }
   let(:actor) { { remote_ip: "127.0.0.1", user_agent: "test" } }
-  let(:settings) { { mcp: { changing_tools: ["karafka_pause_topic"], messages: { active: false } } } }
+  let(:settings) { { mcp: { disabled_changing_tools: ["karafka_pause_topic"], messages: { active: false } } } }
 
   before do
     config.topics.settings.name = settings_topic
@@ -80,7 +80,7 @@ describe_current do
     before do
       produce(
         settings_topic,
-        { schema_version: "2.0.0", version: 1, settings: {} }.to_json,
+        { schema_version: "3.0.0", version: 1, settings: {} }.to_json,
         key: "settings"
       )
     end
@@ -88,11 +88,34 @@ describe_current do
     it { assert_same(false, described_class.current) }
   end
 
+  context "when the record uses the old enabled-tools shape" do
+    before do
+      produce(
+        settings_topic,
+        {
+          schema_version: "1.0.0",
+          version: 1,
+          settings: { mcp: { changing_tools: ["karafka_pause_topic"] } }
+        }.to_json,
+        key: "settings"
+      )
+    end
+
+    it "expect it not to be read as a disabled list" do
+      assert_same(false, described_class.current)
+      assert_same(false, described_class.applied)
+    end
+  end
+
   context "when the record has invalid tools" do
     before do
       produce(
         settings_topic,
-        { schema_version: "1.0.0", version: 1, settings: { mcp: { changing_tools: "all" } } }.to_json,
+        {
+          schema_version: described_class::SCHEMA_VERSION,
+          version: 1,
+          settings: { mcp: { disabled_changing_tools: "all" } }
+        }.to_json,
         key: "settings"
       )
     end
@@ -125,7 +148,7 @@ describe_current do
 
     it "expect a save based on an older version to be refused" do
       assert_raises(Karafka::Web::Errors::Settings::ConflictError) do
-        described_class.save({ mcp: { changing_tools: [] } }, 0, actor)
+        described_class.save({ mcp: { disabled_changing_tools: [] } }, 0, actor)
       end
 
       assert_equal(settings, described_class.current[:settings])
@@ -203,7 +226,7 @@ describe_current do
     it "expect the cached document until the cache is cleared" do
       produce(
         settings_topic,
-        { schema_version: "1.0.0", version: 1, settings: settings }.to_json,
+        { schema_version: described_class::SCHEMA_VERSION, version: 1, settings: settings }.to_json,
         key: "settings"
       )
 
@@ -225,7 +248,7 @@ describe_current do
     it "expect the topic to be read again" do
       produce(
         settings_topic,
-        { schema_version: "1.0.0", version: 1, settings: settings }.to_json,
+        { schema_version: described_class::SCHEMA_VERSION, version: 1, settings: settings }.to_json,
         key: "settings"
       )
 

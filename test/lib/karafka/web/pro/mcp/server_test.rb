@@ -321,7 +321,7 @@ describe_current do
       context "when the settings disable one of them" do
         before do
           settings_store.stubs(:current).returns(
-            { version: 1, settings: { mcp: { changing_tools: %w[karafka_pause_topic] } } }
+            { version: 1, settings: { mcp: { disabled_changing_tools: %w[karafka_delete_topic] } } }
           )
         end
 

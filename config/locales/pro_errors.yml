@@ -99,8 +99,8 @@ en:
     settings_form:
       missing: must be present
       version_format: must be an integer that is 0 or greater
-      changing_tools_format: must be a list of changing tool names
-      messages_active_format: must be true or false
+      changing_tools_format: must be changing tool names, each on or off
+      messages_active_format: must be empty, true or false
     mcp_tools:
       missing: must be present
       arguments_unknown: contain an unknown argument
