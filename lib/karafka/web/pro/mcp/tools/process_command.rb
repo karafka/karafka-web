@@ -49,11 +49,11 @@ module Karafka
               def dispatches_commands?
                 true
               end
-            end
 
-            # @return [Boolean] is commanding turned on
-            def self.feature_enabled?
-              Ui::Lib::Features.commanding?
+              # @return [Boolean] is commanding turned on
+              def feature_enabled?
+                Ui::Lib::Features.commanding?
+              end
             end
 
             # Commanding must be enabled, as for the Web UI commanding actions

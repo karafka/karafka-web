@@ -69,9 +69,11 @@ module Karafka
               }
             )
 
-            # @return [Boolean] is commanding turned on
-            def self.feature_enabled?
-              Ui::Lib::Features.commanding?
+            class << self
+              # @return [Boolean] is commanding turned on
+              def feature_enabled?
+                Ui::Lib::Features.commanding?
+              end
             end
 
             # Commanding must be enabled, as for the Web UI commands pages
