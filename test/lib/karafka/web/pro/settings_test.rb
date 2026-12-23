@@ -180,6 +180,20 @@ describe_current do
       end
     end
 
+    context "when the record stores false over a boot true" do
+      before { config.ui.visibility.internal_topics = true }
+
+      after { config.ui.visibility.internal_topics = false }
+
+      let(:document) do
+        { version: 1, settings: { ui: { visibility: { internal_topics: false } } } }
+      end
+
+      it "expect the stored false, because false is a value" do
+        refute(described_class.effective.dig(:ui, :visibility, :internal_topics))
+      end
+    end
+
     context "when the boot config has commanding off and the record turns it on" do
       before { config.commanding.active = false }
 
