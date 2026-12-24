@@ -9,6 +9,12 @@ describe_current do
     let(:versions) { sampler.to_report[:versions] }
 
     it { assert_includes(sampler.to_report.keys, :schema_version) }
+    it do
+      assert_equal(
+        Karafka::Web::Schemas::CONSUMERS_REPORTS_VERSION,
+        sampler.to_report[:schema_version]
+      )
+    end
     it { assert_equal("consumer", sampler.to_report[:type]) }
     it { refute_nil(sampler.to_report[:dispatched_at]) }
     it { assert_empty(sampler.to_report[:jobs]) }
