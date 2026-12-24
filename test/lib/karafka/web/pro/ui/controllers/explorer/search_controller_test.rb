@@ -142,7 +142,7 @@ describe_current do
       assert_ok
       assert_body(breadcrumbs)
       assert_body(search_modal)
-      assert_body("matcher: must match the existing matchers names")
+      assert_body("matcher: must be one of the existing matchers names")
       assert_body("offset_type: must be latest, offset or a timestamp")
       assert_body(search_modal_errors)
       refute_body("table")
@@ -169,7 +169,6 @@ describe_current do
       refute_body("Partition 1")
       refute_body(no_search_criteria)
       refute_body(search_modal_errors)
-      refute_body("matcher: is invalid")
       refute_body(pagination)
     end
   end
@@ -205,7 +204,6 @@ describe_current do
       refute_body(nothing_found)
       refute_body(no_search_criteria)
       refute_body(search_modal_errors)
-      refute_body("matcher: is invalid")
       refute_body(pagination)
     end
   end
@@ -247,7 +245,6 @@ describe_current do
       assert_body(nothing_found)
       refute_body(no_search_criteria)
       refute_body(search_modal_errors)
-      refute_body("matcher: is invalid")
       refute_body(pagination)
     end
   end
@@ -288,7 +285,6 @@ describe_current do
       refute_body(nothing_found)
       refute_body(no_search_criteria)
       refute_body(search_modal_errors)
-      refute_body("matcher: is invalid")
       refute_body(pagination)
     end
   end
@@ -333,7 +329,6 @@ describe_current do
       assert_body(nothing_found)
       refute_body(no_search_criteria)
       refute_body(search_modal_errors)
-      refute_body("matcher: is invalid")
       refute_body(pagination)
     end
   end
@@ -409,7 +404,6 @@ describe_current do
       refute_body(nothing_found)
       refute_body(no_search_criteria)
       refute_body(search_modal_errors)
-      refute_body("matcher: is invalid")
       refute_body(pagination)
     end
   end

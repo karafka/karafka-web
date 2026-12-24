@@ -824,7 +824,7 @@ describe_current do
         draw_routes do
           topic topic_name do
             active(false)
-            deserializers(payload: Karafka::Web::Deserializer.new)
+            deserializers(payload: Karafka::Web::Serialization::Deserializer.new)
           end
         end
 
@@ -924,7 +924,7 @@ describe_current do
           topic topic_name do
             active(false)
             # This will crash key deserialization, since it requires json
-            deserializers(key: Karafka::Web::Deserializer.new)
+            deserializers(key: Karafka::Web::Serialization::Deserializer.new)
           end
         end
 

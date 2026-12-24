@@ -1,50 +1,51 @@
 en:
   validations:
     config:
-      missing: needs to be present
-      key_must_be_a_symbol: All keys under the kafka settings scope need to be symbols
+      missing: must be present
+      key_must_be_a_symbol: must be a symbol
 
-      commanding.active_format: needs to be either true or false
-      commanding.consumer_group_format: 'needs to be a string with a Kafka accepted format'
-      commanding.max_wait_time_format: needs to be an integer bigger than 0
-      commanding.pause.timeout_format: needs to be an integer bigger than 0
-      commanding.kafka_format: needs to be a filled hash
+      commanding.active_format: must be true or false
+      commanding.consumer_group_format: 'must be a string with a Kafka accepted format'
+      commanding.max_wait_time_format: must be an integer bigger than 0
+      commanding.pause.timeout_format: must be an integer bigger than 0
+      commanding.kafka_format: must be a filled hash
 
-      ui.search.matchers_must_have_name_and_call: 'must respond to #name and its instance to #call'
+      ui.search.matchers_must_have_name_and_call: 'must be a class that responds to #name and whose instances respond to #call'
+      ui.search.matchers_must_have_unique_names: all matchers names must be unique
       ui.search.matchers_format: must be an array with matchers
       ui.search.matchers_name_must_be_valid: all matchers names must be non-empty strings
-      ui.search.limits_format: all limits need to be integers bigger than 0
+      ui.search.limits_format: must be integers bigger than 0
       ui.search.timeout_format: must be at least 1 ms
 
-      ui.policies.messages_format: cannot be nil
-      ui.policies.requests_format: cannot be nil
-      ui.policies.consumer_groups_format: cannot be nil
+      ui.policies.messages_format: must be non-nil
+      ui.policies.requests_format: must be non-nil
+      ui.policies.consumer_groups_format: must be non-nil
 
       ui.branding.type_format: 'must be :info, :error, :warning, :success, :primary or :secondary'
       ui.branding.label_format: must be false or non-empty string
       ui.branding.notice_format: must be false or non-empty string
       ui.branding.nav_extras_format: must be an ERB template code or a path to one
 
-      ui.health.lags.skew_threshold_format: needs to be a numeric bigger than 1
-      ui.health.lags.skew_lag_threshold_format: needs to be an integer equal to or bigger than 0
-      ui.health.lags.high_threshold_format: needs to be an integer bigger than 0
-      ui.health.lags.warning_ratio_format: needs to be a numeric bigger than 0 and up to 1
+      ui.health.lags.skew_threshold_format: must be a numeric bigger than 1
+      ui.health.lags.skew_lag_threshold_format: must be an integer equal to or bigger than 0
+      ui.health.lags.high_threshold_format: must be an integer bigger than 0
+      ui.health.lags.warning_ratio_format: must be a numeric bigger than 0 and up to 1
 
-      ui.cluster.distribution.overloaded_ratio_format: needs to be a numeric bigger than 0
-      ui.cluster.distribution.underloaded_ratio_format: needs to be a numeric bigger than 0
+      ui.cluster.distribution.overloaded_ratio_format: must be a numeric bigger than 0
+      ui.cluster.distribution.underloaded_ratio_format: must be a numeric bigger than 0
 
     search_form:
-      missing: needs to be present
+      missing: must be present
       timestamp_key_must_be_large_enough: 'must be a Kafka message timestamp with ms precision'
-      matcher_format: must match the existing matchers names
+      matcher_format: must be one of the existing matchers names
       limit_format: must be one of the predefined limits
       phrase_format: must be a non-empty string
       offset_type_format: must be latest, offset or a timestamp
-      offset_format: needs to be an integer bigger than 0
-      partitions_format: needs to include "all" or partitions ids
+      offset_format: must be an integer bigger than 0
+      partitions_format: must be "all" or partitions ids
       timestamp_format: must be a Kafka message timestamp with ms precision
     publishing_form:
-      missing: needs to be present
+      missing: must be present
       payload_format: must be a string
       key_format: must be a string
       partition_format: must be a string
@@ -53,31 +54,31 @@ en:
       headers_invalid_format: 'Each header must be on its own line in the `key: value` format.'
       partition_out_of_range: 'Selected partition does not exist for this topic'
     republishing_form:
-      missing: needs to be present
+      missing: must be present
       target_topic_format: must be a non-empty string
       target_topic_unknown: 'Target topic does not exist'
       target_partition_format: must be a string
       target_partition_out_of_range: 'Selected partition does not exist for the target topic'
     seek_form:
-      missing: needs to be present
-      offset_format: needs to be an integer between 0 and 9223372036854775807
-      prevent_overtaking_format: must be a boolean
-      force_resume_format: must be a boolean
+      missing: must be present
+      offset_format: must be an integer between 0 and 9223372036854775807
+      prevent_overtaking_format: must be true or false
+      force_resume_format: must be true or false
     pause_form:
-      missing: needs to be present
-      duration_format: needs to be an integer between 0 and 9223372036854775 (0 means an indefinite pause)
-      prevent_override_format: must be a boolean
+      missing: must be present
+      duration_format: must be an integer between 0 and 9223372036854775 (0 means an indefinite pause)
+      prevent_override_format: must be true or false
     configuring_form:
-      missing: needs to be present
-      property_value_format: needs to be a non-empty value
+      missing: must be present
+      property_value_format: must be a non-empty value
     topic_creation_form:
-      missing: needs to be present
+      missing: must be present
       topic_name_format: >-
-        needs to be present, at most 249 characters, contain only letters, digits, dots,
+        must be present, at most 249 characters, contain only letters, digits, dots,
         hyphens and underscores, and cannot be "." or ".."
-      partitions_count_format: needs to be an integer that is 1 or greater
-      replication_factor_format: needs to be an integer that is 1 or greater
+      partitions_count_format: must be an integer that is 1 or greater
+      replication_factor_format: must be an integer that is 1 or greater
     repartitioning_form:
-      missing: needs to be present
-      partition_count_format: needs to be an integer that is 1 or greater
-      partition_count_not_an_increase: 'Must be greater than the current partition count'
+      missing: must be present
+      partition_count_format: must be an integer that is 1 or greater
+      partition_count_not_an_increase: 'must be greater than the current partition count'

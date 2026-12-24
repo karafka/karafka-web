@@ -112,6 +112,7 @@ describe_current do
         assert_body("does not exist")
         assert_body("required for Pro commanding features")
         assert_body("alert-box-warning")
+        assert_body("bundle exec karafka-web migrate")
       end
     end
   end

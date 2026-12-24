@@ -86,7 +86,7 @@ module Karafka
           #   instance. Any incompatibility will cause reporting of incompatible. That's for the
           #   sake of simplicity as the long term goal for user is anyhow to align those.
           def schema_compatible?
-            self[:schema_version] == ::Karafka::Web::Tracking::Consumers::Sampler::SCHEMA_VERSION
+            self[:schema_version] == ::Karafka::Web::Schemas::CONSUMERS_REPORTS_VERSION
           end
         end
       end

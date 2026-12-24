@@ -16,7 +16,7 @@ module Karafka
         class SchemaManager
           # Current reports version for comparing
           CURRENT_VERSION = ::Gem::Version.new(
-            ::Karafka::Web::Tracking::Consumers::Sampler::SCHEMA_VERSION
+            ::Karafka::Web::Schemas::CONSUMERS_REPORTS_VERSION
           )
 
           private_constant :CURRENT_VERSION

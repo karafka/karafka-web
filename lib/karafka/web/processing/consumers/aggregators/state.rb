@@ -17,11 +17,6 @@ module Karafka
           #   - aggregated state - a state that represents a "snapshot" of things happening right
           #     now. Right now is the moment of time on which we operate.
           class State < Base
-            # Current schema version
-            # This can be used in the future for detecting incompatible changes and writing
-            # migrations
-            SCHEMA_VERSION = "1.4.0"
-
             # Ordered, unconditional pipeline of steps that enrich the shared `Context` on each
             # incoming report. Order here IS the contract: `RegisterProcess` runs before
             # `EvictExpiredProcesses` because we want to evict using expired (stopped) data as it
@@ -105,7 +100,7 @@ module Karafka
             # @param _args [Object] extra parsing arguments (not used)
             # @return [Hash] Hash that we can use to ship states data to Kafka
             def to_h(*_args)
-              state[:schema_version] = SCHEMA_VERSION
+              state[:schema_version] = Schemas::CONSUMERS_STATES_VERSION
               state[:dispatched_at] = float_now
               state[:schema_state] = @schema_manager.to_s
 
@@ -125,7 +120,7 @@ module Karafka
 
             # @return [Hash] hash with current state from Kafka
             def state
-              @state ||= Consumers::State.current!
+              @state ||= States::ConsumersState.current!
             end
 
             # Builds a fresh, per-call context shared across pipeline steps.

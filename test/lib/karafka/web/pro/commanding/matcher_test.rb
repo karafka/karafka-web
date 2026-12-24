@@ -266,6 +266,81 @@ describe_current do
       end
     end
 
+    context "with consumer group, topic and partition matchers combined" do
+      context "when the partition is assigned only on another topic of the consumer group" do
+        let(:other_topic) do
+          stub(name: "other_topic", group: consumer_group)
+        end
+
+        let(:assignments) { { topic => [0, 2], other_topic => [1] } }
+
+        let(:message_payload) do
+          {
+            type: "request",
+            schema_version: schema_version,
+            matchers: {
+              consumer_group_id: "my_consumer_group",
+              topic: "my_topic",
+              partition_id: 1
+            }
+          }
+        end
+
+        it { refute(matcher.matches?(msg)) }
+      end
+
+      context "when the topic is assigned only in another consumer group" do
+        let(:other_consumer_group) do
+          stub(id: "other_consumer_group")
+        end
+
+        let(:foreign_topic) do
+          stub(name: "my_topic", group: other_consumer_group)
+        end
+
+        let(:other_topic) do
+          stub(name: "other_topic", group: consumer_group)
+        end
+
+        let(:assignments) { { foreign_topic => [0, 1], other_topic => [0] } }
+
+        let(:message_payload) do
+          {
+            type: "request",
+            schema_version: schema_version,
+            matchers: {
+              consumer_group_id: "my_consumer_group",
+              topic: "my_topic"
+            }
+          }
+        end
+
+        it { refute(matcher.matches?(msg)) }
+      end
+
+      context "when consumer group, topic and partition match one assignment" do
+        let(:other_topic) do
+          stub(name: "other_topic", group: consumer_group)
+        end
+
+        let(:assignments) { { other_topic => [0], topic => [1, 2] } }
+
+        let(:message_payload) do
+          {
+            type: "request",
+            schema_version: schema_version,
+            matchers: {
+              consumer_group_id: "my_consumer_group",
+              topic: "my_topic",
+              partition_id: 2
+            }
+          }
+        end
+
+        it { assert(matcher.matches?(msg)) }
+      end
+    end
+
     context "when no assignments exist" do
       let(:assignments) { {} }
 

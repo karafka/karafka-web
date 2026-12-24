@@ -53,7 +53,7 @@ describe_current do
   context "when the reports topic also holds a report rejected at ingest" do
     let(:rejected_report) do
       {
-        schema_version: Karafka::Web::Tracking::Consumers::Sampler::SCHEMA_VERSION,
+        schema_version: Karafka::Web::Schemas::CONSUMERS_REPORTS_VERSION,
         type: "consumer",
         dispatched_at: Time.now.to_f,
         process: { id: "go-app:1:1" }

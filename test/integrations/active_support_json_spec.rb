@@ -130,7 +130,7 @@ RUN_TIME = 15
       <<~RUBY
         require ENV.fetch("KARAFKA_BOOT_FILE")
         reports = Karafka::Web.config.topics.consumers.reports.name
-        deserializer = Karafka::Web::Deserializer.new
+        deserializer = Karafka::Web::Serialization::Deserializer.new
         messages = Karafka::Admin.read_topic(reports, 0, 100)
         puts JSON.generate(messages.map { |message| deserializer.call(message) })
       RUBY

@@ -37,7 +37,7 @@ Karafka::Web.enable!
 
 response = Rack::MockRequest.new(Karafka::Web::App).get("/status")
 
-assert_equal(200, response.status, "GET /status response status\n#{response.body[0, 2_000]}")
+assert_equal(200, response.status, "GET /status response status")
 
 body = response.body
 reason = "Not checked: <strong>Web UI topics presence</strong> must pass first."
@@ -46,3 +46,7 @@ checks = status_checks(body)
 
 assert_equal(12, body.scan(reason).size, "Checks halted by the topics check\n#{checks}")
 assert_equal(12, body.scan(">Halted</span>").size, "Checks with the Halted label\n#{checks}")
+
+migrate_named = body.include?("bundle exec karafka-web migrate")
+
+assert(migrate_named, "The topics failure should name the migrate command")
