@@ -2,10 +2,8 @@
 
 module Karafka
   module Web
-    # Namespace for the data-format definitions of the aggregated Web topics data: the current
-    # schema versions and all the migrations that bring older data to the current format.
-    # Processing writes this data and management migrates it between versions, so both depend
-    # on this namespace and neither of them defines it.
+    # Namespace for the current schema versions of the consumers reports, states and metrics data
+    # and for the migrations that bring older data to those versions
     module Schemas
       # Current schema version of the consumers reports data
       CONSUMERS_REPORTS_VERSION = "1.8.0"

@@ -2,8 +2,8 @@
 
 module Karafka
   module Web
-    # Namespace encapsulating all the components needed to process the states data.
-    # Storing it back in Kafka goes through `States::Publisher`, outside this namespace
+    # Namespace encapsulating the components that process the states data. Reading the current
+    # states from Kafka and storing them back goes through `States`, outside this namespace
     module Processing
       # Consumer used to squash and process statistics coming from particular processes, so this
       # data can be read and used. We consume this info overwriting the data we previously had
