@@ -8,8 +8,8 @@ describe_current do
   let(:metrics_topic) { create_topic }
   let(:topics_config) { Karafka::Web.config.topics }
 
-  let(:states_state) { Karafka::Web::Processing::Consumers::State.current! }
-  let(:metrics_state) { Karafka::Web::Processing::Consumers::Metrics.current! }
+  let(:states_state) { Karafka::Web::States::ConsumersState.current! }
+  let(:metrics_state) { Karafka::Web::States::ConsumersMetrics.current! }
 
   context "when consumers state schema is newer than what we support" do
     before do

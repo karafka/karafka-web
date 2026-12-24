@@ -96,7 +96,7 @@ module Karafka
             # @return [Array<Hash>] only data about processes running current schema
             def evict_incompatible_processes(processes)
               processes.delete_if do |details|
-                details[:schema_version] != Tracking::Consumers::Sampler::SCHEMA_VERSION
+                details[:schema_version] != Schemas::CONSUMERS_REPORTS_VERSION
               end
             end
 

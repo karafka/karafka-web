@@ -16,7 +16,7 @@ describe_current do
 
     it "expect not to create it again" do
       create
-      Karafka::Web::Processing::Consumers::State.current!
+      Karafka::Web::States::ConsumersState.current!
     end
   end
 
@@ -42,7 +42,7 @@ describe_current do
 
     it "expect not to create it again" do
       create
-      Karafka::Web::Processing::Consumers::Metrics.current!
+      Karafka::Web::States::ConsumersMetrics.current!
     end
   end
 
