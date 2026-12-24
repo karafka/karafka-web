@@ -46,7 +46,7 @@ describe_current do
     context "when #{key} is missing" do
       before { topic.delete(key) }
 
-      it { assert_equal({ key => "needs to be present" }, contract.call(topic).errors) }
+      it { assert_equal({ key => "must be present" }, contract.call(topic).errors) }
     end
   end
 
@@ -73,7 +73,7 @@ describe_current do
 
     it "names the partition and the key" do
       assert_equal(
-        { "partitions.2.lag": "needs to be present" },
+        { "partitions.2.lag": "must be present" },
         contract.call(topic).errors
       )
     end
@@ -99,6 +99,6 @@ describe_current do
       topic[:partitions][:"2"].delete(:lag)
     end
 
-    it { assert_equal({ name: "needs to be present" }, contract.call(topic).errors) }
+    it { assert_equal({ name: "must be present" }, contract.call(topic).errors) }
   end
 end

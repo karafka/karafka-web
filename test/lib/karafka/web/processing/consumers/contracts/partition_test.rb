@@ -47,7 +47,7 @@ describe_current do
     context "when #{key} is missing" do
       before { partition.delete(key) }
 
-      it { assert_equal({ key => "needs to be present" }, contract.call(partition).errors) }
+      it { assert_equal({ key => "must be present" }, contract.call(partition).errors) }
     end
 
     context "when #{key} is not an integer" do
@@ -61,7 +61,7 @@ describe_current do
     context "when #{key} is missing" do
       before { partition.delete(key) }
 
-      it { assert_equal({ key => "needs to be present" }, contract.call(partition).errors) }
+      it { assert_equal({ key => "must be present" }, contract.call(partition).errors) }
     end
 
     context "when #{key} is not a string" do

@@ -34,7 +34,7 @@ describe_current do
         {
           process_id: "shinra:1:1",
           offset: 7,
-          errors: { "process.status": "needs to be present" },
+          errors: { "process.status": "must be present" },
           rejected_at: Time.now.to_f
         }
       end

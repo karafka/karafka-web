@@ -100,7 +100,7 @@ describe_current do
           :lag
         ].join(".").to_sym
 
-        assert_equal({ path => "needs to be present" }, contract.call(report).errors)
+        assert_equal({ path => "must be present" }, contract.call(report).errors)
       end
     end
 
@@ -129,7 +129,7 @@ describe_current do
     context "when a job key is missing" do
       before { report[:jobs].first.delete(:topic) }
 
-      it { assert_equal({ "jobs.0.topic": "needs to be present" }, contract.call(report).errors) }
+      it { assert_equal({ "jobs.0.topic": "must be present" }, contract.call(report).errors) }
     end
 
     context "when a job is empty" do

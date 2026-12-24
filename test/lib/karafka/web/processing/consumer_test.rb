@@ -120,7 +120,7 @@ describe_current do
       end
 
       context "when a report does not pass the ingest contract" do
-        let(:errors) { { "process.id": "needs to be present" } }
+        let(:errors) { { "process.id": "must be present" } }
         let(:failed) { stub(success?: false, errors: errors) }
 
         before do
@@ -153,7 +153,7 @@ describe_current do
       end
 
       context "when an older report does not pass the ingest contract after migration" do
-        let(:failed) { stub(success?: false, errors: { stats: "needs to be present" }) }
+        let(:failed) { stub(success?: false, errors: { stats: "must be present" }) }
 
         before do
           schema_manager.stubs(:call).returns(:older)

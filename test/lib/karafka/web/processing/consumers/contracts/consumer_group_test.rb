@@ -63,7 +63,7 @@ describe_current do
     context "when #{key} is missing" do
       before { consumer_group.delete(key) }
 
-      it { assert_equal({ key => "needs to be present" }, contract.call(consumer_group).errors) }
+      it { assert_equal({ key => "must be present" }, contract.call(consumer_group).errors) }
     end
   end
 
@@ -110,7 +110,7 @@ describe_current do
 
     it "names the subscription group and the key" do
       assert_equal(
-        { "subscription_groups.c81e728d9d4c_1.instance_id": "needs to be present" },
+        { "subscription_groups.c81e728d9d4c_1.instance_id": "must be present" },
         contract.call(consumer_group).errors
       )
     end

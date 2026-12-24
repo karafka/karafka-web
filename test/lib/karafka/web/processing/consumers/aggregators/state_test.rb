@@ -21,7 +21,7 @@ describe_current do
 
   describe "#add_rejection" do
     let(:report) { { process: { id: "process-1234" }, dispatched_at: Time.now.to_f } }
-    let(:errors) { { "process.status": "needs to be present" } }
+    let(:errors) { { "process.status": "must be present" } }
 
     it "records the rejection in the state" do
       state_aggregator.add_rejection(report, 100, errors)
@@ -29,7 +29,7 @@ describe_current do
 
       assert_equal("process-1234", rejection[:process_id])
       assert_equal(100, rejection[:offset])
-      assert_equal({ "process.status" => "needs to be present" }, rejection[:errors])
+      assert_equal({ "process.status" => "must be present" }, rejection[:errors])
     end
 
     it "keeps only the first errors of a report with many invalid partitions" do

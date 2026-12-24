@@ -41,7 +41,7 @@ describe_current do
     context "when #{key} is missing" do
       before { job.delete(key) }
 
-      it { assert_equal({ key => "needs to be present" }, contract.call(job).errors) }
+      it { assert_equal({ key => "must be present" }, contract.call(job).errors) }
     end
   end
 

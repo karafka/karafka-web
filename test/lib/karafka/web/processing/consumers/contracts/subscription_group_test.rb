@@ -66,7 +66,7 @@ describe_current do
     context "when #{key} is missing" do
       before { subscription_group.delete(key) }
 
-      it { assert_equal({ key => "needs to be present" }, contract.call(subscription_group).errors) }
+      it { assert_equal({ key => "must be present" }, contract.call(subscription_group).errors) }
     end
   end
 
@@ -108,7 +108,7 @@ describe_current do
 
       it do
         assert_equal(
-          { "state.#{key}": "needs to be present" },
+          { "state.#{key}": "must be present" },
           contract.call(subscription_group).errors
         )
       end
@@ -135,7 +135,7 @@ describe_current do
 
     it "names the topic and the key" do
       assert_equal(
-        { "topics.orders.partitions_cnt": "needs to be present" },
+        { "topics.orders.partitions_cnt": "must be present" },
         contract.call(subscription_group).errors
       )
     end
@@ -146,7 +146,7 @@ describe_current do
 
     it "names the topic, the partition and the key" do
       assert_equal(
-        { "topics.orders.partitions.1.fetch_state": "needs to be present" },
+        { "topics.orders.partitions.1.fetch_state": "must be present" },
         contract.call(subscription_group).errors
       )
     end
@@ -160,7 +160,7 @@ describe_current do
 
     it do
       assert_equal(
-        { "state.poll_age": "needs to be present" },
+        { "state.poll_age": "must be present" },
         contract.call(subscription_group).errors
       )
     end
