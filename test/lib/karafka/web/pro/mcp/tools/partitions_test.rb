@@ -101,6 +101,33 @@ describe_current do
       assert_equal(:active, consumer[:lso_risk_state])
       assert_equal(327_355, consumer[:stored_offset])
     end
+
+    context "when it reports many partitions" do
+      let(:reports_topic) { create_topic }
+
+      before do
+        Karafka::Web.config.topics.consumers.reports.name = reports_topic
+
+        report = Fixtures.consumers_reports_json(symbolize_names: false)
+        reported = report.dig(
+          "consumer_groups", "example_app6_app", "subscription_groups", "c4ca4238a0b9_0",
+          "topics", "default", "partitions"
+        )
+        base = reported["0"]
+
+        3.times { |id| reported[id.to_s] = base.merge("id" => id) }
+
+        produce(reports_topic, report.to_json, key: report["process"]["id"])
+
+        Karafka::Web::Ui::Lib::EffectiveConfig.expects(:lso_threshold).returns(1).once
+      end
+
+      it "judges all of them with one read of the LSO threshold" do
+        states = partitions.filter_map { |row| row[:consumer] }.map { |details| details[:lso_risk_state] }
+
+        assert_equal(%i[stopped stopped stopped], states)
+      end
+    end
   end
 
   context "when the group never committed on the topic" do

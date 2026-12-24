@@ -93,8 +93,10 @@ module Karafka
               never_committed = committed.select { |_, details| details.fetch(:offset).negative? }.keys
               retained = retained_messages(topic_name => never_committed).fetch(topic_name, {})
 
+              lso_threshold = Web::Ui::Lib::EffectiveConfig.lso_threshold
+
               rows = ids.sort.map do |id|
-                row(id, committed[id], retained.fetch(id, 0), reported[id])
+                row(id, committed[id], retained.fetch(id, 0), reported[id], lso_threshold)
               end
 
               {
@@ -145,20 +147,22 @@ module Karafka
             # @param never_committed_messages [Integer] messages of the partition when it has no
             #   committed offset, otherwise 0
             # @param reported [Web::Ui::Models::Partition, nil] partition from the consumers reports
+            # @param lso_threshold [Integer] LSO threshold in ms to judge all the partitions with
             # @return [Hash] partition details
-            def row(id, committed, never_committed_messages, reported)
+            def row(id, committed, never_committed_messages, reported, lso_threshold)
               {
                 partition: id,
                 lag: committed ? committed.fetch(:lag) : -1,
                 committed_offset: committed ? committed.fetch(:offset) : -1,
                 never_committed_messages: never_committed_messages,
-                consumer: reported && consumer(reported)
+                consumer: reported && consumer(reported, lso_threshold)
               }
             end
 
             # @param reported [Web::Ui::Models::Partition]
+            # @param lso_threshold [Integer] LSO threshold in ms to judge the partition with
             # @return [Hash] what the process that consumes the partition reports
-            def consumer(reported)
+            def consumer(reported, lso_threshold)
               {
                 process_id: reported[:process_id],
                 lag: reported.lag_hybrid,
@@ -167,7 +171,7 @@ module Karafka
                 end_offset: reported.hi_offset,
                 poll_state: reported.poll_state,
                 poll_state_change_in_ms: reported.poll_state_ch,
-                lso_risk_state: reported.lso_risk_state,
+                lso_risk_state: reported.lso_risk_state(lso_threshold),
                 last_stable_offset: reported.ls_offset
               }
             end

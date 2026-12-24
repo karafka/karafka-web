@@ -158,6 +158,13 @@ module Karafka
 
                 not_found!(topic_name) unless @topic_details
 
+                # Judged before the sorting, which cannot pass the threshold and would read it for
+                # each partition
+                lso_threshold = Web::Ui::Lib::EffectiveConfig.lso_threshold
+                @topic_details[:partitions].each_value do |partition|
+                  partition.lso_risk_state(lso_threshold)
+                end
+
                 # Reuse the per-partition sortable attributes exposed for the lens tables
                 sort(@topic_details)
               end

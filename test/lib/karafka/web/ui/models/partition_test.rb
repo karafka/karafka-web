@@ -80,6 +80,14 @@ describe_current do
         # The effective threshold would judge this active; the passed one does not
         assert_equal(:stopped, partition.lso_risk_state(1))
       end
+
+      it "expect later calls to return the same state without reading the effective threshold" do
+        Karafka::Web::Ui::Lib::EffectiveConfig.expects(:lso_threshold).never
+
+        partition.lso_risk_state(1)
+
+        assert_equal(:stopped, partition.lso_risk_state)
+      end
     end
   end
 end

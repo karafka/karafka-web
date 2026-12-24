@@ -62,8 +62,8 @@ module Karafka
             # @return [Integer] the last stable offset threshold: the stored value or the boot one
             #
             # @note Reads the applied document and digs with literal keys instead of
-            #   {Pro::Settings.override}: sorting partitions by their LSO state reads it for each
-            #   of them and the splat Array allocation of a path would show up there.
+            #   {Pro::Settings.override}, which allocates an Array for the path: the health
+            #   topics page reads this value for each topic.
             def lso_threshold
               document = Pro::Settings::Store.applied
 

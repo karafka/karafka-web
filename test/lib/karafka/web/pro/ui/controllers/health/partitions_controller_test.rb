@@ -245,7 +245,13 @@ describe_current do
 
     before { topics_config.consumers.reports.name = reports_topic }
 
-    %w[overview lags offsets changes].each do |lens|
+    [
+      "overview",
+      "lags",
+      "offsets",
+      "changes",
+      "overview?sort=lso_risk_state+desc"
+    ].each do |lens|
       [{}, { commanding: { active: false } }].each do |commanding|
         it "expect the #{lens} lens not to read more for more partitions with #{commanding}" do
           settings = commanding.merge(ui: { lso_threshold: 1 })
@@ -265,6 +271,32 @@ describe_current do
           assert_operator(reads.first, :>, 0)
           assert_equal(reads.first, reads.last)
         end
+      end
+    end
+
+    it "expect sorting by the LSO state to judge the partitions with the stored threshold" do
+      report = Fixtures.consumers_reports_json(symbolize_names: false)
+      topic_data = report.dig(*partition_scope[0..5])
+      base = topic_data["partitions"]["0"]
+
+      # Stuck for 1 000, 10 and 1 000 ms, all below the boot threshold
+      [1_000, 10, 1_000].each_with_index do |stuck_ms, id|
+        topic_data["partitions"][id.to_s] = base.merge("id" => id, "ls_offset_fd" => stuck_ms)
+      end
+
+      topic_data["partitions_cnt"] = 3
+      produce(reports_topic, report.to_json, key: report["process"]["id"])
+
+      {
+        "asc" => %w[active stopped stopped],
+        "desc" => %w[stopped stopped active]
+      }.each do |order, states|
+        count_settings_reads({ ui: { lso_threshold: 500 } }) do
+          get "health/topics/example_app6_app/default/offsets?sort=lso_risk_state+#{order}"
+        end
+
+        assert_ok
+        assert_equal(states, body.scan(/badge-opacity-100">\s+(\w+)/).flatten)
       end
     end
 

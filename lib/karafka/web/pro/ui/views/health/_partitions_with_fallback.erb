@@ -32,7 +32,6 @@
 <%
   partitions = topic_details[:partitions]
   # Read once for all the rows: a topic can have thousands of partitions
-  lso_threshold = Karafka::Web::Ui::Lib::EffectiveConfig.lso_threshold
   commanding_reason = commanding_disabled_reason
 %>
 
@@ -45,7 +44,6 @@
         topic_name: topic_name,
         partition_id: partition_id,
         details: details,
-        lso_threshold: lso_threshold,
         commanding_reason: commanding_reason
       }
     )

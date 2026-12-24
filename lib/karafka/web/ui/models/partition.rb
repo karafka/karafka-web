@@ -30,7 +30,8 @@ module Karafka
 
           # @param threshold [Integer, nil] LSO threshold in ms to judge with, or nil to read
           #   the effective one. Callers judging many partitions pass one value so they are all
-          #   judged with one threshold and the read happens once, not per partition.
+          #   judged with one threshold and the read happens once, not per partition. The first
+          #   call judges the partition, later ones return the same state whatever they pass.
           # @return [Symbol] one of three states in which LSO can be in the correlation to given
           #   partition in the context of a consumer group.
           #
@@ -43,6 +44,14 @@ module Karafka
           #     data being available. Unless the hanging transaction is killed or it finishes,
           #     we will not move forward.
           def lso_risk_state(threshold = nil)
+            self[:lso_risk_state] ||= judge_lso_risk_state(threshold)
+          end
+
+          private
+
+          # @param threshold [Integer, nil] see {#lso_risk_state}
+          # @return [Symbol] see {#lso_risk_state}
+          def judge_lso_risk_state(threshold)
             # If last stable is falling behind the high watermark
             if ls_offset < hi_offset
               # But it is changing and moving fast enough, it does not mean it is stuck
