@@ -118,9 +118,12 @@ module Karafka
 
             private
 
-            # @return [::WaterDrop::Producer] web ui producer
+            # @return [::WaterDrop::Producer] producer that gets a broker confirmation. All the
+            #   messages of the commands topic use it: librdkafka keeps the acks a topic was first
+            #   used with, so one `acks: 0` reply would leave the later requests of this process
+            #   unconfirmed and without an offset
             def producer
-              Karafka::Web.producer
+              Karafka::Web.producers.acked
             end
 
             # @return [String] consumers commands topic
@@ -135,9 +138,7 @@ module Karafka
             def produce_request(payload)
               serialized = Web::Serialization::Serializer.new.call(payload)
 
-              # Requests are user-initiated state changes (pause, resume, seek, quiet, ...), so
-              # produce them with acks so the broker confirms receipt rather than dropping them
-              Karafka::Web.producers.acked.produce_async(
+              producer.produce_async(
                 topic: commands_topic,
                 partition: 0,
                 payload: serialized[:payload],

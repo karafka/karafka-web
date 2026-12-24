@@ -56,6 +56,7 @@ module Karafka
             consumers_reports_schema_state: Checks::ConsumersReportsSchemaState,
             routing_topics_presence: Checks::RoutingTopicsPresence,
             commands_topic_presence: Checks::CommandsTopicPresence,
+            settings_topic_presence: Checks::SettingsTopicPresence,
             pro_subscription: Checks::ProSubscription,
             shared_producer: Checks::SharedProducer
           }.freeze

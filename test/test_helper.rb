@@ -211,7 +211,7 @@ PRODUCERS = Struct.new(:regular, :transactional).new(
 )
 
 # Topics that we will use for all the tests as the primary karafka-web topics for valid cases
-TOPICS = Array.new(5) { create_topic }
+TOPICS = Array.new(7) { create_topic }
 
 # Global setup that runs before each test
 Minitest::Spec.class_eval do
@@ -237,11 +237,23 @@ Minitest::Spec.class_eval do
     Karafka::Web.config.topics.consumers.reports.name = TOPICS[2]
     Karafka::Web.config.topics.consumers.commands.name = TOPICS[3]
     Karafka::Web.config.topics.errors.name = TOPICS[4]
+    if SPECS_TYPE == "pro"
+      Karafka::Web.config.topics.trails.name = TOPICS[5]
+      Karafka::Web.config.topics.settings.name = TOPICS[6]
+      Karafka::Web.config.ui.settings.active = false
+      Karafka::Web::Pro::Settings::Store.reset
+    end
 
     # Enable all features in case they were disabled for the controllers tests
     if Karafka.pro? && described_class &&
         described_class < Karafka::Web::Ui::Controllers::BaseController
       Karafka::Web.config.commanding.active = true
+      Karafka::Web.config.ui.topics.management.active = true
+    end
+
+    # They decide which MCP tools are listed and other specs of the same process may change them
+    if Karafka.pro? && described_class.to_s.start_with?("Karafka::Web::Pro::Mcp")
+      Karafka::Web.config.commanding.active = false
       Karafka::Web.config.ui.topics.management.active = true
     end
   end
@@ -277,6 +289,12 @@ Minitest::Spec.class_eval do
     Karafka::Web.config.topics.consumers.reports.name = TOPICS[2]
     Karafka::Web.config.topics.consumers.commands.name = TOPICS[3]
     Karafka::Web.config.topics.errors.name = TOPICS[4]
+    if SPECS_TYPE == "pro"
+      Karafka::Web.config.topics.trails.name = TOPICS[5]
+      Karafka::Web.config.topics.settings.name = TOPICS[6]
+      Karafka::Web.config.ui.settings.active = false
+      Karafka::Web::Pro::Settings::Store.reset
+    end
 
     # Last, as it fails the spec, which must not skip the cleanup above
     BreadcrumbsValidator.instance.validate!(self, breadcrumbs_page) if breadcrumbs_page
@@ -294,6 +312,10 @@ Karafka::Web.setup do |config|
   config.topics.consumers.reports.name = TOPICS[2]
   config.topics.consumers.commands.name = TOPICS[3]
   config.topics.errors.name = TOPICS[4]
+  if SPECS_TYPE == "pro"
+    config.topics.trails.name = TOPICS[5]
+    config.topics.settings.name = TOPICS[6]
+  end
 
   # Disable so it is not auto-subscribed under the hood of tests
   config.commanding.active = false if Karafka.pro?
