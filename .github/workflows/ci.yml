@@ -175,7 +175,7 @@ jobs:
         run: KARAFKA_RELEASE=true ./bin/build_assets
 
   integrations:
-    timeout-minutes: 15
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     needs: changes
     if: (needs.changes.outputs.code == 'true') && github.event.pull_request.draft != true
