@@ -100,6 +100,17 @@ describe_current do
     end
   end
 
+  context "when a number field is not valid UTF-8" do
+    let(:raw) { { "version" => "\xFF", "per_page" => "4\xFF" } }
+
+    it "expect the invalid bytes to be replaced so the contract can refuse the value" do
+      result = described_class.call(params)
+
+      assert_equal("\uFFFD", result[:version])
+      assert_equal("4\uFFFD", result[:per_page])
+    end
+  end
+
   context "when no field is given" do
     let(:raw) { {} }
 

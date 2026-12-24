@@ -73,6 +73,10 @@ describe_current do
         assert_body("Boot (hidden)")
         assert_body("Boot (active topics)")
         assert_body('placeholder="25"')
+        assert_body("placeholder=\"#{config.ui.lso_threshold}\"")
+        assert_body("placeholder=\"#{config.ui.max_visible_payload_size}\"")
+        assert_body("Changes reach the Web UI and MCP processes within a minute.")
+        assert_body("Consumer processes follow their boot configuration")
         assert_body("Save Settings")
         refute_body("Settings unavailable")
       end
@@ -186,6 +190,7 @@ describe_current do
         assert_body("Commanding is off in the boot configuration.")
         assert_body("Topics management is off in the boot configuration.")
         refute_body("name=\"commanding_active\"")
+        refute_body("Consumer processes follow their boot configuration")
         refute_body("name=\"topics_management_active\"")
       end
     end
@@ -515,6 +520,21 @@ describe_current do
       it "expect the stored overrides removed" do
         assert_equal(302, response.status)
         assert_nil(store.current[:settings][:ui])
+      end
+    end
+
+    context "when the version and the numbers are not valid UTF-8" do
+      before do
+        post(
+          "settings",
+          "version=%FF&per_page=%FF&lso_threshold=%FF&max_visible_payload_size=%FF"
+        )
+      end
+
+      it "expect the save to be refused with an error" do
+        assert_ok
+        assert_body("Please Correct the Following Errors Before Continuing")
+        assert_equal(0, store.current[:version])
       end
     end
 

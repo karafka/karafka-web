@@ -40,7 +40,7 @@
   <div class="card bg-base-100">
     <div class="card-body">
       <p class="mb-4 text-base-content/70">
-        The MCP changing tools, commanding and topics management can be on only when the boot configuration has them on. The other settings replace the boot value. Changes reach all the processes within a minute.
+        The MCP changing tools, commanding and topics management can be on only when the boot configuration has them on. The other settings replace the boot value. Changes reach the Web UI and MCP processes within a minute.
       </p>
 
       <form method="post" action="<%= root_path('settings') %>" data-turbo="false">
@@ -105,6 +105,9 @@
             >
             Commanding active
           </label>
+          <p class="mb-4 text-sm text-base-content/70">
+            Off stops the Web UI and MCP from sending commands. Consumer processes follow their boot configuration: they keep listening and run any command that still reaches the commands topic.
+          </p>
         <% else %>
           <p class="mb-4">Commanding is off in the boot configuration.</p>
         <% end %>

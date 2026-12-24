@@ -92,9 +92,10 @@ describe_current do
         get "explorer/messages/#{topic}/0/0/forward"
       end
 
-      it "renders the form" do
+      it "renders the form with the internal topic among the target topics" do
         assert_ok
         assert_body("message-republish-form")
+        assert_body("<option\n                value=\"#{topic}\"")
       end
     end
 

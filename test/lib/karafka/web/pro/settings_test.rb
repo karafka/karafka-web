@@ -201,7 +201,7 @@ describe_current do
     context "when the boot config has commanding off and the record turns it on" do
       before { config.commanding.active = false }
 
-      after { config.commanding.active = true }
+      after { config.commanding.active = false }
 
       let(:document) { { version: 1, settings: { commanding: { active: true } } } }
 

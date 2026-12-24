@@ -48,7 +48,7 @@ module Karafka
                   tools = tools.transform_values { |value| truthy?(value) } if tools.is_a?(Hash)
 
                   {
-                    version: params.fetch(:version, "").to_s,
+                    version: string_param(params, :version).to_s,
                     changing_tools: tools,
                     messages_active: bool_param(params, :messages_active),
                     commanding_active: bool_param(params, :commanding_active),
@@ -94,13 +94,14 @@ module Karafka
                 end
 
                 # Numbers stay Strings so a refused save can show the typed value again and the
-                # contract can refuse a non-number with its message
+                # contract can refuse a non-number with its message. Invalid UTF-8 is replaced, as
+                # matching it against a pattern raises
                 #
                 # @param params [Karafka::Web::Ui::Controllers::Requests::Params] request params
                 # @param name [Symbol] field name
                 # @return [String, nil]
                 def string_param(params, name)
-                  params.fetch(name, nil)&.to_s
+                  params.fetch(name, nil)&.to_s&.scrub
                 end
 
                 # The form posts on or off per checkbox and a field can be absent, so the fields

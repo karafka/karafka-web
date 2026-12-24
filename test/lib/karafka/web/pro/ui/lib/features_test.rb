@@ -40,7 +40,7 @@ describe_current do
 
   after do
     config.ui.settings.active = false
-    config.commanding.active = true
+    config.commanding.active = false
     config.ui.topics.management.active = true
   end
 

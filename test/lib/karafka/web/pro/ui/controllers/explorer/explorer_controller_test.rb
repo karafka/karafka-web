@@ -890,10 +890,11 @@ describe_current do
         get "explorer/topics/#{topic}/0/0"
       end
 
-      it "expect the payload not to be presented" do
+      it "expect the payload not to be presented and the stored limit to show" do
         assert_ok
         refute_body('<code class="json')
         assert_body("Message payloads larger than")
+        assert_body("0.0977 KB")
       end
     end
 
@@ -1158,6 +1159,23 @@ describe_current do
       it do
         assert_equal(302, response.status)
         assert_equal("/explorer/topics/#{topic}/0?offset=12", response.location)
+      end
+    end
+
+    context "when the runtime settings lower the elements per page" do
+      before do
+        Karafka::Web.config.ui.settings.active = true
+        Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
+          { version: 1, settings: { ui: { per_page: 10 } } }
+        )
+
+        produce_many(topic, Array.new(50, "1"))
+        get "explorer/topics/#{topic}/0/25/surrounding"
+      end
+
+      it "expect the offset to be in the middle of a page of the stored size" do
+        assert_equal(302, response.status)
+        assert_equal("/explorer/topics/#{topic}/0?offset=20", response.location)
       end
     end
   end
