@@ -28,6 +28,9 @@ module Karafka
             self[:lag_hybrid_d] ||= lag_stored.negative? ? lag_d : lag_stored_d
           end
 
+          # @param threshold [Integer, nil] LSO threshold in ms to judge with, or nil to read
+          #   the effective one. Callers judging many partitions pass one value so they are all
+          #   judged with one threshold and the read happens once, not per partition.
           # @return [Symbol] one of three states in which LSO can be in the correlation to given
           #   partition in the context of a consumer group.
           #
@@ -39,11 +42,11 @@ module Karafka
           #   - `:stopped` - we have reached a hanging LSO and we cannot move forward despite more
           #     data being available. Unless the hanging transaction is killed or it finishes,
           #     we will not move forward.
-          def lso_risk_state
+          def lso_risk_state(threshold = nil)
             # If last stable is falling behind the high watermark
             if ls_offset < hi_offset
               # But it is changing and moving fast enough, it does not mean it is stuck
-              return :active if ls_offset_fd < Lib::EffectiveConfig.lso_threshold
+              return :active if ls_offset_fd < (threshold || Lib::EffectiveConfig.lso_threshold)
 
               # If it is stuck but we still have work to do, this is not a tragic situation because
               # maybe it will unstuck before we reach it

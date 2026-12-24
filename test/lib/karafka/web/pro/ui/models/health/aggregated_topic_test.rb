@@ -342,6 +342,21 @@ describe_current do
 
       it { assert_equal(:active, aggregated.lso_risk_state) }
     end
+
+    context "when the effective threshold is read for the topic" do
+      let(:partitions) { { 0 => at_risk_partition(0), 1 => stopped_partition(1) } }
+
+      before do
+        Karafka::Web::Ui::Lib::EffectiveConfig
+          .stubs(:lso_threshold)
+          .returns(2_000_000_000)
+          .once
+      end
+
+      it "expect one read judging all the partitions with one threshold" do
+        assert_equal(:active, aggregated.lso_risk_state)
+      end
+    end
   end
 
   describe "#paused_count" do

@@ -105,8 +105,12 @@ module Karafka
               #   there are no partitions. Named `lso_risk_state` (via the stored hash) so the
               #   `lso_risk_state_bg`/`lso_risk_state_badge` helpers work on it unchanged.
               def worst_lso_risk_state(partitions)
+                # One read for the whole topic, so all its partitions are judged with one
+                # threshold
+                threshold = Web::Ui::Lib::EffectiveConfig.lso_threshold
+
                 partitions
-                  .map(&:lso_risk_state)
+                  .map { |partition| partition.lso_risk_state(threshold) }
                   # Ignore any unexpected state so we never crash and always return one of the known
                   # states (the `lso_risk_state_bg`/`lso_risk_state_badge` helpers only accept
                   # those)

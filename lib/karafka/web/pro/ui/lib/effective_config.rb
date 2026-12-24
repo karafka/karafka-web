@@ -60,8 +60,16 @@ module Karafka
             end
 
             # @return [Integer] the last stable offset threshold: the stored value or the boot one
+            #
+            # @note Reads the applied document and digs with literal keys instead of
+            #   {Pro::Settings.override}: health pages judge many partitions with this value and
+            #   the splat Array allocation of a path would show up there.
             def lso_threshold
-              value = Pro::Settings.override(:ui, :lso_threshold)
+              document = Pro::Settings::Store.applied
+
+              return super unless document
+
+              value = document.dig(:settings, :ui, :lso_threshold)
 
               value.nil? ? super : value
             end

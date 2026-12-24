@@ -69,5 +69,17 @@ describe_current do
 
       it { assert_equal(:stopped, lso_risk_state) }
     end
+
+    context "when a threshold is passed" do
+      let(:hi_offset) { 100 }
+      let(:ls_offset) { 60 }
+      let(:ls_offset_fd) { 5 }
+      let(:committed_offset) { ls_offset }
+
+      it "expect it to be used instead of the effective one" do
+        # The effective threshold would judge this active; the passed one does not
+        assert_equal(:stopped, partition.lso_risk_state(1))
+      end
+    end
   end
 end
