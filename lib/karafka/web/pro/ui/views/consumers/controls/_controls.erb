@@ -70,7 +70,7 @@
         consumers_path('commanding', process.id, 'trace'),
         classes: 'btn-info btn-sm btn-lockable',
         title: 'Trace',
-        disabled_reason: process_command_disabled_reason(process, :trace)
+        disabled_reason: process_command_disabled_reason(process, :trace, commanding_reason)
       )
     %>
 
@@ -80,7 +80,7 @@
         consumers_path('commanding', process.id, 'quiet'),
         classes: 'btn-warning btn-sm btn-lockable',
         title: 'Quiet',
-        disabled_reason: process_command_disabled_reason(process, :quiet)
+        disabled_reason: process_command_disabled_reason(process, :quiet, commanding_reason)
       )
     %>
 
@@ -90,7 +90,7 @@
         consumers_path('commanding', process.id, 'stop'),
         classes: 'btn-error btn-sm btn-lockable',
         title: 'Stop',
-        disabled_reason: process_command_disabled_reason(process, :stop)
+        disabled_reason: process_command_disabled_reason(process, :stop, commanding_reason)
       )
     %>
   </td>

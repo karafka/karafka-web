@@ -994,6 +994,47 @@ describe_current do
       end
     end
 
+    context "when partitions are stuck and the runtime settings turned commanding off" do
+      # Each partition is stuck on a hanging transaction for longer than 1 ms
+      def produce_partitions(count)
+        report = Fixtures.consumers_reports_json(symbolize_names: false)
+        topics = report.dig(
+          "consumer_groups", "example_app6_app", "subscription_groups", "c4ca4238a0b9_0", "topics"
+        )
+        base = topics["default"]["partitions"]["0"]
+
+        %w[default test2].each do |name|
+          count.times { |id| topics[name]["partitions"][id.to_s] = base.merge("id" => id) }
+          topics[name]["partitions_cnt"] = count
+        end
+
+        produce(reports_topic, report.to_json, key: report["process"]["id"])
+      end
+
+      before { topics_config.consumers.reports.name = reports_topic }
+
+      it "expect each row to show both and more partitions not to read the settings more" do
+        settings = { commanding: { active: false }, ui: { lso_threshold: 1 } }
+        reason = 'title="Commanding is disabled in the runtime settings of the Web UI"'
+
+        reads = [1, 3].map do |count|
+          produce_partitions(count)
+
+          count_settings_reads(settings) do
+            get "consumers/shinra:1:1/subscriptions"
+
+            assert_ok
+            assert_equal(count * 2, body.scan('<tr class="bg-error').size)
+            # Three actions of each partition of both stuck topics and of the "visits" partition
+            assert_equal((count * 2 + 1) * 3, body.scan(reason).size)
+          end
+        end
+
+        assert_operator(reads.first, :>, 0)
+        assert_equal(reads.first, reads.last)
+      end
+    end
+
     context "when commanding is disabled" do
       before do
         Karafka::Web.config.commanding.active = false

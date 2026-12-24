@@ -18,7 +18,9 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<tr class="<%= lso_risk_state_bg(details) %> <%= partition_status_row(details) %>">
+<% lso_risk_state = details.lso_risk_state(lso_threshold) %>
+
+<tr class="<%= lso_risk_state_bg(lso_risk_state) %> <%= partition_status_row(details) %>">
   <td>
     <%= partition_id %>
   </td>
@@ -53,8 +55,8 @@
     <%== relative_time(Time.now - details.ls_offset_fd / 1_000.0) %>
   </td>
   <td>
-    <span class="badge <%= lso_risk_state_badge(details) %> badge-opacity-100">
-      <%= details.lso_risk_state %>
+    <span class="badge <%= lso_risk_state_badge(lso_risk_state) %> badge-opacity-100">
+      <%= lso_risk_state %>
     </span>
   </td>
 </tr>

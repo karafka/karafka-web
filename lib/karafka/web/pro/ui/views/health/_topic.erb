@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<tr class="<%= lso_risk_state_bg(topic_stats) %> <%= topic_lag_status_row(topic_stats, paused: topic_stats.paused_count.positive?) %>">
+<tr class="<%= lso_risk_state_bg(topic_stats.lso_risk_state) %> <%= topic_lag_status_row(topic_stats, paused: topic_stats.paused_count.positive?) %>">
   <td>
     <a href="<%= health_topic_path(cg_name, topic_name) %>">
       <%= topic_name %>
@@ -72,7 +72,7 @@
     <%== lag_with_label topic_stats.avg_lag %>
   </td>
   <td>
-    <span class="badge <%= lso_risk_state_badge(topic_stats) %>">
+    <span class="badge <%= lso_risk_state_badge(topic_stats.lso_risk_state) %>">
       <%= topic_stats.lso_risk_state %>
     </span>
   </td>

@@ -35,7 +35,8 @@
       <%==
         each_partial(
           @configs,
-          'topics/configs/config'
+          'topics/configs/config',
+          locals: { management_reason: topics_management_disabled_reason }
         )
       %>
     </tbody>

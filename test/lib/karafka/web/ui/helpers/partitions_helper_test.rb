@@ -120,4 +120,14 @@ describe_current do
       end
     end
   end
+
+  describe "#lso_risk_state_badge" do
+    it { assert_equal("badge-success", lso_risk_state_badge(:active)) }
+    it { assert_equal("badge-warning", lso_risk_state_badge(:at_risk)) }
+    it { assert_equal("badge-error", lso_risk_state_badge(:stopped)) }
+
+    it "expect to refuse an unknown state" do
+      assert_raises(Karafka::Errors::UnsupportedCaseError) { lso_risk_state_badge(:unknown) }
+    end
+  end
 end

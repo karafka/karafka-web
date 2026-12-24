@@ -98,9 +98,9 @@ describe_current do
   describe "#process_command_disabled_reason" do
     context "when a standalone process is running" do
       it "expect all the commands to be available" do
-        assert_nil(process_command_disabled_reason(process, :trace))
-        assert_nil(process_command_disabled_reason(process, :quiet))
-        assert_nil(process_command_disabled_reason(process, :stop))
+        assert_nil(process_command_disabled_reason(process, :trace, nil))
+        assert_nil(process_command_disabled_reason(process, :quiet, nil))
+        assert_nil(process_command_disabled_reason(process, :stop, nil))
       end
     end
 
@@ -108,14 +108,14 @@ describe_current do
       before { process.status = "stopped" }
 
       it "expect each command to explain the process state" do
-        assert_equal("This process is stopped", process_command_disabled_reason(process, :trace))
+        assert_equal("This process is stopped", process_command_disabled_reason(process, :trace, nil))
         assert_equal(
           "Only a running process can be quieted",
-          process_command_disabled_reason(process, :quiet)
+          process_command_disabled_reason(process, :quiet, nil)
         )
         assert_equal(
           "This process is already stopping or stopped",
-          process_command_disabled_reason(process, :stop)
+          process_command_disabled_reason(process, :stop, nil)
         )
       end
     end
@@ -124,14 +124,14 @@ describe_current do
       before { process.execution_mode = "swarm" }
 
       it "expect quiet and stop to be unsupported and trace to be available" do
-        assert_nil(process_command_disabled_reason(process, :trace))
+        assert_nil(process_command_disabled_reason(process, :trace, nil))
         assert_equal(
           "Supported only in standalone consumer processes",
-          process_command_disabled_reason(process, :quiet)
+          process_command_disabled_reason(process, :quiet, nil)
         )
         assert_equal(
           "Supported only in standalone consumer processes",
-          process_command_disabled_reason(process, :stop)
+          process_command_disabled_reason(process, :stop, nil)
         )
       end
     end
@@ -142,21 +142,18 @@ describe_current do
       it do
         assert_equal(
           "Supported only in standalone consumer processes",
-          process_command_disabled_reason(process, :stop)
+          process_command_disabled_reason(process, :stop, nil)
         )
       end
     end
 
     context "when commanding is off and the process is not standalone" do
-      before do
-        features.stubs(:commanding?).returns(false)
-        process.execution_mode = "swarm"
-      end
+      before { process.execution_mode = "swarm" }
 
       it "expect commanding being off to win" do
         assert_equal(
-          "Commanding is disabled in the Web UI configuration",
-          process_command_disabled_reason(process, :quiet)
+          "Commanding is off",
+          process_command_disabled_reason(process, :quiet, "Commanding is off")
         )
       end
     end
@@ -164,7 +161,7 @@ describe_current do
     context "when the command is unknown" do
       it do
         assert_raises(Karafka::Errors::UnsupportedCaseError) do
-          process_command_disabled_reason(process, :unknown)
+          process_command_disabled_reason(process, :unknown, nil)
         end
       end
     end

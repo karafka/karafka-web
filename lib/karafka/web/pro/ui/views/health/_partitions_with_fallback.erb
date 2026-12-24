@@ -29,7 +29,12 @@
     - colspan: Number of columns for the "no data" message
 %>
 
-<% partitions = topic_details[:partitions] %>
+<%
+  partitions = topic_details[:partitions]
+  # Read once for all the rows: a topic can have thousands of partitions
+  lso_threshold = Karafka::Web::Ui::Lib::EffectiveConfig.lso_threshold
+  commanding_reason = commanding_disabled_reason
+%>
 
 <% partitions.each do |partition_id, details| %>
   <%==
@@ -39,7 +44,9 @@
         consumer_group_id: consumer_group_id,
         topic_name: topic_name,
         partition_id: partition_id,
-        details: details
+        details: details,
+        lso_threshold: lso_threshold,
+        commanding_reason: commanding_reason
       }
     )
   %>

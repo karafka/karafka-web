@@ -366,6 +366,24 @@ describe_current do
           assert_body("web-a:1:1")
           refute_body("web-b:2:2")
         end
+
+        it "expect more processes not to read the runtime settings more" do
+          one = count_settings_reads({}) do
+            get_filtered("consumers/controls", id: "web-a")
+
+            refute_body("web-b:2:2")
+          end
+
+          both = count_settings_reads({}) do
+            get "consumers/controls"
+
+            assert_body("web-a:1:1")
+            assert_body("web-b:2:2")
+          end
+
+          assert_operator(one, :>, 0)
+          assert_equal(one, both)
+        end
       end
     end
   end

@@ -166,4 +166,21 @@ module ControllerHelper
 
     "\nCaptured error: #{error.class}: #{message}\n#{backtrace.lines.first(15).join}"
   end
+
+  # Runs the block with the given runtime settings
+  #
+  # @param settings [Hash] namespaced runtime settings in effect
+  # @return [Integer] how many times the block read the runtime settings
+  def count_settings_reads(settings)
+    reads = 0
+
+    Karafka::Web::Pro::Settings::Store
+      .stubs(:current)
+      .with { reads += 1 }
+      .returns({ version: 1, settings: settings })
+
+    yield
+
+    reads
+  end
 end

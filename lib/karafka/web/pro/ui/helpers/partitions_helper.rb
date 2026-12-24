@@ -48,11 +48,10 @@ module Karafka
               %(<a href="#{path}">#{offset}</a>)
             end
 
-            # @param details [::Karafka::Web::Ui::Models::Partition] partition information with
-            #   lso risk state info
+            # @param state [Symbol] LSO risk state of a partition or of a whole topic
             # @return [String] background classes for row marking
-            def lso_risk_state_bg(details)
-              case details.lso_risk_state
+            def lso_risk_state_bg(state)
+              case state
               when :active
                 ""
               when :at_risk

@@ -23,6 +23,10 @@
     consumer_group.subscription_groups,
     'consumers/consumers/consumer/_subscription_group',
     local: :subscription_group,
-    locals: { consumer_group: consumer_group }
+    locals: {
+      consumer_group: consumer_group,
+      lso_threshold: lso_threshold,
+      commanding_reason: commanding_reason
+    }
   )
 %>

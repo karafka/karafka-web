@@ -67,12 +67,13 @@ module Karafka
 
             # @param process [Karafka::Web::Ui::Models::Process] consumer process
             # @param command [Symbol] `:trace`, `:quiet` or `:stop`
+            # @param commanding_reason [String, nil] result of {#commanding_disabled_reason}, which
+            #   the views that list many processes read once
             # @return [String, nil] why the command cannot be sent to the process or nil when it
             #   can. When several reasons apply, the first one wins: commanding being off, then a
             #   command the process does not support, then the current state of the process.
-            def process_command_disabled_reason(process, command)
-              reason = commanding_disabled_reason
-              return reason if reason
+            def process_command_disabled_reason(process, command, commanding_reason)
+              return commanding_reason if commanding_reason
 
               if STANDALONE_COMMANDS.include?(command) && !standalone_process?(process)
                 return "Supported only in standalone consumer processes"

@@ -44,8 +44,7 @@
 <div>
   <% [:active, :at_risk, :stopped].each do |risk_state| %>
     <%
-      details = Struct.new(:lso_risk_state).new(risk_state)
-      classes = lso_risk_state_badge(details)
+      classes = lso_risk_state_badge(risk_state)
     %>
     <span class="badge <%= classes %>">lso_risk_state_badge(<%= risk_state %>)</span>
   <% end %>

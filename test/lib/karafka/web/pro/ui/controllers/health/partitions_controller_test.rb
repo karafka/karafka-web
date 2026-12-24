@@ -225,6 +225,63 @@ describe_current do
     end
   end
 
+  describe "runtime settings reads" do
+    # Each reported partition is stuck on a hanging transaction for longer than 1 ms, and the topic
+    # has one more partition without data
+    def produce_partitions(count)
+      report = Fixtures.consumers_reports_json(symbolize_names: false)
+      topic_data = report.dig(*partition_scope[0..5])
+      base = topic_data["partitions"]["0"]
+
+      count.times { |id| topic_data["partitions"][id.to_s] = base.merge("id" => id) }
+      topic_data["partitions_cnt"] = count + 1
+
+      produce(reports_topic, report.to_json, key: report["process"]["id"])
+    end
+
+    def stuck_rows
+      body.scan('<tr class="bg-error').size
+    end
+
+    before { topics_config.consumers.reports.name = reports_topic }
+
+    %w[overview lags offsets changes].each do |lens|
+      [{}, { commanding: { active: false } }].each do |commanding|
+        it "expect the #{lens} lens not to read more for more partitions with #{commanding}" do
+          settings = commanding.merge(ui: { lso_threshold: 1 })
+
+          reads = [1, 3].map do |count|
+            produce_partitions(count)
+
+            count_settings_reads(settings) do
+              get "health/topics/example_app6_app/default/#{lens}"
+
+              assert_ok
+              assert_equal(count, stuck_rows)
+              assert_body("No data available")
+            end
+          end
+
+          assert_operator(reads.first, :>, 0)
+          assert_equal(reads.first, reads.last)
+        end
+      end
+    end
+
+    it "expect the actions of each partition to name the runtime settings when they are off" do
+      produce_partitions(3)
+
+      count_settings_reads({ commanding: { active: false } }) do
+        get "health/topics/example_app6_app/default/overview"
+      end
+
+      reason = 'title="Commanding is disabled in the runtime settings of the Web UI"'
+
+      # Three actions of each partition and two of the whole topic
+      assert_equal(11, body.scan(reason).size)
+    end
+  end
+
   describe "#overview" do
     before { get "health/topics/example_app6_app/default/overview" }
 

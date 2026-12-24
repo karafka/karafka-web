@@ -18,7 +18,9 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<tr class="<%= lso_risk_state_bg(details) %> <%= partition_status_row(details) %>">
+<% lso_risk_state = details.lso_risk_state(lso_threshold) %>
+
+<tr class="<%= lso_risk_state_bg(lso_risk_state) %> <%= partition_status_row(details) %>">
   <td>
     <%= partition_id %>
   </td>

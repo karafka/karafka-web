@@ -61,14 +61,13 @@ module Karafka
             "#{badges}#{broker_count_note(isrs.size, "in-sync")}"
           end
 
-          # @param details [::Karafka::Web::Ui::Models::Partition] partition information with
-          #   lso risk state info
+          # @param state [Symbol] LSO risk state of a partition or of a whole topic
           # @return [String] the full daisyUI badge color class for the state. Callers should use
-          #   this alone (e.g. `class="badge #{lso_risk_state_badge(details)}"`) rather than adding
+          #   this alone (e.g. `class="badge #{lso_risk_state_badge(state)}"`) rather than adding
           #   their own `badge-success`, otherwise `at_risk`/`stopped` end up with two colliding
           #   color classes.
-          def lso_risk_state_badge(details)
-            case details.lso_risk_state
+          def lso_risk_state_badge(state)
+            case state
             when :active
               "badge-success"
             when :at_risk

@@ -61,12 +61,8 @@ describe_current do
   end
 
   describe "#lso_risk_state_bg" do
-    def details(state)
-      Struct.new(:lso_risk_state).new(state)
-    end
-
-    it { assert_equal("", lso_risk_state_bg(details(:active))) }
-    it { assert_equal("bg-warning bg-opacity-25", lso_risk_state_bg(details(:at_risk))) }
-    it { assert_equal("bg-error bg-opacity-25", lso_risk_state_bg(details(:stopped))) }
+    it { assert_equal("", lso_risk_state_bg(:active)) }
+    it { assert_equal("bg-warning bg-opacity-25", lso_risk_state_bg(:at_risk)) }
+    it { assert_equal("bg-error bg-opacity-25", lso_risk_state_bg(:stopped)) }
   end
 end

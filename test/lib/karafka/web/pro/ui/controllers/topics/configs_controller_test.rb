@@ -92,6 +92,29 @@ describe_current do
       end
     end
 
+    context "when topics management is disabled in the runtime settings" do
+      let(:settings) { { ui: { topics: { management: { active: false } } } } }
+
+      it "expect each property to show it and more of them not to read the settings more" do
+        rows = []
+
+        reads = ["max.message.bytes", nil].map do |keyword|
+          count_settings_reads(settings) do
+            get_filtered("topics/#{topic}/config", keyword)
+
+            assert_ok
+            rows << body.scan("Topics management is disabled in the runtime settings").size
+          end
+        end
+
+        # One property next to the delete button of the topic, then all of the properties
+        assert_equal(2, rows.first)
+        assert_operator(rows.last, :>, 3)
+        assert_operator(reads.first, :>, 0)
+        assert_equal(reads.first, reads.last)
+      end
+    end
+
     context "when the topic is internal and internal topics are hidden" do
       let(:internal_topic) { "__#{generate_topic_name}" }
 

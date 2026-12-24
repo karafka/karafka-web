@@ -45,7 +45,11 @@
         render_each(
           @process.consumer_groups,
           'consumers/consumers/consumer/_consumer_group',
-          local: :consumer_group
+          local: :consumer_group,
+          locals: {
+            lso_threshold: Karafka::Web::Ui::Lib::EffectiveConfig.lso_threshold,
+            commanding_reason: commanding_disabled_reason
+          }
         )
       %>
     <% end %>

@@ -102,8 +102,7 @@ module Karafka
 
               # @param partitions [Array<Partition>] all partitions of the topic
               # @return [Symbol] the worst LSO risk state across the partitions, or `:active` when
-              #   there are no partitions. Named `lso_risk_state` (via the stored hash) so the
-              #   `lso_risk_state_bg`/`lso_risk_state_badge` helpers work on it unchanged.
+              #   there are no partitions
               def worst_lso_risk_state(partitions)
                 # One read for the whole topic, so all its partitions are judged with one
                 # threshold

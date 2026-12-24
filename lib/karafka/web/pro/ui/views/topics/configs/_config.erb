@@ -33,7 +33,7 @@
   <td><%== config.read_only? ? badge_success(true) : badge_secondary(false) %></td>
   <td class="options">
     <%
-      edit_disabled_reason = topics_management_disabled_reason
+      edit_disabled_reason = management_reason
       edit_disabled_reason ||= 'This property is read-only' if config.read_only?
     %>
     <%==
