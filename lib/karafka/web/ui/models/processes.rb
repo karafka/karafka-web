@@ -37,25 +37,6 @@ module Karafka
 
             private
 
-            # The reports topic also holds reports the processing rejected, so we render only
-            # those that pass the same ingest contracts
-            #
-            # @param report [Object] deserialized report
-            # @param report_contract [Processing::Consumers::Contracts::Report]
-            # @param legacy_report_contract [Processing::Consumers::Contracts::LegacyReport]
-            # @return [Boolean] can we render this report
-            def renderable?(report, report_contract, legacy_report_contract)
-              return false unless report.is_a?(Hash)
-
-              contract = if report[:schema_version] == Tracking::Consumers::Sampler::SCHEMA_VERSION
-                report_contract
-              else
-                legacy_report_contract
-              end
-
-              contract.call(report).success?
-            end
-
             # Fetches the relevant processes reports from the reports topic
             # @param state [State]
             # @return [Array<Hash>] array with deserialized processes reports
@@ -90,12 +71,10 @@ module Karafka
             # @return [Array<Karafka::Messages::Message>] unique processes data
             def squash_processes_data(processes)
               seen = {}
-              report_contract = Processing::Consumers::Contracts::Report.new
-              legacy_report_contract = Processing::Consumers::Contracts::LegacyReport.new
 
               processes.reverse_each.select do |message|
                 next false if seen.key?(message.key)
-                next false unless renderable?(message.payload, report_contract, legacy_report_contract)
+                next false unless Tracking::Consumers::ReportSchema.renderable?(message.payload)
 
                 seen[message.key] = true
               end.reverse
@@ -111,19 +90,6 @@ module Karafka
 
               processes.delete_if do |details|
                 now - details[:dispatched_at] > max_ttl
-              end
-            end
-
-            # Removes processes that have schema different than the one supported by the Web UI
-            # We support incompatible schema processes reporting in the status page so users know
-            # what and how to update. For other processes we do not display them or their data
-            # as it would be too complex to support
-            #
-            # @param processes [Array<Hash>]
-            # @return [Array<Hash>] only data about processes running current schema
-            def evict_incompatible_processes(processes)
-              processes.delete_if do |details|
-                details[:schema_version] != Schemas::CONSUMERS_REPORTS_VERSION
               end
             end
 

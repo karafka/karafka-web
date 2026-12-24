@@ -44,6 +44,35 @@ describe_current do
         assert_empty(processes)
       end
     end
+
+    context "when processes report different schema versions" do
+      let(:older_report) do
+        report = Fixtures.consumers_reports_json
+        report[:schema_version] = "1.7.0"
+        report[:process][:id] = "older:1:1"
+        report
+      end
+
+      let(:newer_report) do
+        report = Fixtures.consumers_reports_json
+        report[:schema_version] = "111.1.0"
+        report[:process][:id] = "newer:1:1"
+        report
+      end
+
+      before do
+        # Skip the keyless report produced for the single-process cases
+        state[:processes].each_value { |process| process[:offset] = 1 }
+
+        produce(reports_topic, older_report.to_json, key: "older:1:1")
+        produce(reports_topic, report.to_json, key: "shinra:1:1")
+        produce(reports_topic, newer_report.to_json, key: "newer:1:1")
+      end
+
+      it "expect to include only the current-schema process" do
+        assert_equal(["shinra:1:1"], processes.map(&:id))
+      end
+    end
   end
 
   describe "#all" do
@@ -78,6 +107,35 @@ describe_current do
 
       it "expect to include them" do
         refute_empty(processes)
+      end
+    end
+
+    context "when processes report different schema versions" do
+      let(:older_report) do
+        report = Fixtures.consumers_reports_json
+        report[:schema_version] = "1.7.0"
+        report[:process][:id] = "older:1:1"
+        report
+      end
+
+      let(:newer_report) do
+        report = Fixtures.consumers_reports_json
+        report[:schema_version] = "111.1.0"
+        report[:process][:id] = "newer:1:1"
+        report
+      end
+
+      before do
+        # Skip the keyless report produced for the single-process cases
+        state[:processes].each_value { |process| process[:offset] = 1 }
+
+        produce(reports_topic, older_report.to_json, key: "older:1:1")
+        produce(reports_topic, report.to_json, key: "shinra:1:1")
+        produce(reports_topic, newer_report.to_json, key: "newer:1:1")
+      end
+
+      it "expect to include them all sorted by id" do
+        assert_equal(["newer:1:1", "older:1:1", "shinra:1:1"], processes.map(&:id))
       end
     end
   end
