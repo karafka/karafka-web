@@ -72,16 +72,19 @@ module Karafka
               process = report[:process]
               process_id = process[:id] if process.is_a?(Hash) && process[:id].is_a?(String)
               dispatched_at = report[:dispatched_at]
+              dispatched_at = nil unless dispatched_at.is_a?(Numeric)
 
               # A clean restart replays the reports of the last window whose offset commit did
               # not reach Kafka, so the same rejection can arrive again. Storing it twice would
-              # push other rejections out of the kept slots and renew their time. The report time
-              # is compared too because a recreated reports topic starts from offset 0 again and
-              # its new reports can reuse offsets of stored rejections.
+              # push other rejections out of the kept slots and renew their time. A stored
+              # rejection at this or a higher offset with a not older report time covers it:
+              # in a normal topic a new rejection always has a higher offset, and a recreated
+              # reports topic reuses low offsets but its reports carry newer times. A report
+              # without a usable time can only be told apart by its offset, until the ttl
+              # drops the stored one.
               return if rejections.any? do |rejection|
-                rejection[:offset] == offset &&
-                  rejection[:process_id] == process_id &&
-                  rejection[:dispatched_at] == dispatched_at
+                rejection[:offset] >= offset &&
+                  (rejection[:dispatched_at] || 0.0) >= (dispatched_at || 0.0)
               end
 
               rejections << {

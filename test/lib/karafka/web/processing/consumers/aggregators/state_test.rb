@@ -63,10 +63,14 @@ describe_current do
     end
 
     it "does not record the same rejection twice" do
+      state_aggregator.stubs(:float_now).returns(1_000.0)
       state_aggregator.add_rejection(report, 100, errors)
+      state_aggregator.stubs(:float_now).returns(1_001.0)
       state_aggregator.add_rejection(report, 100, errors)
+      rejections = state_aggregator.to_h[:rejected_reports]
 
-      assert_equal(1, state_aggregator.to_h[:rejected_reports].size)
+      assert_equal(1, rejections.size)
+      assert_in_delta(1_000.0, rejections.first[:rejected_at])
     end
 
     it "records a rejection at a stored offset when the report time differs" do
@@ -77,37 +81,60 @@ describe_current do
       assert_equal(2, state_aggregator.to_h[:rejected_reports].size)
     end
 
-    it "records a rejection of another process at a stored offset" do
+    it "records a rejection below a stored offset when the report time is newer" do
       state_aggregator.add_rejection(report, 100, errors)
-      other = { process: { id: "process-5678" }, dispatched_at: report[:dispatched_at] }
-      state_aggregator.add_rejection(other, 100, errors)
+      recreated = report.merge(dispatched_at: report[:dispatched_at] + 60)
+      state_aggregator.add_rejection(recreated, 99, errors)
 
       assert_equal(2, state_aggregator.to_h[:rejected_reports].size)
     end
 
+    it "records a rejection with a non numeric report time without it" do
+      state_aggregator.add_rejection(report.merge(dispatched_at: "x"), 100, errors)
+
+      assert_nil(state_aggregator.to_h[:rejected_reports].last[:dispatched_at])
+    end
+
+    it "does not record the replay of a rejection without a report time twice" do
+      state_aggregator.add_rejection(report.merge(dispatched_at: "x"), 100, errors)
+      state_aggregator.add_rejection(report.merge(dispatched_at: "x"), 100, errors)
+
+      assert_equal(1, state_aggregator.to_h[:rejected_reports].size)
+    end
+
+    it "does not record replayed rejections evicted from the kept slots again" do
+      state_aggregator.stubs(:float_now).returns(1_000.0)
+      replayed = 12.times.map do |i|
+        [report.merge(dispatched_at: report[:dispatched_at] + i), 100 + i]
+      end
+      replayed.each { |rejection, offset| state_aggregator.add_rejection(rejection, offset, errors) }
+      stored = state_aggregator.to_h[:rejected_reports].map(&:dup)
+      replayed.each { |rejection, offset| state_aggregator.add_rejection(rejection, offset, errors) }
+
+      assert_equal(stored, state_aggregator.to_h[:rejected_reports])
+    end
+
     it "records the time of the rejection" do
-      started_at = Time.now.to_f
+      state_aggregator.stubs(:float_now).returns(1_000.0)
       state_aggregator.add_rejection(report, 100, errors)
-      ended_at = Time.now.to_f
 
-      rejected_at = state_aggregator.to_h[:rejected_reports].last[:rejected_at]
-
-      assert(rejected_at >= started_at)
-      assert(rejected_at <= ended_at)
+      assert_in_delta(1_000.0, state_aggregator.to_h[:rejected_reports].last[:rejected_at])
     end
 
     it "keeps rejections not older than the ttl" do
       ttl = Karafka::Web.config.ttl / 1_000.0
+      state_aggregator.stubs(:float_now).returns(1_000.0)
       state_aggregator.add_rejection(report, 100, errors)
-      state_aggregator.to_h[:rejected_reports].last[:rejected_at] -= ttl - 1
+      state_aggregator.stubs(:float_now).returns(1_000.0 + ttl)
 
       assert_equal(1, state_aggregator.to_h[:rejected_reports].size)
     end
 
     it "drops rejections older than the ttl" do
       ttl = Karafka::Web.config.ttl / 1_000.0
+      state_aggregator.stubs(:float_now).returns(1_000.0)
       state_aggregator.add_rejection(report, 100, errors)
-      state_aggregator.to_h[:rejected_reports].last[:rejected_at] -= ttl + 1
+      state_aggregator.stubs(:float_now).returns(1_000.0 + ttl + 1)
 
       assert_empty(state_aggregator.to_h[:rejected_reports])
     end
