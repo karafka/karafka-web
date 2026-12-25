@@ -304,6 +304,26 @@ describe_current do
       end
     end
 
+    context "when reading from a partition" do
+      let(:partitions_ids) { [0] }
+
+      before { produce(topic, "1", partition: 0, timestamp: now) }
+
+      it "expect not to wait on the broker for new messages" do
+        settings = nil
+        iterator = Karafka::Pro::Iterator.new({ topic => { 0 => 0 } })
+
+        Karafka::Pro::Iterator
+          .expects(:new)
+          .with { |_, **options| settings = options.fetch(:settings) }
+          .returns(iterator)
+
+        assert_equal([0, 0], found)
+        assert_equal(10, settings.fetch(:"fetch.wait.max.ms"))
+        assert_equal("beginning", settings.fetch(:"auto.offset.reset"))
+      end
+    end
+
     context "when messages are produced after the watermark offsets were read" do
       let(:partitions_ids) { [0] }
 

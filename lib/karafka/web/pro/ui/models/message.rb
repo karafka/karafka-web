@@ -246,8 +246,13 @@ module Karafka
               # @param topic_id [String]
               # @param starts [Hash{Integer => Integer}] partitions with their first offsets
               # @param lasts [Hash{Integer => Integer}] partitions with their last offsets
+              # @yieldparam message [Karafka::Messages::Message] each of the read messages
               def each_message(topic_id, starts, lasts)
-                settings = Web::Config::DefaultsInjector.call({ "auto.offset.reset": "beginning" })
+                # We read only what is already there, so when a partition ends with offsets without
+                # messages, there is nothing worth waiting for on the broker
+                settings = Web::Config::DefaultsInjector.call(
+                  { "auto.offset.reset": "beginning", "fetch.wait.max.ms": 10 }
+                )
 
                 ::Karafka::Pro::Iterator.new(
                   { topic_id => starts }, settings: settings
