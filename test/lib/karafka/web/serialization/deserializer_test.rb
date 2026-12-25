@@ -32,10 +32,6 @@ describe_current do
     it "raises a JSON::ParserError" do
       assert_raises(JSON::ParserError) { parsing }
     end
-
-    it "raises one of the errors callers are expected to handle" do
-      assert_raises(*described_class::ERRORS) { parsing }
-    end
   end
 
   context "when the raw payload is nil (a tombstone / null-value record)" do
@@ -85,10 +81,6 @@ describe_current do
 
       it "raises a Zlib::DataError" do
         assert_raises(Zlib::DataError) { parsing }
-      end
-
-      it "raises one of the errors callers are expected to handle" do
-        assert_raises(*described_class::ERRORS) { parsing }
       end
     end
   end

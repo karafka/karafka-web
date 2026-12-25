@@ -12,10 +12,6 @@ module Karafka
       # @note We have to check if we compress the data, because older Web-UI versions were not
       #   compressing the payload.
       class Deserializer
-        # Errors `#call` raises for a payload it cannot deserialize: invalid JSON or a corrupt
-        # zlib body. Callers displaying foreign records rescue these and render a placeholder
-        ERRORS = [Web::Json::ParserError, Zlib::Error].freeze
-
         # @param message [::Karafka::Messages::Message]
         # @return [Object, nil] deserialized data or `nil` for a tombstone / null-value record
         #

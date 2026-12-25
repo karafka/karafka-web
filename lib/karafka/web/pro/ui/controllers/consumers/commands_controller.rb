@@ -117,14 +117,18 @@ module Karafka
               # @param message [::Karafka::Messages::Message, Array] a commands topic message
               #   or a compacted offset marker
               # @return [Boolean] true when a command view can render the message
+              #
+              # The topic can hold foreign messages that fail to deserialize; they should not take
+              # the whole page down. The contract check stays outside the runner, so a bug in our
+              # own code surfaces instead of rendering as an incompatible command.
               def displayable?(message)
                 return false if message.is_a?(Array)
 
-                Commanding::Contracts::Message.new.call(message.payload).success?
-              # The topic can hold foreign messages that fail to deserialize; they should not
-              # take the whole page down. Anything else is a real bug, so let it raise.
-              rescue *Web::Serialization::Deserializer::ERRORS
-                false
+                safe_payload = Lib::SafeRunner.new { message.payload }.tap(&:call)
+
+                return false unless safe_payload.success?
+
+                Commanding::Contracts::Message.new.call(safe_payload.result).success?
               end
 
               # @return [String] consumers commands topic name

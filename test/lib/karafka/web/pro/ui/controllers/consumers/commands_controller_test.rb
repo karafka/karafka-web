@@ -372,6 +372,26 @@ describe_current do
       end
     end
 
+    context "when the command contract check fails with an error" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+
+        produce(
+          commands_topic,
+          Fixtures.consumers_commands_file("consumers/v1.2.0_trace_result.json")
+        )
+
+        Karafka::Web::Pro::Commanding::Contracts::Message.stubs(:new).raises(ArgumentError)
+
+        get "consumers/commands"
+      end
+
+      it "expect it to fail the page instead of hiding it as an incompatible command" do
+        refute(response.ok?)
+        assert_equal(500, response.status)
+      end
+    end
+
     context "when there are active commands" do
       before { get "consumers/commands" }
 
