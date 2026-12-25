@@ -295,6 +295,39 @@ describe_current do
       end
     end
 
+    context "when the recreated reports topic passes the old highest registered offset" do
+      before do
+        # The recreated topic already grew past the offset the dead process holds in the
+        # state, so a report sits at that offset and the skip is active again: a process
+        # that is new in the recreated topic stays hidden until a flush registers it
+        live_report = Fixtures.consumers_reports_json
+        live_report[:process][:id] = "live:1:1"
+
+        @live = produce(reports_topic, live_report.to_json, key: "live:1:1").offset
+
+        newer = Fixtures.consumers_reports_json
+        newer[:process][:id] = "new:1:1"
+        @new = produce(reports_topic, newer.to_json, key: "new:1:1").offset
+
+        3.times { produce(reports_topic, live_report.to_json, key: "live:1:1") }
+
+        now = Time.now.to_f
+
+        state[:processes] = {
+          "dead:9:9": { dispatched_at: now, offset: @live + 2 },
+          "live:1:1": { dispatched_at: now, offset: @live }
+        }
+      end
+
+      it "expect to hide the new process until a flush registers it" do
+        assert_equal(["live:1:1"], processes.map(&:id))
+
+        state[:processes][:"new:1:1"] = { dispatched_at: Time.now.to_f, offset: @new }
+
+        assert_equal(%w[live:1:1 new:1:1], described_class.all(state).map(&:id))
+      end
+    end
+
     context "when an unregistered report below the highest registered one has a clock ahead" do
       before do
         old = Time.now - 3_600
