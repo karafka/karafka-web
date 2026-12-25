@@ -19,7 +19,8 @@
     @apply align-middle;
   }
 
-  & tbody tr {
+  /* A row with a background of its own keeps it, as the stripe and hover selectors are more specific */
+  & tbody tr:not([class*='bg-']) {
     @apply even:bg-base-200/60 hover:bg-base-300/40;
   }
 

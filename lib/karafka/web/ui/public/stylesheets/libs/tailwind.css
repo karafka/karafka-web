@@ -64,6 +64,10 @@
   ::file-selector-button {
     border-color: var(--color-base-300, currentColor);
   }
+
+  ::placeholder {
+    color: color-mix(in oklab, currentColor 60%, transparent);
+  }
 }
 
 /*

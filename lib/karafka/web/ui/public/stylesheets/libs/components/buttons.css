@@ -22,6 +22,10 @@
   --btn-fg: var(--color-base-100);
 }
 
+@utility btn-warning {
+  --btn-fg: var(--color-base-100);
+}
+
 /* The secondary color is a surface color, too close to the page background to be used for text */
 @utility btn-secondary {
   &.btn-outline:not(.btn-active, :hover) {

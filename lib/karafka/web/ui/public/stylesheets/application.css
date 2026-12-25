@@ -63,9 +63,9 @@ table td.commands-inline-3 {
   --adp-background-color-active: var(--color-base-300);
   --adp-color: var(--color-base-content);
   --adp-color-secondary: color-mix(in oklab, var(--color-base-content) 60%, transparent);
-  --adp-color-other-month: color-mix(in oklab, var(--color-base-content) 40%, transparent);
-  --adp-color-other-month-hover: var(--adp-color-secondary);
-  --adp-color-disabled: var(--adp-color-other-month);
+  --adp-color-other-month: var(--adp-color-secondary);
+  --adp-color-other-month-hover: var(--adp-color);
+  --adp-color-disabled: color-mix(in oklab, var(--color-base-content) 40%, transparent);
   --adp-accent-color: var(--color-info);
   --adp-day-name-color: var(--adp-color-secondary);
   --adp-border-color: var(--color-base-300);
@@ -76,6 +76,10 @@ table td.commands-inline-3 {
   --adp-background-color-selected-other-month-focused: var(--color-primary);
   --adp-time-track-color: var(--color-base-300);
   --adp-time-track-color-hover: var(--adp-color-secondary);
+}
+
+.air-datepicker-cell.-disabled-:is(.-other-month-, .-other-decade-) {
+  color: var(--adp-color-disabled);
 }
 
 .air-datepicker--pointer::after {
