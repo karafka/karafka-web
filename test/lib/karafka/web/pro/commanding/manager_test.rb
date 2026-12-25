@@ -183,15 +183,14 @@ describe_current do
 
   describe "messages with non-hash matchers" do
     let(:listener) { Karafka::Web::Pro::Commanding::Listener.new }
-    let(:matcher) { Karafka::Web::Pro::Commanding::Matcher.new }
-    let(:trace_command) { Karafka::Web::Pro::Commanding::Commands::Consumers::Trace.new({}) }
+    let(:manager_errors) { [] }
 
     let(:msg) do
       stub(
         payload: {
           schema_version: Karafka::Web::Pro::Commanding::Dispatcher::SCHEMA_VERSION,
           type: "request",
-          command: { name: trace_command.class.name },
+          command: { name: Karafka::Web::Pro::Commanding::Commands::Consumers::Trace.name },
           matchers: matchers
         },
         headers: { "type" => "request" }
@@ -200,27 +199,47 @@ describe_current do
 
     before do
       listener.class.stubs(:new).returns(listener)
-      matcher.class.stubs(:new).returns(matcher)
       listener.stubs(:each).yields(msg)
-      trace_command.class.stubs(:new).returns(trace_command)
-      trace_command.stubs(:call)
+    end
+
+    # Drives the manager through its public lifecycle: on_app_running starts the async
+    # iterator and on_app_stopped joins it. A message the matcher skips must not report a
+    # commanding error. Without the shape check the matcher raises and the manager reports
+    # web.commanding.manager.error before re-raising; the thread's abort_on_exception
+    # propagates that here, so we rescue it to fail on the assertion, not the raw exception.
+    def drive_manager
+      handler = lambda do |event|
+        manager_errors << event[:type] if event[:type] == "web.commanding.manager.error"
+      end
+      Karafka.monitor.subscribe("error.occurred", &handler)
+
+      begin
+        manager.on_app_running(nil)
+        manager.on_app_stopped(nil)
+      rescue TypeError
+        nil
+      ensure
+        Karafka.monitor.unsubscribe(handler)
+      end
     end
 
     context "when matchers is an empty array" do
       let(:matchers) { [] }
 
-      it "skips the message without executing the command" do
-        trace_command.expects(:call).never
-        manager.send(:call)
+      it "skips the message without reporting a commanding error" do
+        drive_manager
+
+        assert_empty manager_errors
       end
     end
 
     context "when matchers is a non-empty array" do
       let(:matchers) { ["process_id"] }
 
-      it "skips the message without executing the command" do
-        trace_command.expects(:call).never
-        manager.send(:call)
+      it "skips the message without reporting a commanding error" do
+        drive_manager
+
+        assert_empty manager_errors
       end
     end
   end
