@@ -73,26 +73,25 @@ module Karafka
             #
             # @note Ingest reads the reports in offset order, so a report at or below the highest
             #   registered offset whose own offset is not registered was superseded, rejected or
-            #   has expired: we skip it before its payload is read. A recreated reports topic
-            #   restarts from offset 0 while the state still holds the old high offsets, so its
-            #   reports sit below them but are newer than everything registered. The timestamp
-            #   comparison keeps those visible; in a normal topic offsets and timestamps grow
-            #   together, so it never weakens the skip.
+            #   has expired: we skip it before its payload is read. A report newer than the one at
+            #   the highest registered offset is validated instead of skipped: in a recreated
+            #   reports topic the new reports reuse low offsets but carry newer timestamps, and
+            #   this keeps their processes visible. A sender whose clock runs ahead only costs
+            #   that validation.
             def squash_processes_data(processes, registered)
               seen = {}
               accepted = registered.each_value.to_h { |process| [process[:offset], true] }
               ingested_until = accepted.keys.max || -1
-              last_ingested = processes.find { |message| message.offset == ingested_until }
+              last_ingested = processes.reverse_each.find { |message| message.offset == ingested_until }
               ingested_at = last_ingested&.metadata&.timestamp
 
               processes.reverse_each.select do |message|
                 next false if seen.key?(message.key)
                 # Ingest already decided on it: superseded, rejected or expired
-                if ingested_at && message.metadata.timestamp
-                  next false if message.offset <= ingested_until &&
-                    !accepted.key?(message.offset) &&
-                    message.metadata.timestamp <= ingested_at
-                end
+                next false if ingested_at &&
+                  message.offset <= ingested_until &&
+                  !accepted.key?(message.offset) &&
+                  message.timestamp <= ingested_at
                 next false unless usable?(message, registered)
 
                 seen[message.key] = true
@@ -111,11 +110,10 @@ module Karafka
             #   so they are always checked.
             #
             # @note A state written before ingest started validating reports holds offsets of
-            #   reports that were never validated. Trusting them matches what the UI showed
-            #   before reports were validated at all: a process that sends a valid report
-            #   heals with it, while a process whose reports ingest keeps rejecting shows its
-            #   last registered report until the ttl evicts it, exactly like before this
-            #   validation existed.
+            #   reports that were never validated. Such a report is trusted: a valid report of
+            #   the process replaces it with the next flush. If ingest keeps rejecting the
+            #   process, its registered report stays until the ttl evicts it and can break the
+            #   process pages until then.
             def usable?(message, registered)
               report = message.payload
 

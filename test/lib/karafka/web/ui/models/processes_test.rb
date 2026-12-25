@@ -295,5 +295,28 @@ describe_current do
         assert_equal(%w[new:1:1 shinra:1:1 shinra:2:2], processes.map(&:id))
       end
     end
+
+    context "when an unregistered report below the highest registered one is newer and invalid" do
+      before do
+        state[:processes][:"shinra:1:1"][:offset] =
+          produce(reports_topic, report.to_json, key: "shinra:1:1").offset
+
+        # A report with a fast clock between the two registered offsets: newer than the
+        # highest registered one, so it is validated and, being invalid, stays hidden
+        produce(reports_topic, { invalid: true }.to_json, key: "gap:1:1", timestamp: Time.now + 60)
+
+        second = Fixtures.consumers_reports_json
+        second[:process][:id] = "shinra:2:2"
+
+        state[:processes][:"shinra:2:2"][:offset] =
+          produce(reports_topic, second.to_json, key: "shinra:2:2").offset
+
+        Karafka::Web::Tracking::Consumers::ReportSchema.expects(:renderable?).returns(false)
+      end
+
+      it "expect to validate it and keep it hidden" do
+        assert_equal(["shinra:1:1", "shinra:2:2"], processes.map(&:id))
+      end
+    end
   end
 end
