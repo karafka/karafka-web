@@ -11,7 +11,6 @@ require "json"
 require "rack/mock"
 require "securerandom"
 require "tmpdir"
-require "timeout"
 require_relative "helper"
 
 include IntegrationHelper
@@ -80,22 +79,7 @@ assert(installed, "Web UI install should succeed")
 reports_topic = Karafka::Web.config.topics.consumers.reports.name
 log = File.join(dir, "server.log")
 
-start_server = -> { Process.spawn("bundle", "exec", "karafka", "server", out: log, err: log) }
-
-stop_server = lambda do |pid|
-  Process.kill("TERM", pid)
-  Process.wait(pid)
-end
-
 current_state = -> { Karafka::Web::States::ConsumersState.current! }
-
-wait_for = lambda do |description, &condition|
-  Timeout.timeout(120) { sleep(0.5) until condition.call }
-rescue Timeout::Error
-  puts File.read(log)
-
-  assert(false, "Timed out waiting for #{description}")
-end
 
 committed_offset = lambda do
   Karafka::Admin
@@ -103,9 +87,9 @@ committed_offset = lambda do
     .dig(Karafka::Web.config.group_id, reports_topic, 0, :offset)
 end
 
-first_pid = start_server.call
+first_pid = start_server(log)
 
-wait_for.call("the first state flush") { !current_state.call[:processes].empty? }
+wait_for("the first state flush") { !current_state.call[:processes].empty? }
 
 # Give the app consumer real work so its reports carry its subscription state
 5.times { |i| Karafka.producer.produce_sync(topic: TOPIC, payload: i.to_s) }
@@ -127,7 +111,7 @@ malformed_offset = Karafka.producer
 # Give the Web UI consumer time to reject it
 sleep(5)
 
-stop_server.call(first_pid)
+stop_server(first_pid)
 
 rejections = current_state.call[:rejected_reports]
 
@@ -138,20 +122,28 @@ has_errors = rejections.first[:errors].any?
 
 assert(has_errors, "Rejection contract errors")
 
-second_pid = start_server.call
+rejected_at = rejections.first[:rejected_at]
+
+assert(
+  committed_offset.call <= malformed_offset,
+  "The malformed report should not be marked consumed before the restart"
+)
+
+second_pid = start_server(log)
 
 # The restarted server replays the reports of the uncommitted window and marks them consumed
-wait_for.call("the replayed reports marked as consumed") { committed_offset.call >= malformed_offset }
+wait_for("the replayed reports marked as consumed") { committed_offset.call > malformed_offset }
 
 rejections = current_state.call[:rejected_reports]
 
 assert_equal(1, rejections.to_a.size, "The replay must not store the rejection again")
 assert_equal(malformed_offset, rejections.first[:offset], "Rejection offset after the replay")
+assert_equal(rejected_at, rejections.first[:rejected_at], "Rejection time after the replay")
 
 # The UI runs while the second server still reports, so the checks the validity one depends on
 # are not halted by an aged state. The state calculation check needs an active process whose
 # reports carry a subscription to the reports topic
-wait_for.call("an active subscription to the reports topic") do
+wait_for("an active subscription to the reports topic") do
   Karafka::Web::Ui::Models::Health
     .current(Karafka::Web::Ui::Models::ConsumersState.current!)
     .values
@@ -169,9 +161,9 @@ assert(
 )
 
 checks = status_checks(status.body)
-warns = checks.include?("Consumers reports validity: warning")
+validity_warned = checks.include?("Consumers reports validity: warning")
 
-assert(warns, "The reports validity check warns\n#{checks}")
+assert(validity_warned, "The reports validity check warns\n#{checks}")
 
 consumers = Rack::MockRequest.new(Karafka::Web::App).get("/consumers")
 
@@ -187,6 +179,4 @@ shows_live = consumers.body.include?(live_id.to_s)
 
 assert(shows_live, "The healthy process is on /consumers")
 
-stop_server.call(second_pid)
-
-puts "Rejected reports end to end: OK"
+stop_server(second_pid)
