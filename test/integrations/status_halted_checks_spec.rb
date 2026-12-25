@@ -44,8 +44,8 @@ reason = "Not checked: <strong>Web UI topics presence</strong> must pass first."
 
 checks = status_checks(body)
 
-assert_equal(12, body.scan(reason).size, "Checks halted by the topics check\n#{checks}")
-assert_equal(12, body.scan(">Halted</span>").size, "Checks with the Halted label\n#{checks}")
+assert_equal(11, body.scan(reason).size, "Checks halted by the topics check\n#{checks}")
+assert_equal(11, body.scan(">Halted</span>").size, "Checks with the Halted label\n#{checks}")
 
 migrate_named = body.include?("bundle exec karafka-web migrate")
 

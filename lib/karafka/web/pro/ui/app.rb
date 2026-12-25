@@ -101,7 +101,6 @@ module Karafka
             Routes::Errors,
             Routes::DeadLetterQueues,
             Routes::Status,
-            Routes::Settings,
             Routes::Support,
             Routes::Ux
           ].freeze

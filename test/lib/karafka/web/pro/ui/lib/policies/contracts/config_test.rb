@@ -37,8 +37,7 @@ describe_current do
         policies: {
           messages: -> {},
           requests: -> {},
-          consumer_groups: -> {},
-          settings: -> {}
+          consumer_groups: -> {}
         }
       }
     }
@@ -64,12 +63,6 @@ describe_current do
 
   context "when consumer_groups is nil" do
     before { params[:ui][:policies][:consumer_groups] = nil }
-
-    it { refute(contract.call(params).success?) }
-  end
-
-  context "when settings is nil" do
-    before { params[:ui][:policies][:settings] = nil }
 
     it { refute(contract.call(params).success?) }
   end

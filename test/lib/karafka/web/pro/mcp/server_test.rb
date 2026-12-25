@@ -304,43 +304,84 @@ describe_current do
       end
     end
 
-    context "when changing tools are enabled and runtime settings are on" do
-      let(:settings_store) { Karafka::Web::Pro::Settings::Store }
-
+    context "when only the boot config decides which tools are on" do
       before do
-        Karafka::Web.config.mcp.changing_tools = %w[karafka_pause_topic karafka_delete_topic]
-        Karafka::Web.config.ui.settings.active = true
+        Karafka::Web.config.mcp.changing_tools = []
+        Karafka::Web.config.mcp.messages.active = false
         Karafka::Web.config.commanding.active = true
       end
 
       after do
         Karafka::Web.config.mcp.changing_tools = []
+        Karafka::Web.config.mcp.messages.active = false
         Karafka::Web.config.commanding.active = false
       end
 
-      context "when the settings disable one of them" do
-        before do
-          settings_store.stubs(:current).returns(
-            { version: 1, settings: { mcp: { changing_tools: %w[karafka_pause_topic] } } }
+      it "lists the read-only tools and the command results with no changing or messages tools" do
+        assert_equal(
+          %w[
+            karafka_status karafka_overview karafka_metrics karafka_health karafka_cluster_lags
+            karafka_partitions karafka_processes karafka_consumer_groups karafka_topics
+            karafka_topic_configs karafka_routing karafka_routing_topic karafka_recurring_tasks
+            karafka_dead_letter_queues karafka_errors_list karafka_error karafka_command_results
+          ],
+          tools.map { |tool| tool["name"] }
+        )
+      end
+
+      context "when the messages tools are enabled" do
+        before { Karafka::Web.config.mcp.messages.active = true }
+
+        it "lists them after the read-only tools" do
+          assert_equal(
+            %w[
+              karafka_status karafka_overview karafka_metrics karafka_health karafka_cluster_lags
+              karafka_partitions karafka_processes karafka_consumer_groups karafka_topics
+              karafka_topic_configs karafka_routing karafka_routing_topic karafka_recurring_tasks
+              karafka_dead_letter_queues karafka_errors_list karafka_error karafka_command_results
+              karafka_topic_messages karafka_message
+            ],
+            tools.map { |tool| tool["name"] }
           )
-        end
-
-        it "lists only the one they keep" do
-          names = tools.map { |tool| tool["name"] }
-
-          assert_includes(names, "karafka_pause_topic")
-          refute_includes(names, "karafka_delete_topic")
         end
       end
 
-      context "when the settings cannot be read" do
-        before { settings_store.stubs(:current).returns(false) }
+      context "when two changing tools are enabled by name" do
+        before do
+          Karafka::Web.config.mcp.changing_tools = %w[karafka_pause_topic karafka_delete_topic]
+        end
 
-        it "lists none of them" do
-          names = tools.map { |tool| tool["name"] }
+        it "lists them after the command results in the tools order" do
+          assert_equal(
+            %w[
+              karafka_status karafka_overview karafka_metrics karafka_health karafka_cluster_lags
+              karafka_partitions karafka_processes karafka_consumer_groups karafka_topics
+              karafka_topic_configs karafka_routing karafka_routing_topic karafka_recurring_tasks
+              karafka_dead_letter_queues karafka_errors_list karafka_error karafka_command_results
+              karafka_pause_topic karafka_delete_topic
+            ],
+            tools.map { |tool| tool["name"] }
+          )
+        end
+      end
 
-          refute_includes(names, "karafka_pause_topic")
-          refute_includes(names, "karafka_delete_topic")
+      context "when two changing tools and the messages tools are enabled" do
+        before do
+          Karafka::Web.config.mcp.changing_tools = %w[karafka_pause_topic karafka_delete_topic]
+          Karafka::Web.config.mcp.messages.active = true
+        end
+
+        it "lists the changing tools and then the messages tools" do
+          assert_equal(
+            %w[
+              karafka_status karafka_overview karafka_metrics karafka_health karafka_cluster_lags
+              karafka_partitions karafka_processes karafka_consumer_groups karafka_topics
+              karafka_topic_configs karafka_routing karafka_routing_topic karafka_recurring_tasks
+              karafka_dead_letter_queues karafka_errors_list karafka_error karafka_command_results
+              karafka_pause_topic karafka_delete_topic karafka_topic_messages karafka_message
+            ],
+            tools.map { |tool| tool["name"] }
+          )
         end
       end
     end
@@ -406,27 +447,6 @@ describe_current do
       it do
         assert_equal(
           "Tool karafka_topic_messages is disabled: the application has to set config.mcp.messages.active",
-          tool_error
-        )
-      end
-    end
-
-    context "when messages tool is disabled in the runtime settings" do
-      let(:tool_name) { "karafka_topic_messages" }
-
-      before do
-        Karafka::Web.config.mcp.messages.active = true
-        Karafka::Web.config.ui.settings.active = true
-        Karafka::Web::Pro::Settings::Store.stubs(:current).returns(
-          { version: 1, settings: { mcp: { messages: { active: false } } } }
-        )
-      end
-
-      after { Karafka::Web.config.mcp.messages.active = false }
-
-      it do
-        assert_equal(
-          "Tool karafka_topic_messages is disabled in the runtime settings of the Web UI",
           tool_error
         )
       end
@@ -726,26 +746,6 @@ describe_current do
           assert_equal(code(:internal), rpc_error["code"])
           assert_equal("Audit log is not available", rpc_error["message"])
         end
-      end
-    end
-
-    context "when a destructive tool is called while the runtime settings cannot be read" do
-      let(:tool_name) { "karafka_delete_topic" }
-      let(:arguments) { { topic: "orders" } }
-
-      before do
-        Karafka::Web.config.mcp.changing_tools = [tool_name]
-        Karafka::Web.config.ui.settings.active = true
-        Karafka::Web::Pro::Settings::Store.stubs(:current).returns(false)
-        Karafka::Admin.expects(:delete_topic).never
-      end
-
-      after { Karafka::Web.config.mcp.changing_tools = [] }
-
-      it "refuses it and writes a rejected record" do
-        assert_equal("Tool karafka_delete_topic is disabled in the runtime settings of the Web UI", tool_error)
-        assert_equal(%w[rejected], records.map { |record| record["outcome"] })
-        assert_equal(tool_name, records.last["action"])
       end
     end
 
