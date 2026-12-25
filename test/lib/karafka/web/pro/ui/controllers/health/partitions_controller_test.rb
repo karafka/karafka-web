@@ -301,7 +301,7 @@ describe_current do
         Karafka::Web::Ui::Models::Processes.unstub(:active)
       end
 
-      it "expect to render only the consumer groups of a single read" do
+      it "expect the overview to render when a group appears in a second read" do
         assert_ok
         assert_body("example_app6_app")
       end
