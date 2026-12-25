@@ -143,6 +143,78 @@ describe_current do
     end
   end
 
+  context "when a matcher name is an empty string" do
+    let(:invalid_matcher) do
+      Class.new do
+        define_singleton_method(:name) { "" }
+
+        def call
+          # some implementation
+        end
+      end
+    end
+
+    before { params[:ui][:search][:matchers] = [invalid_matcher] }
+
+    it "is invalid because the matcher name must be a non-empty string" do
+      result = contract.call(params)
+
+      refute(result.success?)
+      assert_equal(
+        "all matchers names must be non-empty strings",
+        result.errors[:"ui.search.matchers"]
+      )
+    end
+  end
+
+  context "when a matcher name is a symbol" do
+    let(:invalid_matcher) do
+      Class.new do
+        define_singleton_method(:name) { :symbol_name }
+
+        def call
+          # some implementation
+        end
+      end
+    end
+
+    before { params[:ui][:search][:matchers] = [invalid_matcher] }
+
+    it "is invalid because the matcher name must be a non-empty string" do
+      result = contract.call(params)
+
+      refute(result.success?)
+      assert_equal(
+        "all matchers names must be non-empty strings",
+        result.errors[:"ui.search.matchers"]
+      )
+    end
+  end
+
+  context "when a matcher name is an integer" do
+    let(:invalid_matcher) do
+      Class.new do
+        define_singleton_method(:name) { 42 }
+
+        def call
+          # some implementation
+        end
+      end
+    end
+
+    before { params[:ui][:search][:matchers] = [invalid_matcher] }
+
+    it "is invalid because the matcher name must be a non-empty string" do
+      result = contract.call(params)
+
+      refute(result.success?)
+      assert_equal(
+        "all matchers names must be non-empty strings",
+        result.errors[:"ui.search.matchers"]
+      )
+    end
+  end
+
   context "when limits is not an array" do
     before { params[:ui][:search][:limits] = "not_an_array" }
 
