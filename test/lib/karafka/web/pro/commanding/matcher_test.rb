@@ -142,8 +142,9 @@ describe_current do
     it { assert(matcher.matches?(msg)) }
   end
 
-  # A tombstone or a foreign message: reading anything from its payload raises. Both must be
-  # skipped on the header alone, before anything reads the payload
+  # A tombstone or a foreign message must be skipped on the header alone, before anything reads
+  # its payload: reading it would raise (a nil payload, a payload that does not deserialize) or
+  # must not happen at all
   context "when a non-request message carries a nil payload" do
     let(:msg) { stub(key: nil, payload: nil, headers: { "type" => "result" }) }
 
@@ -159,6 +160,17 @@ describe_current do
     end
 
     it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when a non-request message's payload must never be read" do
+    let(:payload) { stub }
+    let(:msg) { stub(key: nil, payload: payload, headers: { "type" => "result" }) }
+
+    it "skips it without reading the payload" do
+      payload.expects(:[]).never
+
+      refute(matcher.matches?(msg))
+    end
   end
 
   describe "matchers filtering" do
