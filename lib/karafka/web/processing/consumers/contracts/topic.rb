@@ -16,9 +16,18 @@ module Karafka
             virtual do |data, errors|
               next unless errors.empty?
 
+              # Cheap type check first: the full partition contract runs only on partitions
+              # that fail it, so healthy reports never pay for the per-partition validation
+              # machinery and its error message building
+              invalid = data.fetch(:partitions).reject do |_, details|
+                Partition.well_formed?(details)
+              end
+
+              next if invalid.empty?
+
               partition_contract = Partition.new
 
-              data.fetch(:partitions).flat_map do |partition_id, details|
+              invalid.flat_map do |partition_id, details|
                 partition_contract.call(details).errors.map do |path, message|
                   [[:partitions, partition_id, path], message]
                 end

@@ -76,4 +76,41 @@ describe_current do
 
     it { assert(contract.call(partition).success?) }
   end
+
+  context "when checking well_formed? on a valid partition" do
+    it { assert(described_class.well_formed?(partition)) }
+  end
+
+  context "when checking well_formed? with extra keys" do
+    before { partition.merge!(transactional: false) }
+
+    it { assert(described_class.well_formed?(partition)) }
+  end
+
+  context "when checking well_formed? with a missing key" do
+    before { partition.delete(:lag) }
+
+    it { refute(described_class.well_formed?(partition)) }
+  end
+
+  context "when checking well_formed? with a wrong integer type" do
+    before { partition[:lag] = 2.0 }
+
+    it { refute(described_class.well_formed?(partition)) }
+  end
+
+  context "when checking well_formed? with a wrong string type" do
+    before { partition[:poll_state] = :active }
+
+    it { refute(described_class.well_formed?(partition)) }
+  end
+
+  context "when comparing the rules to the well_formed? field lists" do
+    it "expect the rules to cover exactly the checked fields in order" do
+      assert_equal(
+        described_class::INTEGERS + described_class::STRINGS,
+        described_class.rules.map { |rule| rule.path.first }
+      )
+    end
+  end
 end
