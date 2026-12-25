@@ -229,18 +229,70 @@ describe_current do
       end
     end
 
-    context "when a report above the highest registered offset is not a hash" do
+    ['"x"', "1", "[]", "null"].each do |payload|
+      context "when a report above the highest registered offset is #{payload}" do
+        before do
+          state[:processes].delete(:"shinra:2:2")
+
+          state[:processes][:"shinra:1:1"][:offset] =
+            produce(reports_topic, report.to_json, key: "shinra:1:1").offset
+
+          produce(reports_topic, payload, key: "new:1:1")
+        end
+
+        it "expect to skip it without crashing" do
+          assert_equal(["shinra:1:1"], processes.map(&:id))
+        end
+      end
+    end
+
+    context "when the reports topic was recreated and new reports reuse low offsets" do
       before do
-        state[:processes].delete(:"shinra:2:2")
+        # The state still holds a dead process at the old high offset while the recreated
+        # topic starts from 0 again. One process is already registered in the new topic,
+        # the other reported after the recreation and no flush registered it yet
+        dead = state[:processes][:"shinra:1:1"].merge(offset: 500)
+        live = state[:processes][:"shinra:2:2"]
+
+        live_report = Fixtures.consumers_reports_json
+        live_report[:process][:id] = "shinra:2:2"
+
+        live[:offset] = produce(reports_topic, live_report.to_json, key: "shinra:2:2").offset
+
+        state[:processes] = { :"dead:9:9" => dead, :"shinra:2:2" => live }
+
+        newer = Fixtures.consumers_reports_json
+        newer[:process][:id] = "new:1:1"
+
+        produce(reports_topic, newer.to_json, key: "new:1:1")
+      end
+
+      it "expect to show the new process before a flush registers it" do
+        assert_equal(%w[new:1:1 shinra:2:2], processes.map(&:id))
+      end
+    end
+
+    context "when an unregistered report is newer than the highest registered one" do
+      before do
+        # A producer whose clock runs ahead: its report sits between two registered ones but
+        # is newer than the highest of them, so the skip does not fire and it gets validated
+        newer = Fixtures.consumers_reports_json
+        newer[:process][:id] = "new:1:1"
+
+        second = Fixtures.consumers_reports_json
+        second[:process][:id] = "shinra:2:2"
 
         state[:processes][:"shinra:1:1"][:offset] =
           produce(reports_topic, report.to_json, key: "shinra:1:1").offset
 
-        produce(reports_topic, '"x"', key: "new:1:1")
+        produce(reports_topic, newer.to_json, key: "new:1:1", timestamp: Time.now + 60)
+
+        state[:processes][:"shinra:2:2"][:offset] =
+          produce(reports_topic, second.to_json, key: "shinra:2:2").offset
       end
 
-      it "expect to skip it without crashing" do
-        assert_equal(["shinra:1:1"], processes.map(&:id))
+      it "expect to validate it instead of skipping" do
+        assert_equal(%w[new:1:1 shinra:1:1 shinra:2:2], processes.map(&:id))
       end
     end
   end

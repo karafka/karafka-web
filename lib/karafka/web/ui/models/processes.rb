@@ -74,19 +74,25 @@ module Karafka
             # @note Ingest reads the reports in offset order, so a report at or below the highest
             #   registered offset whose own offset is not registered was superseded, rejected or
             #   has expired: we skip it before its payload is read. A recreated reports topic
-            #   restarts from offset 0 while the state still holds the old high offsets, so until
-            #   the next state flush its processes stay hidden for about one flush interval. We
-            #   accept that: recreating the topic is a rare admin operation and the state lags a
-            #   flush interval anyway.
+            #   restarts from offset 0 while the state still holds the old high offsets, so its
+            #   reports sit below them but are newer than everything registered. The timestamp
+            #   comparison keeps those visible; in a normal topic offsets and timestamps grow
+            #   together, so it never weakens the skip.
             def squash_processes_data(processes, registered)
               seen = {}
               accepted = registered.each_value.to_h { |process| [process[:offset], true] }
               ingested_until = accepted.keys.max || -1
+              last_ingested = processes.find { |message| message.offset == ingested_until }
+              ingested_at = last_ingested && last_ingested.metadata.timestamp
 
               processes.reverse_each.select do |message|
                 next false if seen.key?(message.key)
                 # Ingest already decided on it: superseded, rejected or expired
-                next false if message.offset <= ingested_until && !accepted.key?(message.offset)
+                if ingested_at && message.metadata.timestamp
+                  next false if message.offset <= ingested_until &&
+                    !accepted.key?(message.offset) &&
+                    message.metadata.timestamp <= ingested_at
+                end
                 next false unless usable?(message, registered)
 
                 seen[message.key] = true
