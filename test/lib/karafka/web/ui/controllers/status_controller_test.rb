@@ -406,6 +406,14 @@ describe_current do
             "errors" => { "process.status" => "must be present" },
             "errors_count" => 25,
             "rejected_at" => Time.now.to_f
+          },
+          {
+            # A report whose process id could not be read stores a null one
+            "process_id" => nil,
+            "offset" => 18,
+            "errors" => { "schema_version" => "must be valid" },
+            "errors_count" => 1,
+            "rejected_at" => Time.now.to_f
           }
         ]
 
@@ -427,6 +435,9 @@ describe_current do
         assert_body("Consumers reports validity")
         assert_body("Some consumers reports were rejected")
         assert_body("rejected-process:1:1")
+        assert_body("<td>17</td>")
+        assert_body("<td>unknown</td>")
+        assert_body("<td>18</td>")
         assert_body("process.status")
         assert_body("must be present")
         assert_body("and 24 more")

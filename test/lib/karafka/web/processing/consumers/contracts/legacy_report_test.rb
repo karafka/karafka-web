@@ -25,4 +25,19 @@ describe_current do
 
     it { refute(contract.call(report).success?) }
   end
+
+  [
+    [[:dispatched_at], "1690883271"],
+    [[:dispatched_at], 0],
+    [%i[process id], 1],
+    [%i[process id], ""]
+  ].each do |path, value|
+    context "when #{path.join(".")} is #{value.inspect}" do
+      before do
+        path[0..-2].reduce(report) { |hash, key| hash[key] }[path.last] = value
+      end
+
+      it { assert_equal([path.join(".").to_sym], contract.call(report).errors.keys) }
+    end
+  end
 end

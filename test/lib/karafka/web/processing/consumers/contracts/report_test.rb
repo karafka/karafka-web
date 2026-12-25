@@ -38,7 +38,8 @@ describe_current do
   end
 
   %i[
-    id status started_at cpus memory_usage workers tags execution_mode listeners cpu_usage
+    id status started_at cpus memory_usage memory_total_usage memory_size threads workers
+    tags execution_mode listeners cpu_usage
   ].each do |key|
     context "when process #{key} is missing" do
       before { report[:process].delete(key) }
@@ -55,10 +56,105 @@ describe_current do
     end
   end
 
-  context "when a version is missing" do
-    before { report[:versions].delete(:karafka) }
+  %i[active standby].each do |key|
+    context "when process listeners #{key} is missing" do
+      before { report[:process][:listeners].delete(key) }
 
-    it { refute(contract.call(report).success?) }
+      it { refute(contract.call(report).success?) }
+    end
+  end
+
+  %i[ruby karafka karafka_core karafka_web waterdrop rdkafka librdkafka].each do |key|
+    context "when versions #{key} is missing" do
+      before { report[:versions].delete(key) }
+
+      it { refute(contract.call(report).success?) }
+    end
+  end
+
+  %i[jobs batches messages errors retries dead].each do |key|
+    context "when stats total #{key} is missing" do
+      before { report[:stats][:total].delete(key) }
+
+      it { refute(contract.call(report).success?) }
+    end
+  end
+
+  [
+    [[:schema_version], 1],
+    [[:schema_version], ""],
+    [[:dispatched_at], "1690883271"],
+    [[:dispatched_at], 0],
+    [[:type], nil],
+    [[:consumer_groups], { cg: 1 }],
+    [[:jobs], {}],
+    [[:jobs], [1]],
+    [%i[process started_at], "x"],
+    [%i[process started_at], 0],
+    [%i[process id], 1],
+    [%i[process id], ""],
+    [%i[process cpus], "2"],
+    [%i[process cpus], 0],
+    [%i[process cpus], 1.5],
+    [%i[process memory_usage], "x"],
+    [%i[process memory_usage], -1],
+    [%i[process memory_total_usage], "x"],
+    [%i[process memory_total_usage], -1],
+    [%i[process memory_size], "x"],
+    [%i[process memory_size], -1],
+    [%i[process status], 1],
+    [%i[process status], ""],
+    [%i[process threads], "x"],
+    [%i[process threads], -1],
+    [%i[process workers], "x"],
+    [%i[process workers], -1],
+    [%i[process tags], nil],
+    [%i[process tags], "x"],
+    [%i[process tags], [nil]],
+    [%i[process execution_mode], 1],
+    [%i[process execution_mode], ""],
+    [%i[process listeners active], "x"],
+    [%i[process listeners active], -1],
+    [%i[process listeners standby], "x"],
+    [%i[process listeners standby], -1],
+    [%i[process cpu_usage], "x"],
+    [%i[process cpu_usage], [1, 2]],
+    [%i[process cpu_usage], [1, 2, "x"]],
+    [%i[versions ruby], 1],
+    [%i[versions karafka], 1],
+    [%i[versions karafka_core], 1],
+    [%i[versions karafka_web], 1],
+    [%i[versions waterdrop], 1],
+    [%i[versions rdkafka], 1],
+    [%i[versions librdkafka], 1],
+    [%i[stats busy], "x"],
+    [%i[stats busy], -1],
+    [%i[stats enqueued], "x"],
+    [%i[stats enqueued], -1],
+    [%i[stats waiting], "x"],
+    [%i[stats waiting], -1],
+    [%i[stats utilization], "x"],
+    [%i[stats utilization], -1],
+    [%i[stats total jobs], "x"],
+    [%i[stats total jobs], -1],
+    [%i[stats total batches], "x"],
+    [%i[stats total batches], -1],
+    [%i[stats total messages], "x"],
+    [%i[stats total messages], -1],
+    [%i[stats total errors], "x"],
+    [%i[stats total errors], -1],
+    [%i[stats total retries], "x"],
+    [%i[stats total retries], -1],
+    [%i[stats total dead], "x"],
+    [%i[stats total dead], -1]
+  ].each do |path, value|
+    context "when #{path.join(".")} is #{value.inspect}" do
+      before do
+        path[0..-2].reduce(report) { |hash, key| hash[key] }[path.last] = value
+      end
+
+      it { assert_equal([path.join(".").to_sym], contract.call(report).errors.keys) }
+    end
   end
 
   context "when validating the consumer groups tree" do
