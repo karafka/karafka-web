@@ -51,11 +51,13 @@ File.write(boot_file, <<~RUBY)
     config.topics.consumers.states.name = "it-rejected-reports-states-#{suffix}"
     config.topics.consumers.metrics.name = "it-rejected-reports-metrics-#{suffix}"
     config.topics.consumers.commands.name = "it-rejected-reports-commands-#{suffix}"
-    config.tracking.interval = 1_000
-    # Only the first flush after the warm-up marks the reports as consumed within this scenario
-    config.processing.interval = 60_000
+    config.tracking.interval = 30_000
+    # Only the first flush after the warm-up marks the reports as consumed within this
+    # scenario; it stays below twice the tracking interval so the materializing lag check
+    # the validity check depends on does not fail
+    config.processing.interval = 55_000
     # Keep the rejection visible for the whole scenario
-    config.ttl = 120_000
+    config.ttl = 300_000
   end
 
   Karafka::Web.enable!
@@ -105,6 +107,10 @@ first_pid = start_server.call
 
 wait_for.call("the first state flush") { !current_state.call[:processes].empty? }
 
+# Give the app consumer real work so its reports carry its subscription state
+5.times { |i| Karafka.producer.produce_sync(topic: TOPIC, payload: i.to_s) }
+sleep(5)
+
 # A current-schema report that fails the ingest contract: it carries only the process identity.
 # It arrives after the first flush, so it is not marked as consumed before the restart
 malformed = {
@@ -128,40 +134,59 @@ rejections = current_state.call[:rejected_reports]
 assert_equal(1, rejections.to_a.size, "One rejection after the first server")
 assert_equal(malformed_id, rejections.first[:process_id], "Rejection process id")
 assert_equal(malformed_offset, rejections.first[:offset], "Rejection offset")
-assert(!rejections.first[:errors].empty?, "Rejection contract errors")
+has_errors = rejections.first[:errors].any?
+
+assert(has_errors, "Rejection contract errors")
 
 second_pid = start_server.call
 
 # The restarted server replays the reports of the uncommitted window and marks them consumed
 wait_for.call("the replayed reports marked as consumed") { committed_offset.call >= malformed_offset }
 
-stop_server.call(second_pid)
-
 rejections = current_state.call[:rejected_reports]
 
 assert_equal(1, rejections.to_a.size, "The replay must not store the rejection again")
 assert_equal(malformed_offset, rejections.first[:offset], "Rejection offset after the replay")
 
+# The UI runs while the second server still reports, so the checks the validity one depends on
+# are not halted by an aged state. The state calculation check needs an active process whose
+# reports carry a subscription to the reports topic
+wait_for.call("an active subscription to the reports topic") do
+  Karafka::Web::Ui::Models::Health
+    .current(Karafka::Web::Ui::Models::ConsumersState.current!)
+    .values
+    .flat_map { |consumer_group| consumer_group[:topics].keys }
+    .include?(reports_topic)
+end
 status = Rack::MockRequest.new(Karafka::Web::App).get("/status")
 
 assert_equal(200, status.status, "GET /status response status")
-assert(status.body.include?(malformed_id), "The Status page names the rejected process")
-
-checks = status_checks(status.body)
+names_rejection = status.body.include?(malformed_id)
 
 assert(
-  checks.include?("Consumers reports validity: warning"),
-  "The reports validity check warns\n#{checks}"
+  names_rejection,
+  "The Status page names the rejected process\n#{status_checks(status.body)}"
 )
+
+checks = status_checks(status.body)
+warns = checks.include?("Consumers reports validity: warning")
+
+assert(warns, "The reports validity check warns\n#{checks}")
 
 consumers = Rack::MockRequest.new(Karafka::Web::App).get("/consumers")
 
 assert_equal(200, consumers.status, "GET /consumers response status")
-assert(!consumers.body.include?(malformed_id), "The rejected process is not on /consumers")
+hidden = !consumers.body.include?(malformed_id)
 
-live_id = current_state.call[:processes].keys.reject { |id| id == malformed_id }.first
+assert(hidden, "The rejected process is not on /consumers")
 
-assert(!live_id.nil?, "A healthy process should be registered in the state")
-assert(consumers.body.include?(live_id), "The healthy process is on /consumers")
+live_id = current_state.call[:processes].keys.reject { |id| id.to_s == malformed_id }.first
+
+assert(live_id, "A healthy process should be registered in the state")
+shows_live = consumers.body.include?(live_id.to_s)
+
+assert(shows_live, "The healthy process is on /consumers")
+
+stop_server.call(second_pid)
 
 puts "Rejected reports end to end: OK"

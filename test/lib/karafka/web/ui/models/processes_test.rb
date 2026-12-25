@@ -259,7 +259,7 @@ describe_current do
 
         live[:offset] = produce(reports_topic, live_report.to_json, key: "shinra:2:2").offset
 
-        state[:processes] = { :"dead:9:9" => dead, :"shinra:2:2" => live }
+        state[:processes] = { "dead:9:9": dead, "shinra:2:2": live }
 
         newer = Fixtures.consumers_reports_json
         newer[:process][:id] = "new:1:1"

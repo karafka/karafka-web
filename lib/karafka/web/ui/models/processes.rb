@@ -83,7 +83,7 @@ module Karafka
               accepted = registered.each_value.to_h { |process| [process[:offset], true] }
               ingested_until = accepted.keys.max || -1
               last_ingested = processes.find { |message| message.offset == ingested_until }
-              ingested_at = last_ingested && last_ingested.metadata.timestamp
+              ingested_at = last_ingested&.metadata&.timestamp
 
               processes.reverse_each.select do |message|
                 next false if seen.key?(message.key)
