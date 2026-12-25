@@ -52,6 +52,30 @@ describe_current do
     end
   end
 
+  # Pro integration scenarios run only with a Pro license and must carry the same license
+  # header as the Pro code. The full header text is compared, so a tampered header fails too.
+  loader_src = File.read(Karafka::Web.gem_root.join("lib", "karafka", "web", "pro", "loader.rb"))
+  license_header = loader_src[
+    /^# Karafka Pro - Source Available Commercial Software.*?# Contact: contact@karafka\.io$/m
+  ]
+
+  pro_integrations = Dir[Karafka::Web.gem_root.join("test", "integrations", "pro_*.rb")]
+
+  it "finds Pro integration scenarios to check" do
+    refute_empty(
+      pro_integrations,
+      "No Pro integration scenarios found. Pro scenarios must be named pro_*.rb."
+    )
+  end
+
+  pro_integrations.each do |pro_file|
+    context "when checking #{pro_file}" do
+      let(:content) { File.read(pro_file) }
+
+      it { assert_includes(content, license_header) }
+    end
+  end
+
   # Validates that all test files have timing data for parallel test balancing.
   # If this fails, run: bin/collect_timings
   describe "test timings" do
