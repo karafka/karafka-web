@@ -49,12 +49,14 @@ describe_current do
 
   context "when using the offsets reader" do
     let(:topic) { create_topic(partitions: 2) }
-    let(:now) { Time.at(Time.now.to_i) }
+    # In the past, because the broker logs warnings about messages from the future and CI fails on
+    # them
+    let(:base_time) { Time.at(Time.now.to_i - 3_600) }
 
     before do
-      produce(topic, "1", partition: 1, timestamp: now - 10)
-      produce(topic, "2", partition: 1, timestamp: now)
-      produce(topic, "3", partition: 1, timestamp: now + 10)
+      produce(topic, "1", partition: 1, timestamp: base_time - 10)
+      produce(topic, "2", partition: 1, timestamp: base_time)
+      produce(topic, "3", partition: 1, timestamp: base_time + 10)
       Karafka::Admin.delete_records(topic => [{ partition: 1, offset: 1 }])
     end
 
@@ -63,8 +65,8 @@ describe_current do
         [
           reader.call(0 => :earliest, 1 => :earliest),
           reader.call(0 => :latest, 1 => :latest),
-          reader.call(0 => 0, 1 => (now.to_i * 1_000) + 1),
-          reader.call(1 => (now.to_i + 11) * 1_000)
+          reader.call(0 => 0, 1 => (base_time.to_i * 1_000) + 1),
+          reader.call(1 => (base_time.to_i + 11) * 1_000)
         ]
       end
 
