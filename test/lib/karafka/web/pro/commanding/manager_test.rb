@@ -183,7 +183,7 @@ describe_current do
 
   describe "messages with non-hash matchers" do
     let(:listener) { Karafka::Web::Pro::Commanding::Listener.new }
-    let(:manager_errors) { [] }
+    let(:reported_errors) { [] }
 
     let(:msg) do
       stub(
@@ -200,17 +200,17 @@ describe_current do
     before do
       listener.class.stubs(:new).returns(listener)
       listener.stubs(:each).yields(msg)
+      Karafka::Web::Pro::Commanding::Commands::Consumers::Trace.any_instance.expects(:call).never
     end
 
     # Drives the manager through its public lifecycle: on_app_running starts the async
-    # iterator and on_app_stopped joins it. A message the matcher skips must not report a
-    # commanding error. Without the shape check the matcher raises and the manager reports
-    # web.commanding.manager.error before re-raising; the thread's abort_on_exception
+    # iterator and on_app_stopped joins it. A message the matcher skips must neither run its
+    # command nor report an error. Without the shape check the matcher raises and the manager
+    # reports web.commanding.manager.error before re-raising; the thread's abort_on_exception
     # propagates that here, so we rescue it to fail on the assertion, not the raw exception.
+    # We collect every error.occurred type so a renamed error is still caught.
     def drive_manager
-      handler = lambda do |event|
-        manager_errors << event[:type] if event[:type] == "web.commanding.manager.error"
-      end
+      handler = ->(event) { reported_errors << event[:type] }
       Karafka.monitor.subscribe("error.occurred", &handler)
 
       begin
@@ -226,20 +226,20 @@ describe_current do
     context "when matchers is an empty array" do
       let(:matchers) { [] }
 
-      it "skips the message without reporting a commanding error" do
+      it "skips the message without running its command or reporting an error" do
         drive_manager
 
-        assert_empty manager_errors
+        assert_empty reported_errors
       end
     end
 
     context "when matchers is a non-empty array" do
       let(:matchers) { ["process_id"] }
 
-      it "skips the message without reporting a commanding error" do
+      it "skips the message without running its command or reporting an error" do
         drive_manager
 
-        assert_empty manager_errors
+        assert_empty reported_errors
       end
     end
   end
