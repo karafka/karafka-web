@@ -108,6 +108,12 @@ describe_current do
       assert(described_class.renderable?(report))
     end
 
+    it "accepts a full report with a version equal without the trailing zero" do
+      report[:schema_version] = current_version.sub(/\.0\z/, "")
+
+      assert(described_class.renderable?(report))
+    end
+
     it "rejects a current-schema report that fails the ingest contract" do
       report[:consumer_groups] = { cg: {} }
 
@@ -144,10 +150,10 @@ describe_current do
         assert(described_class.renderable?(report))
       end
 
-      it "accepts it with a version equal without the trailing zero" do
+      it "rejects it with a version equal without the trailing zero" do
         report[:schema_version] = current_version.sub(/\.0\z/, "")
 
-        assert(described_class.renderable?(report))
+        refute(described_class.renderable?(report))
       end
 
       it "rejects it with a malformed schema version" do

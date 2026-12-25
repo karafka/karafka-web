@@ -47,8 +47,7 @@ module Karafka
             #
             # @note A missing version is readable: it marks a legacy report. Ingest rejects
             #   unreadable versions before the schema comparison and `renderable?` refuses
-            #   them, so the rule lives in one place and the UI never shows a report that
-            #   ingest would not accept.
+            #   them too, so the rule lives in one place.
             def readable?(version)
               return true if version.nil?
               return false unless version.is_a?(String)
@@ -57,8 +56,8 @@ module Karafka
             end
 
             # Tells whether a deserialized consumers report is usable. The reports topic also
-            # holds reports that the processing rejected, so only reports passing the same ingest
-            # contracts are usable
+            # holds reports that the processing rejected, so a report is usable when it passes
+            # the ingest contract for its schema version
             #
             # @param report [Object] deserialized report
             # @return [Boolean] can we use this report
@@ -66,7 +65,7 @@ module Karafka
               return false unless report.is_a?(Hash)
               return false unless readable?(report[:schema_version])
 
-              contract = if current?(report[:schema_version])
+              contract = if classify(report[:schema_version]) == :current
                 Processing::Consumers::Contracts::Report
               else
                 Processing::Consumers::Contracts::LegacyReport
