@@ -153,21 +153,19 @@ describe_current do
 
   context "when a non-request message carries a payload that does not deserialize" do
     let(:msg) do
-      payload = stub
-      payload.stubs(:[]).raises(JSON::ParserError, "unexpected token 'n' at line 1 column 1")
-
-      stub(key: nil, payload: payload, headers: { "type" => "result" })
+      stub(key: nil, headers: { "type" => "result" }).tap do |message|
+        message.stubs(:payload).raises(JSON::ParserError, "unexpected token 'n' at line 1 column 1")
+      end
     end
 
     it { refute(matcher.matches?(msg)) }
   end
 
   context "when a non-request message's payload must never be read" do
-    let(:payload) { stub }
-    let(:msg) { stub(key: nil, payload: payload, headers: { "type" => "result" }) }
+    let(:msg) { stub(key: nil, headers: { "type" => "result" }) }
 
     it "skips it without reading the payload" do
-      payload.expects(:[]).never
+      msg.expects(:payload).never
 
       refute(matcher.matches?(msg))
     end
