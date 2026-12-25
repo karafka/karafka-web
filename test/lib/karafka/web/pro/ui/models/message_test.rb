@@ -319,6 +319,74 @@ describe_current do
       end
     end
 
+    context "when a transaction is open in one of the partitions" do
+      let(:found_during_transaction) do
+        found_message = nil
+
+        PRODUCERS.transactional.transaction do
+          PRODUCERS.transactional.produce_many_sync(
+            Array.new(30) { { topic: topic, payload: "1", partition: 29, timestamp: now + 60 } }
+          )
+
+          # A read of the open transaction would not end before the transaction does
+          found_message = Thread.new { found }.join(15)&.value
+        end
+
+        found_message
+      end
+
+      before { produce(topic, "1", partition: 0, timestamp: now - 10) }
+
+      context "when this partition has the newest readable message" do
+        before { produce(topic, "1", partition: 29, timestamp: now) }
+
+        it { assert_equal([29, 0], found_during_transaction) }
+
+        context "when we look only in this partition" do
+          let(:partitions_ids) { [29] }
+
+          it { assert_equal([29, 0], found_during_transaction) }
+        end
+      end
+
+      context "when there are only transaction markers right before it" do
+        before do
+          produce(topic, "1", partition: 29, type: :transactional, timestamp: now)
+
+          3.times do
+            PRODUCERS.transactional.transaction do
+              PRODUCERS.transactional.produce_sync(
+                topic: topic, payload: "1", partition: 29, timestamp: now + 5
+              )
+              raise(WaterDrop::AbortTransaction)
+            end
+          end
+        end
+
+        it { assert_equal([29, 0], found_during_transaction) }
+      end
+
+      context "when this partition has no other messages" do
+        it { assert_equal([0, 0], found_during_transaction) }
+      end
+    end
+
+    context "when there is no message at the end of a long partition" do
+      before { produce_many(topic, Array.new(1_200, "1"), partition: 29) }
+
+      it "expect to look 4 times, each time 8 times further back, and stop" do
+        starts = []
+
+        Karafka::Pro::Iterator
+          .stubs(:new)
+          .with { |topics, **| starts << topics.fetch(topic) }
+          .returns([])
+
+        assert_nil(result)
+        assert_equal([1_198, 1_182, 1_054, 30].map { |offset| { 29 => offset } }, starts)
+      end
+    end
+
     context "when reading from a partition" do
       let(:partitions_ids) { [0] }
 

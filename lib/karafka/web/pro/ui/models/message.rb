@@ -149,7 +149,13 @@ module Karafka
               #   have anything newer than what we already found.
               def recent(topic_id, partitions_ids)
                 Web::Ui::Lib::Admin.with_offsets_reader(topic_id) do |reader|
-                  pending = read_watermark_offsets(reader, partitions_ids)
+                  # Offsets of an open transaction cannot be read until it ends, so reading them
+                  # would block us until then
+                  pending = read_watermark_offsets(
+                    reader,
+                    partitions_ids,
+                    isolation_level: ::Karafka::Admin::IsolationLevels::READ_COMMITTED
+                  )
                   lookbacks = Hash.new([per_page / partitions_ids.size, 2].max)
                   lookups = Hash.new(0)
                   batch_size = per_page
@@ -210,10 +216,12 @@ module Karafka
 
               # @param reader [Proc] offsets reader
               # @param partitions_ids [Array<Integer>, Range<Integer>]
+              # @param isolation_level [Integer, nil] `READ_COMMITTED` to get the last stable
+              #   offsets as the high ones
               # @return [Hash{Integer => Array<Integer>}] low and high watermark offsets
-              def read_watermark_offsets(reader, partitions_ids)
+              def read_watermark_offsets(reader, partitions_ids, isolation_level: nil)
                 lows = reader.call(partitions_ids.to_h { |id| [id, :earliest] })
-                highs = reader.call(partitions_ids.to_h { |id| [id, :latest] })
+                highs = reader.call(partitions_ids.to_h { |id| [id, :latest] }, isolation_level)
 
                 partitions_ids.to_h { |id| [id, [lows.fetch(id), highs.fetch(id)]] }
               end

@@ -70,5 +70,22 @@ describe_current do
 
       assert_equal([{ 0 => 0, 1 => 1 }, { 0 => 0, 1 => 3 }, { 0 => -1, 1 => 2 }, { 1 => -1 }], result)
     end
+
+    it "expect to exclude open transactions from the latest offsets only when asked to" do
+      result = nil
+
+      PRODUCERS.transactional.transaction do
+        PRODUCERS.transactional.produce_sync(topic: topic, payload: "4", partition: 1)
+
+        result = admin.with_offsets_reader(topic) do |reader|
+          [
+            reader.call(1 => :latest),
+            reader.call({ 1 => :latest }, Karafka::Admin::IsolationLevels::READ_COMMITTED)
+          ]
+        end
+      end
+
+      assert_equal([{ 1 => 4 }, { 1 => 3 }], result)
+    end
   end
 end

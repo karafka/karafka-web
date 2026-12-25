@@ -36,18 +36,20 @@ module Karafka
             # @param topic_name [String] name of the topic
             # @yieldparam reader [Proc] accepts a hash with partitions and their offset
             #   specifications (`:earliest`, `:latest` or a timestamp in ms) and returns a hash with
-            #   partitions and their offsets (-1 when there is no message for a timestamp)
+            #   partitions and their offsets (-1 when there is no message for a timestamp). With
+            #   `READ_COMMITTED` as the optional second argument, `:latest` is the end of the
+            #   readable messages, before any open transaction
             # @return [Object] result of the block
             # @raise [Web::Errors::Ui::NotFoundError] when the name is not a valid Kafka name
             def with_offsets_reader(topic_name)
               validate_topic_name!(topic_name)
 
               ::Karafka::Admin.with_admin do |admin|
-                reader = lambda do |specs|
+                reader = lambda do |specs, isolation_level = nil|
                   partitions = specs.map { |partition, offset| { partition: partition, offset: offset } }
 
                   admin
-                    .list_offsets({ topic_name => partitions })
+                    .list_offsets({ topic_name => partitions }, isolation_level: isolation_level)
                     .wait(max_wait_timeout_ms: ::Karafka::Admin.max_wait_time)
                     .offsets
                     .to_h { |result| [result[:partition], result[:offset]] }

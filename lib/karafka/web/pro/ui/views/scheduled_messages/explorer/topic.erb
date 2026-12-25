@@ -31,8 +31,10 @@
     </div>
   <% end %>
 
-  <% if @messages.empty? && params.current_page == 1 %>
+  <% if @topic_empty %>
     <%== partial 'explorer/explorer/topic/empty' %>
+  <% elsif @messages.empty? && @pagination.next_offset? %>
+    <%== partial 'explorer/explorer/topic/empty_page' %>
   <% elsif @messages.empty? %>
     <%== partial 'shared/no_paginated_data' %>
   <% else %>
