@@ -70,11 +70,23 @@ module Karafka
             # @param processes [Array<Karafka::Messages::Message>]
             # @param registered [Hash] state processes data with the last accepted report offsets
             # @return [Array<Karafka::Messages::Message>] unique processes data
+            #
+            # @note Ingest reads the reports in offset order, so a report at or below the highest
+            #   registered offset whose own offset is not registered was superseded, rejected or
+            #   has expired: we skip it before its payload is read. A recreated reports topic
+            #   restarts from offset 0 while the state still holds the old high offsets, so until
+            #   the next state flush its processes stay hidden for about one flush interval. We
+            #   accept that: recreating the topic is a rare admin operation and the state lags a
+            #   flush interval anyway.
             def squash_processes_data(processes, registered)
               seen = {}
+              accepted = registered.each_value.to_h { |process| [process[:offset], true] }
+              ingested_until = accepted.keys.max || -1
 
               processes.reverse_each.select do |message|
                 next false if seen.key?(message.key)
+                # Ingest already decided on it: superseded, rejected or expired
+                next false if message.offset <= ingested_until && !accepted.key?(message.offset)
                 next false unless usable?(message, registered)
 
                 seen[message.key] = true
