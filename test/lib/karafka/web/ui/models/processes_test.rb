@@ -138,5 +138,55 @@ describe_current do
         assert_equal(["newer:1:1", "older:1:1", "shinra:1:1"], processes.map(&:id))
       end
     end
+
+    context "when the newest report of a process is the one ingest registered" do
+      before do
+        # Skip the keyless report produced at offset 0
+        state[:processes].each_value { |process| process[:offset] = 0 }
+
+        state[:processes][:"shinra:1:1"][:offset] =
+          produce(reports_topic, report.to_json, key: "shinra:1:1").offset
+
+        Karafka::Web::Tracking::Consumers::ReportSchema.stubs(:renderable?).returns(false)
+      end
+
+      it "expect to include it without revalidating" do
+        assert_equal(["shinra:1:1"], processes.map(&:id))
+      end
+    end
+
+    context "when the newest report of a process is newer than the registered offset" do
+      before do
+        # Skip the keyless report produced at offset 0
+        state[:processes].each_value { |process| process[:offset] = 0 }
+
+        produce(reports_topic, report.to_json, key: "shinra:1:1")
+
+        Karafka::Web::Tracking::Consumers::ReportSchema.stubs(:renderable?).returns(false)
+      end
+
+      it "expect to validate it" do
+        assert_empty(processes)
+      end
+    end
+
+    context "when the registered report of a process uses an older schema" do
+      before do
+        report = Fixtures.consumers_reports_json
+        report[:schema_version] = "1.7.0"
+
+        # Skip the keyless report produced at offset 0
+        state[:processes].each_value { |process| process[:offset] = 0 }
+
+        state[:processes][:"shinra:1:1"][:offset] =
+          produce(reports_topic, report.to_json, key: "shinra:1:1").offset
+
+        Karafka::Web::Tracking::Consumers::ReportSchema.stubs(:renderable?).returns(false)
+      end
+
+      it "expect to validate the raw report" do
+        assert_empty(processes)
+      end
+    end
   end
 end

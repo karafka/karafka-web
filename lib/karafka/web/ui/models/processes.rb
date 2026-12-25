@@ -17,7 +17,7 @@ module Karafka
             # @return [Array<Process>]
             def all(state)
               messages = fetch_reports(state)
-              messages = squash_processes_data(messages)
+              messages = squash_processes_data(messages, state[:processes])
               processes = messages.map(&:payload)
               evict_expired_processes(processes)
               processes = sort_processes(processes)
@@ -68,16 +68,43 @@ module Karafka
             # process. Reports are checked newest first, so we deserialize and validate only until
             # we find one per process
             # @param processes [Array<Karafka::Messages::Message>]
+            # @param registered [Hash] state processes data with the last accepted report offsets
             # @return [Array<Karafka::Messages::Message>] unique processes data
-            def squash_processes_data(processes)
+            def squash_processes_data(processes, registered)
               seen = {}
 
               processes.reverse_each.select do |message|
                 next false if seen.key?(message.key)
-                next false unless Tracking::Consumers::ReportSchema.renderable?(message.payload)
+                next false unless usable?(message, registered)
 
                 seen[message.key] = true
               end.reverse
+            end
+
+            # Tells whether a report message is usable for rendering its process
+            # @param message [Karafka::Messages::Message]
+            # @param registered [Hash] state processes data with the last accepted report offsets
+            # @return [Boolean] can we use this report
+            #
+            # @note Ingest registers the offset of every report it accepts, so a current-schema
+            #   report sitting at the registered offset of its process passed the ingest contract
+            #   already and does not need revalidating on every page load. Older reports are
+            #   migrated in memory before ingest accepts them while the UI reads the raw ones,
+            #   so they are always checked.
+            #
+            # @note A state written before ingest started validating reports holds offsets of
+            #   reports that were never validated. Trusting them until the next report of each
+            #   process shows exactly what the UI showed before reports were validated at all
+            #   and heals itself with the next accepted report of each process.
+            def usable?(message, registered)
+              report = message.payload
+
+              if report.is_a?(Hash) && message.key &&
+                  Tracking::Consumers::ReportSchema.current?(report[:schema_version])
+                return true if registered.dig(message.key.to_sym, :offset) == message.offset
+              end
+
+              Tracking::Consumers::ReportSchema.renderable?(report)
             end
 
             # Removes processes that are no longer active. They may still be here because the state
