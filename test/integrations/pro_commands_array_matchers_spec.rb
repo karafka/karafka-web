@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 # Verifies that a Pro process keeps handling commands when the commands topic carries request
-# messages whose matchers is an Array instead of a Hash. The two bad messages must be skipped
-# without being reported as errors, and a valid command dispatched after them must still be
-# accepted.
+# messages whose matchers is an Array instead of a Hash and a tombstone without headers. The
+# three bad messages must be skipped without being reported as errors, and a valid command
+# dispatched after them must still be accepted.
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092) and a Pro license in
 # `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it passes silently, because Pro cannot load
@@ -66,7 +66,11 @@ File.write(boot_file, <<~RUBY)
     routes.draw do
       consumer_group GROUP do
         topic TOPIC do
-          consumer Class.new(Karafka::BaseConsumer) { def consume = nil }
+          consumer Class.new(Karafka::BaseConsumer) do
+            def consume
+              nil
+            end
+          end
         end
       end
     end
@@ -172,9 +176,13 @@ begin
     )
   end
 
+  # A tombstone: a null-value record without headers, which the header check must skip before
+  # anything reads the payload
+  Karafka.producer.produce_sync(topic: commands_topic, payload: nil)
+
   # The commanding listener consumes the commands topic in order, so once this second resume
-  # command for the other partition is accepted, the two bad messages above have already been
-  # handled and the listener kept running through them
+  # command for the other partition is accepted, the three bad messages above have already
+  # been handled and the listener kept running through them
   wait_for_acceptance.call(
     Karafka::Web::Pro::Commanding::Commands::Partitions::Resume.name,
     { consumer_group_id: GROUP, topic: TOPIC, partition_id: 1, reset_attempts: false },

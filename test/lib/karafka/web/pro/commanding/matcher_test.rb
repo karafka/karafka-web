@@ -115,6 +115,52 @@ describe_current do
     it { refute(matcher.matches?(msg)) }
   end
 
+  context "when matchers is false" do
+    let(:message_key) { nil }
+    let(:message_payload) do
+      { type: "request", schema_version: schema_version, matchers: false }
+    end
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when matchers is a number" do
+    let(:message_key) { nil }
+    let(:message_payload) do
+      { type: "request", schema_version: schema_version, matchers: 1 }
+    end
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when matchers is explicitly nil" do
+    let(:message_key) { nil }
+    let(:message_payload) do
+      { type: "request", schema_version: schema_version, matchers: nil }
+    end
+
+    it { assert(matcher.matches?(msg)) }
+  end
+
+  # A tombstone or a foreign message: reading anything from its payload raises. Both must be
+  # skipped on the header alone, before anything reads the payload
+  context "when a non-request message carries a nil payload" do
+    let(:msg) { stub(key: nil, payload: nil, headers: { "type" => "result" }) }
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when a non-request message carries a payload that does not deserialize" do
+    let(:msg) do
+      payload = stub
+      payload.stubs(:[]).raises(JSON::ParserError, "unexpected token 'n' at line 1 column 1")
+
+      stub(key: nil, payload: payload, headers: { "type" => "result" })
+    end
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
   describe "matchers filtering" do
     let(:message_key) { nil }
 
