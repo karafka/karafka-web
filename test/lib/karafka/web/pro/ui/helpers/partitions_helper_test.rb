@@ -66,7 +66,7 @@ describe_current do
     end
 
     it { assert_equal("", lso_risk_state_bg(details(:active))) }
-    it { assert_equal("bg-warning bg-opacity-25", lso_risk_state_bg(details(:at_risk))) }
-    it { assert_equal("bg-error bg-opacity-25", lso_risk_state_bg(details(:stopped))) }
+    it { assert_equal("bg-warning/25", lso_risk_state_bg(details(:at_risk))) }
+    it { assert_equal("bg-error/25", lso_risk_state_bg(details(:stopped))) }
   end
 end

@@ -20,18 +20,10 @@
   @apply text-base-100;
 }
 
-@utility badge-primary {
-  @apply text-base-100;
-}
-
 @utility badge-error {
   @apply text-base-100;
 }
 
 @utility badge-success {
-  @apply text-base-100;
-}
-
-@utility badge-secondary {
   @apply text-base-100;
 }

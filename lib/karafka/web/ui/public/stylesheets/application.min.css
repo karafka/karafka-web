@@ -21,16 +21,7 @@
       "Segoe UI Symbol", "Noto Color Emoji";
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
       "Courier New", monospace;
-    --color-blue-500: oklch(62.3% 0.214 259.815);
-    --color-gray-50: oklch(98.5% 0.002 247.839);
-    --color-gray-100: oklch(96.7% 0.003 264.542);
-    --color-gray-200: oklch(92.8% 0.006 264.531);
-    --color-gray-300: oklch(87.2% 0.01 258.338);
-    --color-gray-500: oklch(55.1% 0.027 264.364);
-    --color-gray-700: oklch(37.3% 0.034 259.733);
-    --color-gray-800: oklch(27.8% 0.033 256.848);
     --color-black: #000;
-    --color-white: #fff;
     --spacing: 0.25rem;
     --container-xs: 20rem;
     --container-2xl: 42rem;
@@ -1304,10 +1295,16 @@
     }
   }
   .disabled.custom-tab {
-    color: var(--color-gray-500);
+    color: var(--color-base-content);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
+    }
   }
   .disabled.sidebar-nav-item {
-    color: var(--color-gray-500);
+    color: var(--color-base-content);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
+    }
   }
   .disabled.btn-action {
     pointer-events: none;
@@ -2083,7 +2080,7 @@
     border-radius: var(--radius-sm);
     border-style: var(--tw-border-style);
     border-width: 1px;
-    border-color: var(--color-gray-300);
+    border-color: var(--color-base-300);
     background-color: var(--color-base-100);
     & .badge {
       margin-top: var(--spacing);
@@ -2092,43 +2089,42 @@
         font-size: 0.75rem;
       }
     }
-    [data-theme='corporate'] & thead {
-      background-color: var(--color-gray-100);
+    & thead {
+      background-color: var(--color-base-200);
     }
     & thead th {
       border-style: var(--tw-border-style);
       border-width: 1px;
-      border-color: var(--color-gray-300);
+      border-color: var(--color-base-300);
       padding: calc(var(--spacing) * 2);
-      color: var(--color-gray-500);
+      color: var(--color-base-content);
+      @supports (color: color-mix(in lab, red, red)) {
+        color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+      }
     }
     & thead tr {
       vertical-align: middle;
     }
-    [data-theme='corporate'] & tbody tr {
-      &:nth-child(even) {
-        background-color: var(--color-gray-50);
-      }
-      &:hover {
-        @media (hover: hover) {
-          background-color: var(--color-base-200);
-        }
-      }
-    }
-    [data-theme='dark'] & tbody tr {
+    & tbody tr {
       &:nth-child(even) {
         background-color: var(--color-base-200);
+        @supports (color: color-mix(in lab, red, red)) {
+          background-color: color-mix(in oklab, var(--color-base-200) 60%, transparent);
+        }
       }
       &:hover {
         @media (hover: hover) {
           background-color: var(--color-base-300);
+          @supports (color: color-mix(in lab, red, red)) {
+            background-color: color-mix(in oklab, var(--color-base-300) 40%, transparent);
+          }
         }
       }
     }
     & tbody td {
       border-style: var(--tw-border-style);
       border-width: 1px;
-      border-color: var(--color-gray-300);
+      border-color: var(--color-base-300);
       padding: calc(var(--spacing) * 2);
     }
     & td:has(.btn) {
@@ -2953,7 +2949,7 @@
     border-radius: var(--radius-md);
     border-style: var(--tw-border-style);
     border-width: 1px;
-    border-color: var(--color-gray-300);
+    border-color: var(--color-base-300);
     background-color: var(--color-base-100);
     padding: var(--spacing);
   }
@@ -3017,7 +3013,7 @@
     border-radius: var(--radius-md);
     border-style: var(--tw-border-style);
     border-width: 1px;
-    border-color: var(--color-gray-300);
+    border-color: var(--color-base-300);
     background-color: var(--color-base-100);
   }
   @layer daisyui.l1.l2.l3 {
@@ -4164,7 +4160,7 @@
     border-radius: var(--radius-lg);
     border-style: var(--tw-border-style);
     border-width: 1px;
-    border-color: var(--color-gray-300);
+    border-color: var(--color-base-300);
     background-color: var(--color-base-100);
     padding: calc(var(--spacing) * 6);
     & h3 {
@@ -4178,7 +4174,7 @@
       margin-left: calc(var(--spacing) * 2);
     }
     & a:not(.btn) {
-      color: var(--color-blue-500);
+      color: var(--color-info);
       &:hover {
         @media (hover: hover) {
           text-decoration-line: underline;
@@ -4212,13 +4208,16 @@
     display: flex;
     align-items: center;
     text-align: end;
-    color: var(--color-gray-700);
+    color: var(--color-base-content);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+    }
   }
   .card-metric {
     border-radius: var(--radius-md);
     border-style: var(--tw-border-style);
     border-width: 1px;
-    border-color: var(--color-gray-300);
+    border-color: var(--color-base-300);
     background-color: var(--color-base-100);
     padding: calc(var(--spacing) * 3);
     & h3 {
@@ -4271,7 +4270,10 @@
     text-align: end;
     font-size: var(--text-sm);
     line-height: var(--tw-leading, var(--text-sm--line-height));
-    color: var(--color-gray-500);
+    color: var(--color-base-content);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+    }
     & .badge {
       @layer daisyui.l1.l2 {
         --size: calc(var(--size-selector, 0.25rem) * 5);
@@ -4326,7 +4328,7 @@
     .alert-box-warning & {
       background-color: var(--color-warning);
     }
-    [data-theme='dark'] .alert-box-warning & {
+    .alert-box-warning & {
       color: var(--color-base-100);
     }
     .alert-box-success & {
@@ -4348,7 +4350,7 @@
       color: var(--color-base-100);
     }
     .alert-box-primary & {
-      color: var(--color-base-100);
+      color: var(--color-primary-content);
     }
     .alert-box-error & {
       color: var(--color-base-100);
@@ -4357,7 +4359,7 @@
       color: var(--color-base-100);
     }
     .alert-box-secondary & {
-      color: var(--color-base-100);
+      color: var(--color-secondary-content);
     }
   }
   .actions-danger-zone {
@@ -4465,10 +4467,10 @@
     flex-direction: column;
     gap: calc(var(--spacing) * 2);
     overflow-y: auto;
-    background-color: var(--color-gray-800);
+    background-color: var(--color-base-200);
     padding-inline: calc(var(--spacing) * 6);
     padding-block: calc(var(--spacing) * 10);
-    color: var(--color-white);
+    color: var(--color-base-content);
     width: calc(var(--spacing) * 72);
     .drawer-side.collapsed:hover & {
       width: calc(var(--spacing) * 72);
@@ -4800,6 +4802,20 @@
     }
   }
   @media (width >= 64rem) {
+    .sidebar-nav-logo {
+      display: block;
+    }
+  }
+  [data-theme='corporate'] .sidebar-nav-logo {
+    filter: brightness(0);
+  }
+  @media (width >= 64rem) {
+    .drawer-side.collapsed:hover .sidebar-nav-logo {
+      display: block;
+    }
+    .drawer-side.collapsed .sidebar-nav-logo {
+      display: none;
+    }
     .branding-label {
       display: block;
     }
@@ -4829,15 +4845,6 @@
       display: inline;
     }
     .drawer-side.collapsed .sidebar-nav-item-label {
-      display: none;
-    }
-    .sidebar-nav-logo {
-      display: block;
-    }
-    .drawer-side.collapsed:hover .sidebar-nav-logo {
-      display: block;
-    }
-    .drawer-side.collapsed .sidebar-nav-logo {
       display: none;
     }
   }
@@ -5080,7 +5087,10 @@
     padding-block: var(--spacing);
     font-size: var(--text-sm);
     line-height: var(--tw-leading, var(--text-sm--line-height));
-    color: var(--color-gray-500);
+    color: var(--color-base-content);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+    }
     &:hover {
       @media (hover: hover) {
         cursor: pointer;
@@ -5088,16 +5098,19 @@
     }
     &:hover {
       @media (hover: hover) {
-        background-color: var(--color-gray-200);
+        background-color: var(--color-base-300);
+        @supports (color: color-mix(in lab, red, red)) {
+          background-color: color-mix(in oklab, var(--color-base-300) 60%, transparent);
+        }
+      }
+    }
+    &:hover {
+      @media (hover: hover) {
+        color: var(--color-base-content);
       }
     }
     &.active {
       color: var(--color-base-content);
-      &:hover {
-        @media (hover: hover) {
-          color: var(--color-gray-700);
-        }
-      }
     }
   }
   .alert-box-content {
@@ -5123,35 +5136,40 @@
         }
       }
       @layer daisyui.l1.l2 {
-        color: var(--color-primary);
+        color: var(--color-info);
         @media (hover: hover) {
           &:hover {
-            color: var(--color-primary);
+            color: var(--color-info);
             @supports (color: color-mix(in lab, red, red)) {
-              color: color-mix(in oklab, var(--color-primary) 80%, #000);
+              color: color-mix(in oklab, var(--color-info) 80%, #000);
             }
           }
         }
       }
     }
   }
-  @layer daisyui.l1.l2.l3 {
-    .drawer-content a:hover:not(.btn):not(.custom-tab) {
-      cursor: pointer;
-      text-decoration-line: underline;
-    }
-    .drawer-content a:hover:not(.btn):not(.custom-tab):focus {
-      --tw-outline-style: none;
-      outline-style: none;
-      @media (forced-colors: active) {
-        outline: 2px solid transparent;
-        outline-offset: 2px;
+  .drawer-content {
+    background-color: var(--color-base-100);
+    & a:hover:not(.btn):not(.custom-tab) {
+      @layer daisyui.l1.l2.l3 {
+        cursor: pointer;
+        text-decoration-line: underline;
+        &:focus {
+          --tw-outline-style: none;
+          outline-style: none;
+          @media (forced-colors: active) {
+            outline: 2px solid transparent;
+            outline-offset: 2px;
+          }
+        }
+        &:focus-visible {
+          outline: 2px solid currentColor;
+          outline-offset: 2px;
+        }
       }
     }
-    .drawer-content a:hover:not(.btn):not(.custom-tab):focus-visible {
-      outline: 2px solid currentColor;
-      outline-offset: 2px;
-    }
+  }
+  @layer daisyui.l1.l2.l3 {
     .link {
       cursor: pointer;
       text-decoration-line: underline;
@@ -5278,7 +5296,7 @@
     border-radius: var(--radius-md);
     border-style: var(--tw-border-style);
     border-width: 1px;
-    border-color: var(--color-gray-300);
+    border-color: var(--color-base-300);
     background-color: var(--color-base-100);
   }
   .alert-box {
@@ -5361,7 +5379,7 @@
   .code {
     border-style: var(--tw-border-style);
     border-width: 1px;
-    border-color: var(--color-gray-300);
+    border-color: var(--color-base-300);
     font-size: var(--text-sm);
     line-height: var(--tw-leading, var(--text-sm--line-height));
   }
@@ -5378,7 +5396,7 @@
     line-height: var(--tw-leading, var(--text-sm--line-height));
     &:hover {
       @media (hover: hover) {
-        color: var(--color-primary);
+        color: var(--color-base-content);
       }
     }
     @media (width >= 48rem) {
@@ -5387,13 +5405,16 @@
     }
     &.active {
       border-color: var(--color-primary);
-      color: var(--color-primary);
+      color: var(--color-base-content);
     }
     &:hover {
       text-decoration-line: none;
     }
     &.disabled {
-      color: var(--color-gray-500);
+      color: var(--color-base-content);
+      @supports (color: color-mix(in lab, red, red)) {
+        color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
+      }
     }
   }
   table .status-row-error td:first-child {
@@ -5502,16 +5523,16 @@
       background-color: var(--color-primary);
     }
     & .alert-box-header {
-      color: var(--color-base-100);
+      color: var(--color-primary-content);
     }
   }
   .alert-box-secondary {
-    border-color: var(--color-secondary);
+    border-color: var(--color-base-300);
     & .alert-box-header {
       background-color: var(--color-secondary);
     }
     & .alert-box-header {
-      color: var(--color-base-100);
+      color: var(--color-secondary-content);
     }
   }
   .alert-box-success {
@@ -5528,19 +5549,19 @@
     & .alert-box-header {
       background-color: var(--color-warning);
     }
-    [data-theme='dark'] & .alert-box-header {
+    & .alert-box-header {
       color: var(--color-base-100);
     }
   }
   .alert-primary {
     border-color: var(--color-primary);
     background-color: var(--color-primary);
-    color: var(--color-base-100);
+    color: var(--color-primary-content);
   }
   .alert-secondary {
-    border-color: var(--color-secondary);
+    border-color: var(--color-base-300);
     background-color: var(--color-secondary);
-    color: var(--color-base-100);
+    color: var(--color-secondary-content);
   }
   @layer daisyui.l1.l2 {
     .badge-outline {
@@ -5552,9 +5573,13 @@
   }
   .active.custom-tab {
     border-color: var(--color-primary);
-    color: var(--color-primary);
+    color: var(--color-base-content);
   }
   .active.btn-action {
+    color: var(--color-base-content);
+  }
+  .btn-secondary.btn-outline:not(.btn-active, :hover) {
+    border-color: var(--color-base-300);
     color: var(--color-base-content);
   }
   .border-base-300 {
@@ -5562,9 +5587,6 @@
   }
   .border-error {
     border-color: var(--color-error);
-  }
-  .border-gray-300 {
-    border-color: var(--color-gray-300);
   }
   @layer daisyui.l1.l2 {
     :where(:not(ul, menu, details, .menu-title, .btn)).menu-active {
@@ -5585,27 +5607,49 @@
     }
   }
   .sidebar-nav-item {
-    color: var(--color-white);
-    &:visited {
-      color: var(--color-white);
+    color: var(--color-base-content);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
     }
     &:hover {
       @media (hover: hover) {
-        background-color: var(--color-gray-700);
+        background-color: var(--color-base-300);
+        @supports (color: color-mix(in lab, red, red)) {
+          background-color: color-mix(in oklab, var(--color-base-300) 60%, transparent);
+        }
       }
     }
-    &:focus {
-      color: var(--color-white);
-    }
-    &:active {
-      color: var(--color-white);
+    &:hover {
+      @media (hover: hover) {
+        color: var(--color-base-content);
+      }
     }
     padding-top: calc(var(--spacing) * 2);
     padding-right: calc(var(--spacing) * 3);
     padding-bottom: calc(var(--spacing) * 2);
     padding-left: calc(var(--spacing) * 3);
+    &:active {
+      background-color: var(--color-base-300);
+      @supports (color: color-mix(in lab, red, red)) {
+        background-color: color-mix(in oklab, var(--color-base-300) 60%, transparent);
+      }
+      color: var(--color-base-content);
+    }
+    &.menu-active {
+      background-color: var(--color-base-300);
+      @supports (color: color-mix(in lab, red, red)) {
+        background-color: color-mix(in oklab, var(--color-base-300) 70%, transparent);
+      }
+      color: var(--color-base-content);
+      & svg {
+        color: var(--color-primary);
+      }
+    }
     &.disabled {
-      color: var(--color-gray-500);
+      color: var(--color-base-content);
+      @supports (color: color-mix(in lab, red, red)) {
+        color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
+      }
     }
   }
   @layer daisyui.l1.l2 {
@@ -5636,6 +5680,12 @@
   .bg-error {
     background-color: var(--color-error);
   }
+  .bg-error\/25 {
+    background-color: var(--color-error);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-error) 25%, transparent);
+    }
+  }
   .bg-info {
     background-color: var(--color-info);
   }
@@ -5653,6 +5703,12 @@
   }
   .bg-warning {
     background-color: var(--color-warning);
+  }
+  .bg-warning\/25 {
+    background-color: var(--color-warning);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-warning) 25%, transparent);
+    }
   }
   @layer daisyui.l1.l2 {
     .divider-accent:before, .divider-accent:after {
@@ -5981,7 +6037,7 @@
     overflow-wrap: anywhere;
   }
   .topic-tile-link {
-    color: var(--color-blue-500);
+    color: var(--color-info);
     &:hover {
       @media (hover: hover) {
         text-decoration-line: underline;
@@ -6241,12 +6297,6 @@
   .badge-info {
     color: var(--color-base-100);
   }
-  .badge-primary {
-    color: var(--color-base-100);
-  }
-  .badge-secondary {
-    color: var(--color-base-100);
-  }
   .badge-success {
     color: var(--color-base-100);
   }
@@ -6254,7 +6304,10 @@
     color: var(--btn-fg);
   }
   .card-summary-title {
-    color: var(--color-gray-500);
+    color: var(--color-base-content);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+    }
   }
   @layer daisyui.l1.l2 {
     .progress-accent {
@@ -6285,12 +6338,6 @@
       color: color-mix(in oklab, var(--color-base-content) 30%, transparent);
     }
   }
-  .text-base-content\/40 {
-    color: var(--color-base-content);
-    @supports (color: color-mix(in lab, red, red)) {
-      color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
-    }
-  }
   .text-base-content\/60 {
     color: var(--color-base-content);
     @supports (color: color-mix(in lab, red, red)) {
@@ -6307,7 +6354,10 @@
     color: var(--color-error);
   }
   .text-muted {
-    color: var(--color-gray-500);
+    color: var(--color-base-content);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+    }
   }
   .capitalize {
     text-transform: capitalize;
@@ -6555,6 +6605,11 @@
       --badge-color: var(--color-warning);
       --badge-fg: var(--color-warning-content);
     }
+  }
+  .btn-success {
+    --btn-fg: var(--color-base-100);
+  }
+  @layer daisyui.l1.l2 {
     :is(.input-accent), .input-accent:focus, .input-accent:focus-within {
       --input-color: var(--color-accent);
     }
@@ -6784,11 +6839,15 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentColor);
+    border-color: var(--color-base-300, currentColor);
   }
 }
-[data-theme="corporate"] .bg-base-200 {
-  background: #f5f6fe;
+:root[data-theme] .hljs {
+  background: var(--color-base-100);
+  @supports (color: color-mix(in lab, red, red)) {
+    background: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
+  }
+  color: var(--color-base-content);
 }
 tr:not(:first-child) th[colspan]:not([colspan="1"]) {
   text-align: center;
@@ -7027,132 +7086,6 @@ table:not(:has(td.options > :nth-child(2))) :is(th, td).options {
   cursor: pointer;
 }
 @layer base {
-  :where(:root),:root:has(input.theme-controller[value=corporate]:checked),[data-theme=corporate] {
-    color-scheme: light;
-    --color-base-100: oklch(100% 0 0);
-    --color-base-200: oklch(93% 0 0);
-    --color-base-300: oklch(86% 0 0);
-    --color-base-content: oklch(22.389% 0.031 278.072);
-    --color-primary: oklch(58% 0.158 241.966);
-    --color-primary-content: oklch(100% 0 0);
-    --color-secondary: oklch(55% 0.046 257.417);
-    --color-secondary-content: oklch(100% 0 0);
-    --color-accent: oklch(60% 0.118 184.704);
-    --color-accent-content: oklch(100% 0 0);
-    --color-neutral: oklch(0% 0 0);
-    --color-neutral-content: oklch(100% 0 0);
-    --color-info: oklch(60% 0.126 221.723);
-    --color-info-content: oklch(100% 0 0);
-    --color-success: oklch(62% 0.194 149.214);
-    --color-success-content: oklch(100% 0 0);
-    --color-warning: oklch(85% 0.199 91.936);
-    --color-warning-content: oklch(0% 0 0);
-    --color-error: oklch(70% 0.191 22.216);
-    --color-error-content: oklch(0% 0 0);
-    --radius-selector: 0.25rem;
-    --radius-field: 0.25rem;
-    --radius-box: 0.25rem;
-    --size-selector: 0.25rem;
-    --size-field: 0.25rem;
-    --border: 1px;
-    --depth: 0;
-    --noise: 0;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme]) {
-      color-scheme: dark;
-      --color-base-100: oklch(25.33% 0.016 252.42);
-      --color-base-200: oklch(23.26% 0.014 253.1);
-      --color-base-300: oklch(21.15% 0.012 254.09);
-      --color-base-content: oklch(97.807% 0.029 256.847);
-      --color-primary: oklch(58% 0.233 277.117);
-      --color-primary-content: oklch(96% 0.018 272.314);
-      --color-secondary: oklch(65% 0.241 354.308);
-      --color-secondary-content: oklch(94% 0.028 342.258);
-      --color-accent: oklch(77% 0.152 181.912);
-      --color-accent-content: oklch(38% 0.063 188.416);
-      --color-neutral: oklch(14% 0.005 285.823);
-      --color-neutral-content: oklch(92% 0.004 286.32);
-      --color-info: oklch(74% 0.16 232.661);
-      --color-info-content: oklch(29% 0.066 243.157);
-      --color-success: oklch(76% 0.177 163.223);
-      --color-success-content: oklch(37% 0.077 168.94);
-      --color-warning: oklch(82% 0.189 84.429);
-      --color-warning-content: oklch(41% 0.112 45.904);
-      --color-error: oklch(71% 0.194 13.428);
-      --color-error-content: oklch(27% 0.105 12.094);
-      --radius-selector: 0.5rem;
-      --radius-field: 0.25rem;
-      --radius-box: 0.5rem;
-      --size-selector: 0.25rem;
-      --size-field: 0.25rem;
-      --border: 1px;
-      --depth: 1;
-      --noise: 0;
-    }
-  }
-  :root:has(input.theme-controller[value=corporate]:checked),[data-theme=corporate] {
-    color-scheme: light;
-    --color-base-100: oklch(100% 0 0);
-    --color-base-200: oklch(93% 0 0);
-    --color-base-300: oklch(86% 0 0);
-    --color-base-content: oklch(22.389% 0.031 278.072);
-    --color-primary: oklch(58% 0.158 241.966);
-    --color-primary-content: oklch(100% 0 0);
-    --color-secondary: oklch(55% 0.046 257.417);
-    --color-secondary-content: oklch(100% 0 0);
-    --color-accent: oklch(60% 0.118 184.704);
-    --color-accent-content: oklch(100% 0 0);
-    --color-neutral: oklch(0% 0 0);
-    --color-neutral-content: oklch(100% 0 0);
-    --color-info: oklch(60% 0.126 221.723);
-    --color-info-content: oklch(100% 0 0);
-    --color-success: oklch(62% 0.194 149.214);
-    --color-success-content: oklch(100% 0 0);
-    --color-warning: oklch(85% 0.199 91.936);
-    --color-warning-content: oklch(0% 0 0);
-    --color-error: oklch(70% 0.191 22.216);
-    --color-error-content: oklch(0% 0 0);
-    --radius-selector: 0.25rem;
-    --radius-field: 0.25rem;
-    --radius-box: 0.25rem;
-    --size-selector: 0.25rem;
-    --size-field: 0.25rem;
-    --border: 1px;
-    --depth: 0;
-    --noise: 0;
-  }
-  :root:has(input.theme-controller[value=dark]:checked),[data-theme=dark] {
-    color-scheme: dark;
-    --color-base-100: oklch(25.33% 0.016 252.42);
-    --color-base-200: oklch(23.26% 0.014 253.1);
-    --color-base-300: oklch(21.15% 0.012 254.09);
-    --color-base-content: oklch(97.807% 0.029 256.847);
-    --color-primary: oklch(58% 0.233 277.117);
-    --color-primary-content: oklch(96% 0.018 272.314);
-    --color-secondary: oklch(65% 0.241 354.308);
-    --color-secondary-content: oklch(94% 0.028 342.258);
-    --color-accent: oklch(77% 0.152 181.912);
-    --color-accent-content: oklch(38% 0.063 188.416);
-    --color-neutral: oklch(14% 0.005 285.823);
-    --color-neutral-content: oklch(92% 0.004 286.32);
-    --color-info: oklch(74% 0.16 232.661);
-    --color-info-content: oklch(29% 0.066 243.157);
-    --color-success: oklch(76% 0.177 163.223);
-    --color-success-content: oklch(37% 0.077 168.94);
-    --color-warning: oklch(82% 0.189 84.429);
-    --color-warning-content: oklch(41% 0.112 45.904);
-    --color-error: oklch(71% 0.194 13.428);
-    --color-error-content: oklch(27% 0.105 12.094);
-    --radius-selector: 0.5rem;
-    --radius-field: 0.25rem;
-    --radius-box: 0.5rem;
-    --size-selector: 0.25rem;
-    --size-field: 0.25rem;
-    --border: 1px;
-    --depth: 1;
-    --noise: 0;
-  }
   @property --radialprogress {
     syntax: "<percentage>";
     inherits: true;
@@ -7297,6 +7230,103 @@ table:not(:has(td.options > :nth-child(2))) :is(th, td).options {
 @keyframes menu-paged-page-in {
   from {
     translate: var(--menu-paged-enter-x) var(--menu-paged-enter-y);
+  }
+}
+@layer base {
+  :where(:root),:root:has(input.theme-controller[value="corporate"]:checked),[data-theme="corporate"] {
+    color-scheme: light;
+    --color-base-100: oklch(100% 0 0);
+    --color-base-200: oklch(98% 0 0);
+    --color-base-300: oklch(92% 0.004 286.32);
+    --color-base-content: oklch(21% 0.006 285.885);
+    --color-primary: oklch(58% 0.158 241.966);
+    --color-primary-content: oklch(100% 0 0);
+    --color-secondary: oklch(96.7% 0.001 286.375);
+    --color-secondary-content: oklch(21% 0.006 285.885);
+    --color-accent: oklch(77% 0.152 181.912);
+    --color-accent-content: oklch(38% 0.063 188.416);
+    --color-neutral: oklch(14% 0.005 285.823);
+    --color-neutral-content: oklch(92% 0.004 286.32);
+    --color-info: oklch(0.55 0.13 245);
+    --color-info-content: oklch(0.99 0 0);
+    --color-success: oklch(0.55 0.14 155);
+    --color-success-content: oklch(0.99 0 0);
+    --color-warning: oklch(0.52 0.11 65);
+    --color-warning-content: oklch(0.99 0 0);
+    --color-error: oklch(0.58 0.21 27);
+    --color-error-content: oklch(0.99 0 0);
+    --radius-selector: 0.375rem;
+    --radius-field: 0.375rem;
+    --radius-box: 0.5rem;
+    --size-selector: 0.25rem;
+    --size-field: 0.25rem;
+    --border: 1px;
+    --depth: 0;
+    --noise: 0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      color-scheme: dark;
+      --color-base-100: oklch(21% 0.006 285.885);
+      --color-base-200: oklch(14.1% 0.005 285.823);
+      --color-base-300: oklch(27.4% 0.006 286.033);
+      --color-base-content: oklch(96.7% 0.001 286.375);
+      --color-primary: oklch(58% 0.233 277.117);
+      --color-primary-content: oklch(96% 0.018 272.314);
+      --color-secondary: oklch(27.4% 0.006 286.033);
+      --color-secondary-content: oklch(96.7% 0.001 286.375);
+      --color-accent: oklch(77% 0.152 181.912);
+      --color-accent-content: oklch(38% 0.063 188.416);
+      --color-neutral: oklch(96.7% 0.001 286.375);
+      --color-neutral-content: oklch(21% 0.006 285.885);
+      --color-info: oklch(74% 0.16 232.661);
+      --color-info-content: oklch(29% 0.066 243.157);
+      --color-success: oklch(76% 0.177 163.223);
+      --color-success-content: oklch(37% 0.077 168.94);
+      --color-warning: oklch(82% 0.189 84.429);
+      --color-warning-content: oklch(41% 0.112 45.904);
+      --color-error: oklch(71% 0.194 13.428);
+      --color-error-content: oklch(27% 0.105 12.094);
+      --radius-selector: 0.375rem;
+      --radius-field: 0.375rem;
+      --radius-box: 0.5rem;
+      --size-selector: 0.25rem;
+      --size-field: 0.25rem;
+      --border: 1px;
+      --depth: 0;
+      --noise: 0;
+    }
+  }
+  :root:has(input.theme-controller[value="dark"]:checked),[data-theme="dark"] {
+    color-scheme: dark;
+    --color-base-100: oklch(21% 0.006 285.885);
+    --color-base-200: oklch(14.1% 0.005 285.823);
+    --color-base-300: oklch(27.4% 0.006 286.033);
+    --color-base-content: oklch(96.7% 0.001 286.375);
+    --color-primary: oklch(58% 0.233 277.117);
+    --color-primary-content: oklch(96% 0.018 272.314);
+    --color-secondary: oklch(27.4% 0.006 286.033);
+    --color-secondary-content: oklch(96.7% 0.001 286.375);
+    --color-accent: oklch(77% 0.152 181.912);
+    --color-accent-content: oklch(38% 0.063 188.416);
+    --color-neutral: oklch(96.7% 0.001 286.375);
+    --color-neutral-content: oklch(21% 0.006 285.885);
+    --color-info: oklch(74% 0.16 232.661);
+    --color-info-content: oklch(29% 0.066 243.157);
+    --color-success: oklch(76% 0.177 163.223);
+    --color-success-content: oklch(37% 0.077 168.94);
+    --color-warning: oklch(82% 0.189 84.429);
+    --color-warning-content: oklch(41% 0.112 45.904);
+    --color-error: oklch(71% 0.194 13.428);
+    --color-error-content: oklch(27% 0.105 12.094);
+    --radius-selector: 0.375rem;
+    --radius-field: 0.375rem;
+    --radius-box: 0.5rem;
+    --size-selector: 0.25rem;
+    --size-field: 0.25rem;
+    --border: 1px;
+    --depth: 0;
+    --noise: 0;
   }
 }
 @property --tw-border-style {
@@ -7569,15 +7599,41 @@ table td.commands-inline-3 {
   content: 'Expand';
 }
 
+.air-datepicker {
+  --adp-background-color: var(--color-base-100);
+  --adp-background-color-hover: var(--color-base-200);
+  --adp-background-color-active: var(--color-base-300);
+  --adp-color: var(--color-base-content);
+  --adp-color-secondary: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+  --adp-color-other-month: color-mix(in oklab, var(--color-base-content) 40%, transparent);
+  --adp-color-other-month-hover: var(--adp-color-secondary);
+  --adp-color-disabled: var(--adp-color-other-month);
+  --adp-accent-color: var(--color-info);
+  --adp-day-name-color: var(--adp-color-secondary);
+  --adp-border-color: var(--color-base-300);
+  --adp-border-color-inner: var(--color-base-300);
+  --adp-cell-background-color-selected: var(--color-primary);
+  --adp-cell-background-color-selected-hover: var(--color-primary);
+  --adp-background-color-selected-other-month: var(--color-primary);
+  --adp-background-color-selected-other-month-focused: var(--color-primary);
+  --adp-time-track-color: var(--color-base-300);
+  --adp-time-track-color-hover: var(--adp-color-secondary);
+}
+
+.air-datepicker--pointer::after {
+  background: var(--color-base-100);
+}
+
 .datepicker-input-wrapper {
   margin-bottom: -5px;
 }
 
-[data-theme="dark"] .datepicker-input-wrapper input[type="image"]:not(:hover) {
+[data-theme="dark"] .datepicker-input-wrapper input[type="image"] {
   filter: invert(1) brightness(0.7);
 }
 
 [data-theme="dark"] .datepicker-input-wrapper input[type="image"]:hover {
+  background-color: transparent;
   opacity: 1;
 }
 

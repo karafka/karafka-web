@@ -1,34 +1,30 @@
 /* Data tables, their Options column and status rows */
 
 @utility data-table {
-  @apply table w-full bg-base-100 border border-gray-300 rounded-sm rounded-md mb-5;
+  @apply table w-full bg-base-100 border border-base-300 rounded-sm rounded-md mb-5;
 
   & .badge {
     @apply mt-1 badge-sm;
   }
 
-  [data-theme='corporate'] & thead {
-    @apply bg-gray-100;
+  & thead {
+    @apply bg-base-200;
   }
 
   & thead th {
-    @apply border border-gray-300 p-2 text-gray-500;
+    @apply border border-base-300 p-2 text-base-content/60;
   }
 
   & thead tr {
     @apply align-middle;
   }
 
-  [data-theme='corporate'] & tbody tr {
-    @apply even:bg-gray-50 hover:bg-base-200;
-  }
-
-  [data-theme='dark'] & tbody tr {
-    @apply even:bg-base-200 hover:bg-base-300;
+  & tbody tr {
+    @apply even:bg-base-200/60 hover:bg-base-300/40;
   }
 
   & tbody td {
-    @apply border border-gray-300 p-2;
+    @apply border border-base-300 p-2;
   }
 
   & td:has(.btn) {
@@ -45,7 +41,7 @@
 }
 
 @utility table_metadata {
-  @apply text-end text-gray-500 mb-3 text-sm;
+  @apply text-end text-base-content/60 mb-3 text-sm;
 
   & .badge {
     @apply badge-sm;

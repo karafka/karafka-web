@@ -18,17 +18,26 @@
   }
 }
 
+@utility btn-success {
+  --btn-fg: var(--color-base-100);
+}
+
+/* The secondary color is a surface color, too close to the page background to be used for text */
+@utility btn-secondary {
+  &.btn-outline:not(.btn-active, :hover) {
+    @apply text-base-content border-base-300;
+  }
+}
+
 @utility actions {
-  @apply flex items-center text-end text-gray-700 mb-6;
+  @apply flex items-center text-end text-base-content/75 mb-6;
 }
 
 @utility btn-action {
-  @apply py-1 px-3 rounded-md text-sm hover:bg-gray-200 text-gray-500 hover:cursor-pointer;
+  @apply py-1 px-3 rounded-md text-sm text-base-content/60 hover:bg-base-300/60 hover:text-base-content hover:cursor-pointer;
 
-  /* The hover background is light in both themes, so the dark mode light content of an active
-     button would not show on it */
   &.active {
-    @apply text-base-content hover:text-gray-700;
+    @apply text-base-content;
   }
 }
 
