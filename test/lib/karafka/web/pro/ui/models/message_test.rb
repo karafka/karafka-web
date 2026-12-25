@@ -207,6 +207,21 @@ describe_current do
         end
       end
 
+      context "when a not read partition gets a newer message after we read the watermarks" do
+        it "expect not to read its older messages" do
+          iterator = Karafka::Pro::Iterator.new({ topic => { 29 => 0 } })
+          produced = nil
+
+          Karafka::Pro::Iterator
+            .expects(:new)
+            .once
+            .with { produced ||= produce(topic, "1", partition: 2, timestamp: now + 60) }
+            .returns(iterator)
+
+          assert_equal([29, 0], found)
+        end
+      end
+
       context "when a partition with older data ends with transaction markers" do
         before do
           produce(topic, "1", partition: 27, type: :transactional, timestamp: now)

@@ -160,7 +160,7 @@ module Karafka
                       low == high || lookups[id] >= RECENT_LOOKUPS
                     end
 
-                    pending = pending.slice(*newer_partitions(reader, pending.keys, newest)) if newest
+                    pending = newer_partitions(reader, pending, newest) if newest
 
                     break if pending.empty?
 
@@ -219,17 +219,25 @@ module Karafka
               end
 
               # @param reader [Proc] offsets reader
-              # @param partitions_ids [Array<Integer>]
+              # @param pending [Hash{Integer => Array<Integer>}] partitions with their low and high
+              #   offsets between which we did not look yet
               # @param newest [Karafka::Messages::Message] newest message found so far
-              # @return [Array<Integer>] partitions that may have a newer message
-              def newer_partitions(reader, partitions_ids, newest)
+              # @return [Hash{Integer => Array<Integer>}] partitions that may have a newer message
+              #   between those offsets
+              def newer_partitions(reader, pending, newest)
                 timestamp = (newest.timestamp.to_f * 1_000).round
 
-                specs = partitions_ids.to_h do |id|
+                specs = pending.keys.to_h do |id|
                   [id, (id < newest.partition) ? timestamp : timestamp + 1]
                 end
 
-                reader.call(specs).reject { |_, offset| offset.negative? }.keys
+                offsets = reader.call(specs)
+
+                # The first newer offset may be past the high one when there are live writes
+                pending.select do |id, (_, high)|
+                  offset = offsets.fetch(id)
+                  !offset.negative? && offset < high
+                end
               end
 
               # @param message [Karafka::Messages::Message]
