@@ -39,6 +39,12 @@ describe_current do
   let(:commands_topic) { create_topic }
   let(:form) { "<form" }
 
+  # @return [Karafka::Web::Ui::Models::Process] running process from a fresh copy of the
+  #   reports fixture
+  def build_process
+    Karafka::Web::Ui::Models::Process.new(Fixtures.consumers_reports_json)
+  end
+
   before do
     topics_config.consumers.states.name = states_topic
     topics_config.consumers.reports.name = reports_topic
@@ -121,6 +127,24 @@ describe_current do
         assert_body("This Operation Cannot Be Performed")
         assert_body("Consumer offsets can only be modified using Web UI when the")
         refute_body(form)
+      end
+    end
+
+    context "when the process stops reporting between two reads of the active processes" do
+      before do
+        Karafka::Web::Ui::Models::Processes
+          .stubs(:active)
+          .returns([build_process], [])
+
+        get(edit_path)
+
+        Karafka::Web::Ui::Models::Processes.unstub(:active)
+      end
+
+      it "expect to render the form from a single read" do
+        assert_ok
+        assert_body(form)
+        refute_body("This Operation Cannot Be Performed")
       end
     end
   end
