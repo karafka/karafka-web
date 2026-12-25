@@ -73,11 +73,10 @@ module Karafka
             #
             # @note Ingest reads the reports in offset order, so a report at or below the highest
             #   registered offset whose own offset is not registered was superseded, rejected or
-            #   has expired: we skip it before its payload is read. A report newer than the one at
-            #   the highest registered offset is validated instead of skipped: in a recreated
-            #   reports topic the new reports reuse low offsets but carry newer timestamps, and
-            #   this keeps their processes visible. A sender whose clock runs ahead only costs
-            #   that validation.
+            #   has expired: we skip it before its payload is read. Without a report at that offset
+            #   in the read messages (a recreated reports topic) nothing is skipped, so new
+            #   processes stay visible. A report newer than the one at that offset is validated, so
+            #   a sender whose clock runs ahead only costs that validation.
             def squash_processes_data(processes, registered)
               seen = {}
               accepted = registered.each_value.to_h { |process| [process[:offset], true] }

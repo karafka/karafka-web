@@ -229,6 +229,29 @@ describe_current do
       end
     end
 
+    context "when an older report that the migrations cannot process is newer than the registered ones" do
+      before do
+        state[:processes].delete(:"shinra:2:2")
+
+        state[:processes][:"shinra:1:1"][:offset] =
+          produce(reports_topic, report.to_json, key: "shinra:1:1").offset
+
+        # An older-schema report the migrations cannot process: ingest rejects it, but the UI
+        # reads the raw one and `LegacyReport` accepts it, so it stays listed as incompatible
+        old = Fixtures.consumers_reports_json("v1.4.0")
+        old[:dispatched_at] = Time.now.to_f
+        old[:process][:id] = "old:1:1"
+        old[:consumer_groups] = []
+
+        produce(reports_topic, old.to_json, key: "old:1:1")
+      end
+
+      it "expect to list it as an incompatible schema" do
+        assert_equal(%w[old:1:1 shinra:1:1], processes.map(&:id))
+        refute(processes.first.schema_compatible?)
+      end
+    end
+
     ['"x"', "1", "[]", "null"].each do |payload|
       context "when a report above the highest registered offset is #{payload}" do
         before do
@@ -282,13 +305,15 @@ describe_current do
         second = Fixtures.consumers_reports_json
         second[:process][:id] = "shinra:2:2"
 
-        state[:processes][:"shinra:1:1"][:offset] =
-          produce(reports_topic, report.to_json, key: "shinra:1:1").offset
+        old = Time.now - 3_600
 
-        produce(reports_topic, newer.to_json, key: "new:1:1", timestamp: Time.now + 60)
+        state[:processes][:"shinra:1:1"][:offset] =
+          produce(reports_topic, report.to_json, key: "shinra:1:1", timestamp: old).offset
+
+        produce(reports_topic, newer.to_json, key: "new:1:1")
 
         state[:processes][:"shinra:2:2"][:offset] =
-          produce(reports_topic, second.to_json, key: "shinra:2:2").offset
+          produce(reports_topic, second.to_json, key: "shinra:2:2", timestamp: old).offset
       end
 
       it "expect to validate it instead of skipping" do
@@ -298,18 +323,20 @@ describe_current do
 
     context "when an unregistered report below the highest registered one is newer and invalid" do
       before do
+        old = Time.now - 3_600
+
         state[:processes][:"shinra:1:1"][:offset] =
-          produce(reports_topic, report.to_json, key: "shinra:1:1").offset
+          produce(reports_topic, report.to_json, key: "shinra:1:1", timestamp: old).offset
 
         # A report with a fast clock between the two registered offsets: newer than the
         # highest registered one, so it is validated and, being invalid, stays hidden
-        produce(reports_topic, { invalid: true }.to_json, key: "gap:1:1", timestamp: Time.now + 60)
+        produce(reports_topic, { invalid: true }.to_json, key: "gap:1:1")
 
         second = Fixtures.consumers_reports_json
         second[:process][:id] = "shinra:2:2"
 
         state[:processes][:"shinra:2:2"][:offset] =
-          produce(reports_topic, second.to_json, key: "shinra:2:2").offset
+          produce(reports_topic, second.to_json, key: "shinra:2:2", timestamp: old).offset
 
         Karafka::Web::Tracking::Consumers::ReportSchema.expects(:renderable?).returns(false)
       end
