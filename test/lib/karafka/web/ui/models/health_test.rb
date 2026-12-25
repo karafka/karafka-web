@@ -142,4 +142,87 @@ describe_current do
       assert_equal(5, stats[cg][:topics][topic][:partitions_count])
     end
   end
+
+  # Builds an active process from a fresh copy of the reports fixture. Each call returns
+  # independent data because the aggregation writes into the report hashes.
+  #
+  # @param process_id [String]
+  # @param dispatched_at [Float, nil] when set, overrides the report dispatch time
+  # @param group_id [String, nil] when set, the process reports only this consumer group
+  # @param partitions_cnt [Integer, nil] when set, overrides the default topic partition count
+  # @return [Karafka::Web::Ui::Models::Process]
+  def build_process(process_id, dispatched_at: nil, group_id: nil, partitions_cnt: nil)
+    report = Fixtures.consumers_reports_json
+    report[:process][:id] = process_id
+    report[:dispatched_at] = dispatched_at if dispatched_at
+
+    if group_id
+      consumer_group = report[:consumer_groups].delete(:example_app6_app)
+      consumer_group[:id] = group_id
+      report[:consumer_groups] = { group_id => consumer_group }
+    end
+
+    if partitions_cnt
+      sgs = report[:consumer_groups][:example_app6_app][:subscription_groups].values
+      sgs.each { |sg| sg[:topics][:default][:partitions_cnt] = partitions_cnt }
+    end
+
+    Karafka::Web::Ui::Models::Process.new(report)
+  end
+
+  context "when a consumer group appears in the second read of the active processes" do
+    before do
+      Karafka::Web::Ui::Models::Processes
+        .stubs(:active)
+        .returns(
+          [build_process("shinra:1:1")],
+          [
+            build_process("shinra:1:1"),
+            build_process("shinra:2:2", dispatched_at: 2_690_883_371.0, group_id: "example_app7_app")
+          ]
+        )
+    end
+
+    it "expect to aggregate only the consumer groups of a single read" do
+      assert_equal(%w[example_app6_app], stats.keys)
+      assert_in_delta(2_690_818_656.575_513, stats["example_app6_app"][:rebalanced_at])
+      assert_equal(%w[default test2 visits], stats["example_app6_app"][:topics].keys)
+    end
+  end
+
+  context "when a consumer group disappears in the second read of the active processes" do
+    before do
+      Karafka::Web::Ui::Models::Processes
+        .stubs(:active)
+        .returns(
+          [
+            build_process("shinra:1:1"),
+            build_process("shinra:2:2", dispatched_at: 2_690_883_371.0, group_id: "example_app7_app")
+          ],
+          [build_process("shinra:1:1")]
+        )
+    end
+
+    it "expect to aggregate only the consumer groups of a single read" do
+      assert_equal(%w[example_app6_app example_app7_app], stats.keys)
+      assert_in_delta(2_690_818_656.575_513, stats["example_app6_app"][:rebalanced_at])
+      assert_in_delta(2_690_818_756.0, stats["example_app7_app"][:rebalanced_at])
+      assert_equal(%w[default test2 visits], stats["example_app7_app"][:topics].keys)
+    end
+  end
+
+  context "when the given processes are not sorted by dispatch time" do
+    it "expect to sort them without reordering the given array and without a second read" do
+      older = build_process("shinra:1:1", dispatched_at: 2_690_883_271.0, partitions_cnt: 1)
+      newer = build_process("shinra:2:2", dispatched_at: 2_690_883_371.0, partitions_cnt: 5)
+      given = [newer, older]
+
+      Karafka::Web::Ui::Models::Processes.expects(:active).never
+
+      stats = described_class.current(state, given)
+
+      assert_equal(5, stats["example_app6_app"][:topics]["default"][:partitions_count])
+      assert_equal([newer, older], given)
+    end
+  end
 end

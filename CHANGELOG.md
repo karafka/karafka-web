@@ -113,6 +113,7 @@
 - [Fix] Show the incompatible command row and page instead of an error when a commands topic message is a tombstone, a non-hash payload or has keys the views cannot read (Pro).
 - [Fix] Name the field before each message in the form errors box on the topic create, topic config and partition increase pages (Pro), so a validation error says which field it refers to.
 - [Fix] Accept partition and topic commands only in processes that own the partition or topic in the command's consumer group, so other processes no longer show them as accepted and later as `rebalance_rejected` or with no result (Pro).
+- [Fix] Stop the Status page and the Health, pause and offset pages (Pro) from failing with a 500 when a consumer group starts or stops reporting while the page loads.
 - [Fix] Show the incompatible command row and page instead of an error when a commands topic message cannot be deserialized, like invalid JSON or a corrupt zlib body (Pro).
 
 ## 1.0.1 (2026-08-24)
