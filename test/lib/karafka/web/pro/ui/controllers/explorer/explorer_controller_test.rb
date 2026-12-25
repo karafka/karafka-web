@@ -432,18 +432,19 @@ describe_current do
       context "when reading the watermark offsets" do
         before do
           produce(topic, "1", partition: 29)
-          offsets = Karafka::Admin.read_watermark_offsets(topic => (0..29).to_a)
+          offsets = Karafka::Admin.read_watermark_offsets(topic => (0..29).to_a).fetch(topic)
 
-          Karafka::Admin
-            .expects(:read_watermark_offsets)
+          Karafka::Admin.expects(:read_watermark_offsets).never
+          Karafka::Web::Ui::Lib::Admin
+            .expects(:with_offsets_reader)
             .once
-            .with({ topic => (0..29).to_a })
+            .with(topic)
             .returns(offsets)
 
           get "explorer/topics/#{topic}"
         end
 
-        it "expect to read all the partitions in one admin call" do
+        it "expect to read all the partitions with one admin client" do
           assert_ok
           assert_body(pagination)
         end

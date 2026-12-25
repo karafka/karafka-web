@@ -31,6 +31,37 @@ module Karafka
               ::Karafka::Admin.read_watermark_offsets(name_or_hash, *partition)
             end
 
+            # Allows for several offsets lookups on many partitions of a topic with one admin client
+            #
+            # @param topic_name [String] name of the topic
+            # @yieldparam reader [Proc] accepts a hash with partitions and their offset
+            #   specifications (`:earliest`, `:latest` or a timestamp in ms) and returns a hash with
+            #   partitions and their offsets (-1 when there is no message for a timestamp)
+            # @return [Object] result of the block
+            # @raise [Web::Errors::Ui::NotFoundError] when the name is not a valid Kafka name
+            def with_offsets_reader(topic_name)
+              validate_topic_name!(topic_name)
+
+              ::Karafka::Admin.with_admin do |admin|
+                reader = lambda do |specs|
+                  partitions = specs.map { |partition, offset| { partition: partition, offset: offset } }
+
+                  admin
+                    .list_offsets({ topic_name => partitions })
+                    .wait(max_wait_timeout_ms: ::Karafka::Admin.max_wait_time)
+                    .offsets
+                    .to_h { |result| [result[:partition], result[:offset]] }
+                end
+
+                # A request with many partitions issued on a client that is still connecting often
+                # has to wait for the periodic (1 second) librdkafka connection check. A tiny first
+                # request is much less likely to hit this.
+                reader.call(0 => :latest)
+
+                yield(reader)
+              end
+            end
+
             # @param topic_name [String] name of the topic
             # @return [Hash] topic details
             # @raise [Web::Errors::Ui::NotFoundError] when the name is not a valid Kafka name

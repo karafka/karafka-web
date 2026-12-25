@@ -11,6 +11,7 @@ describe_current do
       Karafka::Admin.expects(:topic_info).never
       Karafka::Admin.expects(:read_watermark_offsets).never
       Karafka::Admin.expects(:read_topic).never
+      Karafka::Admin.expects(:with_admin).never
     end
 
     it { assert_raises(not_found_error) { admin.topic_info(topic_name) } }
@@ -18,6 +19,7 @@ describe_current do
     it { assert_raises(not_found_error) { admin.read_watermark_offsets(topic_name, 0) } }
     it { assert_raises(not_found_error) { admin.read_watermark_offsets("valid" => [0], topic_name => [0]) } }
     it { assert_raises(not_found_error) { admin.read_topic(topic_name, 0, 1) } }
+    it { assert_raises(not_found_error) { admin.with_offsets_reader(topic_name) { flunk } } }
   end
 
   context "when the topic name is the longest valid one" do
@@ -43,5 +45,30 @@ describe_current do
 
     it { assert_equal([0, 0], admin.read_watermark_offsets(topic, 0)) }
     it { assert_equal({ topic => { 0 => [0, 0] } }, admin.read_watermark_offsets(topic => [0])) }
+  end
+
+  context "when using the offsets reader" do
+    let(:topic) { create_topic(partitions: 2) }
+    let(:now) { Time.at(Time.now.to_i) }
+
+    before do
+      produce(topic, "1", partition: 1, timestamp: now - 10)
+      produce(topic, "2", partition: 1, timestamp: now)
+      produce(topic, "3", partition: 1, timestamp: now + 10)
+      Karafka::Admin.delete_records(topic => [{ partition: 1, offset: 1 }])
+    end
+
+    it "expect to look up offsets by position and by time" do
+      result = admin.with_offsets_reader(topic) do |reader|
+        [
+          reader.call(0 => :earliest, 1 => :earliest),
+          reader.call(0 => :latest, 1 => :latest),
+          reader.call(0 => 0, 1 => (now.to_i * 1_000) + 1),
+          reader.call(1 => (now.to_i + 11) * 1_000)
+        ]
+      end
+
+      assert_equal([{ 0 => 0, 1 => 1 }, { 0 => 0, 1 => 3 }, { 0 => -1, 1 => 2 }, { 1 => -1 }], result)
+    end
   end
 end

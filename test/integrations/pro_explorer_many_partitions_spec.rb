@@ -61,6 +61,21 @@ Karafka::Web.enable!
 
 Karafka::Admin.create_topic(topic_name, 30, 1)
 
+# Right after the creation the broker may not lead all the partitions yet
+ready = false
+deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30
+
+until ready || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+  begin
+    Karafka::Admin.read_watermark_offsets(topic_name => (0..29).to_a)
+    ready = true
+  rescue Rdkafka::RdkafkaError
+    sleep(0.2)
+  end
+end
+
+assert(ready, "Topic partitions should be ready within 30 seconds")
+
 Karafka.producer.produce_many_sync(
   Array.new(5) { |i| { topic: topic_name, partition: 0, payload: i.to_s } }
 )

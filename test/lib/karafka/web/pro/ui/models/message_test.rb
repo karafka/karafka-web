@@ -160,6 +160,68 @@ describe_current do
       it { assert_equal([17, 0], found) }
     end
 
+    # We first read 15 out of 30 partitions with data: every second one, including the last one
+    context "when all the partitions have data" do
+      before { 30.times { |i| produce(topic, "1", partition: i, timestamp: now - 60 + i) } }
+
+      it "expect not to read the partitions that have nothing newer" do
+        read = []
+        iterator = Karafka::Pro::Iterator.new({ topic => { 27 => 0, 29 => 0 } })
+
+        Karafka::Pro::Iterator
+          .expects(:new)
+          .once
+          .with { |topics, **| read = topics.fetch(topic).keys }
+          .returns(iterator)
+
+        assert_equal([29, 0], found)
+        assert_equal((1..29).step(2).to_a, read.sort)
+      end
+
+      context "when the newest message is in a partition that is not read first" do
+        before { produce_many(topic, %w[1 2], partition: 16, timestamp: now) }
+
+        it { assert_equal([16, 2], found) }
+      end
+
+      context "when a not read partition has a message with the same timestamp" do
+        before do
+          produce(topic, "1", partition: 29, timestamp: now)
+          produce(topic, "1", partition: 28, timestamp: now)
+        end
+
+        it { assert_equal([28, 1], found) }
+      end
+
+      context "when a not read partition has the same timestamp but loses the tie" do
+        before do
+          produce(topic, "1", partition: 1, timestamp: now)
+          produce(topic, "1", partition: 2, timestamp: now)
+        end
+
+        it "expect not to read it" do
+          iterator = Karafka::Pro::Iterator.new({ topic => { 1 => 0, 29 => 0 } })
+          Karafka::Pro::Iterator.expects(:new).once.returns(iterator)
+
+          assert_equal([1, 1], found)
+        end
+      end
+
+      context "when a partition with older data ends with transaction markers" do
+        before do
+          produce(topic, "1", partition: 27, type: :transactional, timestamp: now)
+          produce(topic, "1", partition: 29, timestamp: now + 600)
+        end
+
+        it "expect not to look further back in it" do
+          iterator = Karafka::Pro::Iterator.new({ topic => { 27 => 2, 29 => 0 } })
+          Karafka::Pro::Iterator.expects(:new).once.returns(iterator)
+
+          assert_equal([29, 1], found)
+        end
+      end
+    end
+
     context "when messages have equal timestamps" do
       let(:partitions_ids) { [4, 20] }
 
@@ -179,11 +241,24 @@ describe_current do
       before do
         produce(topic, "1", partition: 3, timestamp: now - 10)
         produce(topic, "1", partition: 3, timestamp: now)
-        produce(topic, "1", partition: 3, timestamp: now - 5)
+        produce_many(topic, %w[1 2 3], partition: 3, timestamp: now - 5)
         produce(topic, "1", partition: 4, timestamp: now + 5)
       end
 
       it { assert_equal([3, 1], found) }
+    end
+
+    context "when an old message of a partition has a timestamp from the future" do
+      let(:partitions_ids) { [3] }
+
+      before do
+        produce(topic, "1", partition: 3, timestamp: now + 600)
+        produce_many(topic, Array.new(30, "1"), partition: 3, timestamp: now)
+      end
+
+      it "expect to compare only the messages from the end of the partition" do
+        assert_equal([3, 30], found)
+      end
     end
 
     context "when the partition with the newest message ends with transaction markers" do
@@ -222,7 +297,7 @@ describe_current do
 
         it "expect to stop once the whole partition was checked" do
           iterator = Karafka::Pro::Iterator.new({ topic => { 29 => 1 } })
-          Karafka::Pro::Iterator.expects(:new).once.with({ topic => { 29 => 1 } }).returns(iterator)
+          Karafka::Pro::Iterator.expects(:new).once.returns(iterator)
 
           assert_nil(result)
         end
@@ -233,12 +308,15 @@ describe_current do
       let(:partitions_ids) { [0] }
 
       before do
-        produce_many(topic, %w[1 2 3], partition: 0, timestamp: now)
+        produce(topic, "1", partition: 0, timestamp: now)
 
-        Karafka::Admin
-          .stubs(:read_watermark_offsets)
-          .with({ topic => [0] })
-          .returns(topic => { 0 => [0, 1] })
+        iterator = Karafka::Pro::Iterator.new({ topic => { 0 => 0 } })
+        produced = nil
+
+        Karafka::Pro::Iterator
+          .stubs(:new)
+          .with { produced ||= produce_many(topic, %w[2 3], partition: 0, timestamp: now) }
+          .returns(iterator)
       end
 
       it "expect not to follow them" do
