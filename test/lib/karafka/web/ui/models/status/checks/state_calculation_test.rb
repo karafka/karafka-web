@@ -85,5 +85,34 @@ describe_current do
         assert_equal(:success, result.status)
       end
     end
+
+    context "when a consumer group appears in the second read of the active processes" do
+      # @return [Karafka::Web::Ui::Models::Process] process from a fresh copy of the reports
+      #   fixture, reporting only the given consumer group when one is given
+      def build_process(group_id = nil)
+        report = Fixtures.consumers_reports_json
+
+        if group_id
+          consumer_group = report[:consumer_groups].delete(:example_app6_app)
+          consumer_group[:id] = group_id
+          report[:consumer_groups] = { group_id => consumer_group }
+        end
+
+        Karafka::Web::Ui::Models::Process.new(report)
+      end
+
+      before do
+        Karafka::Web::Ui::Models::Processes
+          .stubs(:active)
+          .returns([build_process], [build_process, build_process("example_app7_app")])
+      end
+
+      it "expect to aggregate only the processes of a single read" do
+        result = check.call
+
+        assert_equal(:failure, result.status)
+        assert_equal(%w[default test2 visits], context.subscriptions)
+      end
+    end
   end
 end

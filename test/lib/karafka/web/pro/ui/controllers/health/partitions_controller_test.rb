@@ -46,6 +46,23 @@ describe_current do
     ]
   end
 
+  # Builds an active process from a fresh copy of the reports fixture, reporting only the given
+  # consumer group when one is given.
+  #
+  # @param group_id [String, nil]
+  # @return [Karafka::Web::Ui::Models::Process]
+  def build_process(group_id = nil)
+    report = Fixtures.consumers_reports_json
+
+    if group_id
+      consumer_group = report[:consumer_groups].delete(:example_app6_app)
+      consumer_group[:id] = group_id
+      report[:consumer_groups] = { group_id => consumer_group }
+    end
+
+    Karafka::Web::Ui::Models::Process.new(report)
+  end
+
   context "when visiting a topic without a lens" do
     before { get "health/topics/example_app6_app/default" }
 
@@ -270,6 +287,23 @@ describe_current do
         assert_body('class="btn btn-warning btn-sm btn-disabled"')
         refute_body("pause/new")
         assert_body('title="Commanding is disabled in the Web UI configuration"')
+      end
+    end
+
+    context "when a consumer group appears in the second read of the active processes" do
+      before do
+        Karafka::Web::Ui::Models::Processes
+          .stubs(:active)
+          .returns([build_process], [build_process, build_process("example_app7_app")])
+
+        get "health/topics/example_app6_app/default/overview"
+
+        Karafka::Web::Ui::Models::Processes.unstub(:active)
+      end
+
+      it "expect the overview to render when a group appears in a second read" do
+        assert_ok
+        assert_body("example_app6_app")
       end
     end
 
