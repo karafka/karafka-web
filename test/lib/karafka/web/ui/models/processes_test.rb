@@ -188,5 +188,44 @@ describe_current do
         assert_empty(processes)
       end
     end
+
+    context "when a report at or below the highest registered offset is not registered" do
+      before do
+        state[:processes][:"shinra:1:1"][:offset] =
+          produce(reports_topic, report.to_json, key: "shinra:1:1").offset
+
+        # A report ingest already passed on, sitting between the two registered offsets
+        produce(reports_topic, { invalid: true }.to_json, key: "gap:1:1")
+
+        second = Fixtures.consumers_reports_json
+        second[:process][:id] = "shinra:2:2"
+
+        state[:processes][:"shinra:2:2"][:offset] =
+          produce(reports_topic, second.to_json, key: "shinra:2:2").offset
+
+        Karafka::Web::Tracking::Consumers::ReportSchema.expects(:renderable?).never
+      end
+
+      it "expect to skip it without reading its payload" do
+        assert_equal(["shinra:1:1", "shinra:2:2"], processes.map(&:id))
+      end
+    end
+
+    context "when a report is above the highest registered offset" do
+      before do
+        state[:processes].delete(:"shinra:2:2")
+
+        state[:processes][:"shinra:1:1"][:offset] =
+          produce(reports_topic, report.to_json, key: "shinra:1:1").offset
+
+        produce(reports_topic, report.to_json, key: "new:1:1")
+
+        Karafka::Web::Tracking::Consumers::ReportSchema.expects(:renderable?).returns(false)
+      end
+
+      it "expect to validate it" do
+        assert_equal(["shinra:1:1"], processes.map(&:id))
+      end
+    end
   end
 end
