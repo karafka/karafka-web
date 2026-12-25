@@ -295,42 +295,17 @@ describe_current do
       end
     end
 
-    context "when an unregistered report is newer than the highest registered one" do
-      before do
-        # A producer whose clock runs ahead: its report sits between two registered ones but
-        # is newer than the highest of them, so the skip does not fire and it gets validated
-        newer = Fixtures.consumers_reports_json
-        newer[:process][:id] = "new:1:1"
-
-        second = Fixtures.consumers_reports_json
-        second[:process][:id] = "shinra:2:2"
-
-        old = Time.now - 3_600
-
-        state[:processes][:"shinra:1:1"][:offset] =
-          produce(reports_topic, report.to_json, key: "shinra:1:1", timestamp: old).offset
-
-        produce(reports_topic, newer.to_json, key: "new:1:1")
-
-        state[:processes][:"shinra:2:2"][:offset] =
-          produce(reports_topic, second.to_json, key: "shinra:2:2", timestamp: old).offset
-      end
-
-      it "expect to validate it instead of skipping" do
-        assert_equal(%w[new:1:1 shinra:1:1 shinra:2:2], processes.map(&:id))
-      end
-    end
-
-    context "when an unregistered report below the highest registered one is newer and invalid" do
+    context "when an unregistered report below the highest registered one has a clock ahead" do
       before do
         old = Time.now - 3_600
 
         state[:processes][:"shinra:1:1"][:offset] =
           produce(reports_topic, report.to_json, key: "shinra:1:1", timestamp: old).offset
 
-        # A report with a fast clock between the two registered offsets: newer than the
-        # highest registered one, so it is validated and, being invalid, stays hidden
-        produce(reports_topic, { invalid: true }.to_json, key: "gap:1:1")
+        # A producer whose clock runs ahead: its report sits between the two registered ones
+        # and is newer than the report at the highest registered offset. The skip does not
+        # look at timestamps, so it is skipped without reading its payload
+        produce(reports_topic, "not json", key: "gap:1:1")
 
         second = Fixtures.consumers_reports_json
         second[:process][:id] = "shinra:2:2"
@@ -338,10 +313,10 @@ describe_current do
         state[:processes][:"shinra:2:2"][:offset] =
           produce(reports_topic, second.to_json, key: "shinra:2:2", timestamp: old).offset
 
-        Karafka::Web::Tracking::Consumers::ReportSchema.expects(:renderable?).returns(false)
+        Karafka::Web::Tracking::Consumers::ReportSchema.expects(:renderable?).never
       end
 
-      it "expect to validate it and keep it hidden" do
+      it "expect to skip it without reading its payload" do
         assert_equal(["shinra:1:1", "shinra:2:2"], processes.map(&:id))
       end
     end

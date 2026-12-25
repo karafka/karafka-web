@@ -75,8 +75,7 @@ module Karafka
             #   registered offset whose own offset is not registered was superseded, rejected or
             #   has expired: we skip it before its payload is read. Without a report at that offset
             #   in the read messages (a recreated reports topic) nothing is skipped, so new
-            #   processes stay visible. A report newer than the one at that offset is validated, so
-            #   a sender whose clock runs ahead only costs that validation.
+            #   processes stay visible.
             def squash_processes_data(processes, registered)
               seen = {}
               accepted = registered.each_value.to_h { |process| [process[:offset], true] }
@@ -89,8 +88,7 @@ module Karafka
                 # Ingest already decided on it: superseded, rejected or expired
                 next false if ingested_at &&
                   message.offset <= ingested_until &&
-                  !accepted.key?(message.offset) &&
-                  message.timestamp <= ingested_at
+                  !accepted.key?(message.offset)
                 next false unless usable?(message, registered)
 
                 seen[message.key] = true
