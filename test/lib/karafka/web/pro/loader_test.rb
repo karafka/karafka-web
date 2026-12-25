@@ -54,17 +54,23 @@ describe_current do
 
   # Pro integration scenarios run only with a Pro license and must carry the same license
   # header as the Pro code. The full header text is compared, so a tampered header fails too.
+  # A Pro scenario is recognised by its pro_ prefix or by the license token it reads, so a
+  # Pro scenario without the prefix cannot escape the check.
   loader_src = File.read(Karafka::Web.gem_root.join("lib", "karafka", "web", "pro", "loader.rb"))
   license_header = loader_src[
     /^# Karafka Pro - Source Available Commercial Software.*?# Contact: contact@karafka\.io$/m
   ]
 
-  pro_integrations = Dir[Karafka::Web.gem_root.join("test", "integrations", "pro_*.rb")]
+  pro_integrations = Dir[Karafka::Web.gem_root.join("test", "integrations", "*.rb")].select do |file|
+    File.basename(file).start_with?("pro_") ||
+      File.read(file).include?("KARAFKA_PRO_LICENSE_TOKEN")
+  end
 
   it "finds Pro integration scenarios to check" do
     refute_empty(
       pro_integrations,
-      "No Pro integration scenarios found. Pro scenarios must be named pro_*.rb."
+      "No Pro integration scenarios found. A Pro scenario needs the pro_ prefix or the " \
+      "KARAFKA_PRO_LICENSE_TOKEN."
     )
   end
 
