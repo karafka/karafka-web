@@ -491,9 +491,10 @@ describe_current do
         produce(states_topic, Fixtures.consumers_states_file)
         produce(metrics_topic, Fixtures.consumers_metrics_file)
 
-        # Create report with incompatible schema version
+        # Create report with incompatible schema version. It must stay a well formed version:
+        # a malformed one is rejected at ingest and never listed at all
         parsed = JSON.parse(Fixtures.consumers_reports_file)
-        parsed["schema_version"] = "incompatible_version"
+        parsed["schema_version"] = "1.7.0"
         cg = parsed["consumer_groups"]["example_app6_app"]["subscription_groups"]["c4ca4238a0b9_0"]
         cg["topics"][reports_topic] = cg["topics"]["default"]
         cg["topics"][reports_topic]["name"] = reports_topic
