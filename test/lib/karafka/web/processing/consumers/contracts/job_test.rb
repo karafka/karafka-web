@@ -24,6 +24,12 @@ describe_current do
     it { assert(contract.call(job).success?) }
   end
 
+  context "when it is a pending job" do
+    before { job[:status] = "pending" }
+
+    it { assert(contract.call(job).success?) }
+  end
+
   context "when it has extra keys the views do not read" do
     before { job.merge!(processing_lag: 0, consumption_lag: 250) }
 
@@ -60,11 +66,15 @@ describe_current do
     [:partition, "2"],
     [:first_offset, 1.5],
     [:last_offset, nil],
+    [:last_offset, "x"],
+    [:committed_offset, nil],
     [:committed_offset, "327358"],
+    [:messages, nil],
     [:messages, 3.5],
     [:updated_at, "1690883271"],
     [:status, :running],
     [:type, nil],
+    [:type, :consume],
     [:tags, nil],
     [:tags, "x"]
   ].each do |key, value|
