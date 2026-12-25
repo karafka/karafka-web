@@ -75,6 +75,32 @@ describe_current do
     end
   end
 
+  describe "#readable?" do
+    it "accepts a missing version, it marks a legacy report" do
+      assert(described_class.readable?(nil))
+    end
+
+    it "accepts an empty version" do
+      assert(described_class.readable?(""))
+    end
+
+    it "accepts a well formed version" do
+      assert(described_class.readable?("1.8"))
+    end
+
+    it "rejects a non string version" do
+      refute(described_class.readable?(2))
+    end
+
+    it "rejects a malformed version" do
+      refute(described_class.readable?("not a version"))
+    end
+
+    it "rejects a version with a trailing separator" do
+      refute(described_class.readable?("1.8.0-"))
+    end
+  end
+
   describe "#renderable?" do
     let(:report) { Fixtures.consumers_reports_json }
 
@@ -124,10 +150,22 @@ describe_current do
         assert(described_class.renderable?(report))
       end
 
-      it "accepts it with a malformed schema version" do
+      it "rejects it with a malformed schema version" do
         report[:schema_version] = "incompatible_version"
 
-        assert(described_class.renderable?(report))
+        refute(described_class.renderable?(report))
+      end
+
+      it "rejects it with a non string schema version" do
+        report[:schema_version] = 2
+
+        refute(described_class.renderable?(report))
+      end
+
+      it "rejects it with a version with a trailing separator" do
+        report[:schema_version] = "1.8.0-"
+
+        refute(described_class.renderable?(report))
       end
 
       it "rejects it with an older schema and no process id" do

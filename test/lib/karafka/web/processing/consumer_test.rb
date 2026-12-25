@@ -342,6 +342,18 @@ describe_current do
       end
     end
 
+    context "when a message payload is not a hash" do
+      let(:messages) { [stub(payload: "x", offset: 100)] }
+
+      it "filters it out without crashing or rejecting" do
+        state_aggregator.expects(:add).never
+        state_aggregator.expects(:add_rejection).never
+        metrics_aggregator.expects(:add_report).never
+
+        consumer.consume
+      end
+    end
+
     context "when handling periodic flush" do
       let(:msg) do
         stub(payload: {

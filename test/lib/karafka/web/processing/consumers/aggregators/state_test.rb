@@ -62,9 +62,52 @@ describe_current do
       assert_equal(2, rejections.first[:offset])
     end
 
-    it "drops rejections older than the ttl" do
+    it "does not record the same rejection twice" do
       state_aggregator.add_rejection(report, 100, errors)
-      state_aggregator.to_h[:rejected_reports].last[:rejected_at] -= 60
+      state_aggregator.add_rejection(report, 100, errors)
+
+      assert_equal(1, state_aggregator.to_h[:rejected_reports].size)
+    end
+
+    it "records a rejection at a stored offset when the report time differs" do
+      state_aggregator.add_rejection(report, 100, errors)
+      newer = report.merge(dispatched_at: report[:dispatched_at] + 60)
+      state_aggregator.add_rejection(newer, 100, errors)
+
+      assert_equal(2, state_aggregator.to_h[:rejected_reports].size)
+    end
+
+    it "records a rejection of another process at a stored offset" do
+      state_aggregator.add_rejection(report, 100, errors)
+      other = { process: { id: "process-5678" }, dispatched_at: report[:dispatched_at] }
+      state_aggregator.add_rejection(other, 100, errors)
+
+      assert_equal(2, state_aggregator.to_h[:rejected_reports].size)
+    end
+
+    it "records the time of the rejection" do
+      started_at = Time.now.to_f
+      state_aggregator.add_rejection(report, 100, errors)
+      ended_at = Time.now.to_f
+
+      rejected_at = state_aggregator.to_h[:rejected_reports].last[:rejected_at]
+
+      assert(rejected_at >= started_at)
+      assert(rejected_at <= ended_at)
+    end
+
+    it "keeps rejections not older than the ttl" do
+      ttl = Karafka::Web.config.ttl / 1_000.0
+      state_aggregator.add_rejection(report, 100, errors)
+      state_aggregator.to_h[:rejected_reports].last[:rejected_at] -= ttl - 1
+
+      assert_equal(1, state_aggregator.to_h[:rejected_reports].size)
+    end
+
+    it "drops rejections older than the ttl" do
+      ttl = Karafka::Web.config.ttl / 1_000.0
+      state_aggregator.add_rejection(report, 100, errors)
+      state_aggregator.to_h[:rejected_reports].last[:rejected_at] -= ttl + 1
 
       assert_empty(state_aggregator.to_h[:rejected_reports])
     end

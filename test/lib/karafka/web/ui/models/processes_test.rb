@@ -194,8 +194,9 @@ describe_current do
         state[:processes][:"shinra:1:1"][:offset] =
           produce(reports_topic, report.to_json, key: "shinra:1:1").offset
 
-        # A report ingest already passed on, sitting between the two registered offsets
-        produce(reports_topic, { invalid: true }.to_json, key: "gap:1:1")
+        # A report ingest already passed on, sitting between the two registered offsets. It is
+        # not even valid json, so the test fails if anything reads its payload
+        produce(reports_topic, "not json", key: "gap:1:1")
 
         second = Fixtures.consumers_reports_json
         second[:process][:id] = "shinra:2:2"
@@ -224,6 +225,21 @@ describe_current do
       end
 
       it "expect to validate it" do
+        assert_equal(["shinra:1:1"], processes.map(&:id))
+      end
+    end
+
+    context "when a report above the highest registered offset is not a hash" do
+      before do
+        state[:processes].delete(:"shinra:2:2")
+
+        state[:processes][:"shinra:1:1"][:offset] =
+          produce(reports_topic, report.to_json, key: "shinra:1:1").offset
+
+        produce(reports_topic, '"x"', key: "new:1:1")
+      end
+
+      it "expect to skip it without crashing" do
         assert_equal(["shinra:1:1"], processes.map(&:id))
       end
     end

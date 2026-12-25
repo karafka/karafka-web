@@ -71,10 +71,23 @@ module Karafka
             def add_rejection(report, offset, errors)
               process = report[:process]
               process_id = process[:id] if process.is_a?(Hash) && process[:id].is_a?(String)
+              dispatched_at = report[:dispatched_at]
+
+              # A clean restart replays the reports of the last window whose offset commit did
+              # not reach Kafka, so the same rejection can arrive again. Storing it twice would
+              # push other rejections out of the kept slots and renew their time. The report time
+              # is compared too because a recreated reports topic starts from offset 0 again and
+              # its new reports can reuse offsets of stored rejections.
+              return if rejections.any? do |rejection|
+                rejection[:offset] == offset &&
+                  rejection[:process_id] == process_id &&
+                  rejection[:dispatched_at] == dispatched_at
+              end
 
               rejections << {
                 process_id: process_id,
                 offset: offset,
+                dispatched_at: dispatched_at,
                 errors: errors.first(MAX_REJECTION_ERRORS).to_h do |key, message|
                   [key.to_s, message.to_s]
                 end,

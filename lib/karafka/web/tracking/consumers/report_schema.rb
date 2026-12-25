@@ -42,6 +42,20 @@ module Karafka
               version == ::Karafka::Web::Schemas::CONSUMERS_REPORTS_VERSION
             end
 
+            # @param version [String, nil] schema version of a consumers report
+            # @return [Boolean] can the version be compared at all
+            #
+            # @note A missing version is readable: it marks a legacy report. Ingest rejects
+            #   unreadable versions before the schema comparison and `renderable?` refuses
+            #   them, so the rule lives in one place and the UI never shows a report that
+            #   ingest would not accept.
+            def readable?(version)
+              return true if version.nil?
+              return false unless version.is_a?(String)
+
+              ::Gem::Version.correct?(version)
+            end
+
             # Tells whether a deserialized consumers report is usable. The reports topic also
             # holds reports that the processing rejected, so only reports passing the same ingest
             # contracts are usable
@@ -50,6 +64,7 @@ module Karafka
             # @return [Boolean] can we use this report
             def renderable?(report)
               return false unless report.is_a?(Hash)
+              return false unless readable?(report[:schema_version])
 
               contract = if current?(report[:schema_version])
                 Processing::Consumers::Contracts::Report

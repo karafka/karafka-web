@@ -144,15 +144,9 @@ module Karafka
         end
 
         # @param report [Hash] consumer report
-        # @return [Boolean] can the schema manager compare the report schema version. A missing
-        #   version is readable, as it marks a legacy report.
+        # @return [Boolean] can the schema manager compare the report schema version
         def schema_version_readable?(report)
-          schema_version = report[:schema_version]
-
-          return true if schema_version.nil?
-          return false unless schema_version.is_a?(String)
-
-          ::Gem::Version.correct?(schema_version)
+          Tracking::Consumers::ReportSchema.readable?(report[:schema_version])
         end
 
         # Runs the older schema migrations, which expect the Ruby report shape, so a malformed

@@ -10,8 +10,13 @@ describe_current do
       topic: "orders",
       partition: 2,
       first_offset: 327_359,
+      last_offset: 327_361,
+      committed_offset: 327_358,
+      messages: 3,
       updated_at: 1_690_883_271.534,
-      status: "running"
+      status: "running",
+      type: "consume",
+      tags: %w[active_job VisitorsJob]
     }
   end
 
@@ -19,8 +24,8 @@ describe_current do
     it { assert(contract.call(job).success?) }
   end
 
-  context "when it has the Ruby tracking extra keys" do
-    before { job.merge!(type: "consume", tags: %w[active_job], messages: 3) }
+  context "when it has extra keys the views do not read" do
+    before { job.merge!(processing_lag: 0, consumption_lag: 250) }
 
     it { assert(contract.call(job).success?) }
   end
@@ -37,7 +42,10 @@ describe_current do
     it { assert(contract.call(job).success?) }
   end
 
-  %i[consumer consumer_group topic partition first_offset updated_at status].each do |key|
+  %i[
+    consumer consumer_group topic partition first_offset last_offset
+    committed_offset messages updated_at status type tags
+  ].each do |key|
     context "when #{key} is missing" do
       before { job.delete(key) }
 
@@ -45,19 +53,31 @@ describe_current do
     end
   end
 
-  {
-    consumer: :OrdersConsumer,
-    consumer_group: nil,
-    topic: 1,
-    partition: "2",
-    first_offset: 1.5,
-    updated_at: "1690883271",
-    status: :running
-  }.each do |key, value|
+  [
+    [:consumer, :OrdersConsumer],
+    [:consumer_group, nil],
+    [:topic, 1],
+    [:partition, "2"],
+    [:first_offset, 1.5],
+    [:last_offset, nil],
+    [:committed_offset, "327358"],
+    [:messages, 3.5],
+    [:updated_at, "1690883271"],
+    [:status, :running],
+    [:type, nil],
+    [:tags, nil],
+    [:tags, "x"]
+  ].each do |key, value|
     context "when #{key} is #{value.inspect}" do
       before { job[key] = value }
 
       it { assert_equal([key], contract.call(job).errors.keys) }
     end
+  end
+
+  context "when tags holds a non string" do
+    before { job[:tags] = [nil] }
+
+    it { assert_equal([:tags], contract.call(job).errors.keys) }
   end
 end

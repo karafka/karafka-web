@@ -14,8 +14,13 @@ module Karafka
             required(:topic) { |val| val.is_a?(String) }
             required(:partition) { |val| val.is_a?(Integer) }
             required(:first_offset) { |val| val.is_a?(Integer) }
+            required(:last_offset) { |val| val.is_a?(Integer) }
+            required(:committed_offset) { |val| val.is_a?(Integer) }
+            required(:messages) { |val| val.is_a?(Integer) }
             required(:updated_at) { |val| val.is_a?(Numeric) }
             required(:status) { |val| val.is_a?(String) }
+            required(:type) { |val| val.is_a?(String) }
+            required(:tags) { |val| val.is_a?(Array) && val.all?(String) }
           end
         end
       end

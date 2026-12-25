@@ -118,7 +118,10 @@ describe_current do
   end
 
   context "when validating the jobs" do
-    %i[consumer consumer_group topic partition first_offset updated_at status].each do |key|
+    %i[
+      consumer consumer_group topic partition first_offset last_offset
+      committed_offset messages updated_at status type tags
+    ].each do |key|
       context "when job #{key} is missing" do
         before { report[:jobs].first.delete(key) }
 

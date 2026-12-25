@@ -105,9 +105,11 @@ module Karafka
             #   so they are always checked.
             #
             # @note A state written before ingest started validating reports holds offsets of
-            #   reports that were never validated. Trusting them until the next report of each
-            #   process shows exactly what the UI showed before reports were validated at all
-            #   and heals itself with the next accepted report of each process.
+            #   reports that were never validated. Trusting them matches what the UI showed
+            #   before reports were validated at all: a process that sends a valid report
+            #   heals with it, while a process whose reports ingest keeps rejecting shows its
+            #   last registered report until the ttl evicts it, exactly like before this
+            #   validation existed.
             def usable?(message, registered)
               report = message.payload
 
