@@ -137,4 +137,113 @@ describe_current do
       end
     end
   end
+
+  describe "#recent" do
+    let(:result) { described_class.recent(topic, partitions_ids) }
+    let(:found) { [result.partition, result.offset] }
+
+    let(:topic) { create_topic(partitions: 30) }
+    let(:partitions_ids) { (0..29).to_a }
+    let(:now) { Time.at(Time.now.to_i) }
+
+    context "when there is no data in any of the partitions" do
+      it { assert_nil(result) }
+    end
+
+    context "when a partition with fewer messages has the newest one" do
+      before do
+        produce_many(topic, Array.new(5, "1"), partition: 0, timestamp: now - 10)
+        produce(topic, "1", partition: 17, timestamp: now)
+        produce(topic, "1", partition: 29, timestamp: now - 5)
+      end
+
+      it { assert_equal([17, 0], found) }
+    end
+
+    context "when messages have equal timestamps" do
+      let(:partitions_ids) { [4, 20] }
+
+      before do
+        produce_many(topic, %w[1 2], partition: 20, timestamp: now)
+        produce_many(topic, %w[1 2 3], partition: 4, timestamp: now)
+      end
+
+      it "expect to pick the highest offset of the lowest partition" do
+        assert_equal([4, 2], found)
+      end
+    end
+
+    context "when the newest message of a single partition is not the last one" do
+      let(:partitions_ids) { [3] }
+
+      before do
+        produce(topic, "1", partition: 3, timestamp: now - 10)
+        produce(topic, "1", partition: 3, timestamp: now)
+        produce(topic, "1", partition: 3, timestamp: now - 5)
+        produce(topic, "1", partition: 4, timestamp: now + 5)
+      end
+
+      it { assert_equal([3, 1], found) }
+    end
+
+    context "when the partition with the newest message ends with transaction markers" do
+      before do
+        produce(topic, "1", partition: 0, timestamp: now - 10)
+
+        # Each of the transactions leaves its own marker after the message
+        produce(topic, "1", partition: 29, type: :transactional, timestamp: now)
+
+        10.times do
+          PRODUCERS.transactional.transaction do
+            PRODUCERS.transactional.produce_sync(
+              topic: topic, payload: "1", partition: 29, timestamp: now + 5
+            )
+            raise(WaterDrop::AbortTransaction)
+          end
+        end
+      end
+
+      it "expect to look further back in this partition" do
+        assert_equal([29, 0], found)
+      end
+    end
+
+    context "when a partition has only transaction markers left" do
+      before do
+        produce(topic, "1", partition: 1, timestamp: now)
+        produce(topic, "1", partition: 29, type: :transactional, timestamp: now)
+        Karafka::Admin.delete_records(topic => [{ partition: 29, offset: 1 }])
+      end
+
+      it { assert_equal([1, 0], found) }
+
+      context "when we look only in this partition" do
+        let(:partitions_ids) { [29] }
+
+        it "expect to stop once the whole partition was checked" do
+          iterator = Karafka::Pro::Iterator.new({ topic => { 29 => 1 } })
+          Karafka::Pro::Iterator.expects(:new).once.with({ topic => { 29 => 1 } }).returns(iterator)
+
+          assert_nil(result)
+        end
+      end
+    end
+
+    context "when messages are produced after the watermark offsets were read" do
+      let(:partitions_ids) { [0] }
+
+      before do
+        produce_many(topic, %w[1 2 3], partition: 0, timestamp: now)
+
+        Karafka::Admin
+          .stubs(:read_watermark_offsets)
+          .with({ topic => [0] })
+          .returns(topic => { 0 => [0, 1] })
+      end
+
+      it "expect not to follow them" do
+        assert_equal([0, 0], found)
+      end
+    end
+  end
 end
