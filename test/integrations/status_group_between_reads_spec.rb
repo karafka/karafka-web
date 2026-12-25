@@ -1,10 +1,9 @@
 # frozen_string_literal: true
 
 # Verifies that the Status page renders 200 when a second consumer group starts reporting between
-# the reports-topic reads of one request. The broken code read the active processes twice for the
-# Health data, so a group the second read saw and the first had not raised NoMethodError (500).
-# The second group's report is produced from a hook on the reports-topic read, right after the
-# first Health read, so the race window is hit on every run.
+# the reports-topic reads of one request. The second group's report is produced from a hook on
+# the reports-topic read, right after the first Health read, so the race window is hit on every
+# run.
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092).
 
