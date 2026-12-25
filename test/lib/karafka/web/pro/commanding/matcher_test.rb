@@ -88,6 +88,33 @@ describe_current do
     it { refute(matcher.matches?(msg)) }
   end
 
+  context "when matchers is an empty array" do
+    let(:message_key) { nil }
+    let(:message_payload) do
+      { type: "request", schema_version: schema_version, matchers: [] }
+    end
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when matchers is a non-empty array" do
+    let(:message_key) { nil }
+    let(:message_payload) do
+      { type: "request", schema_version: schema_version, matchers: [process_id] }
+    end
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when matchers is a string" do
+    let(:message_key) { nil }
+    let(:message_payload) do
+      { type: "request", schema_version: schema_version, matchers: process_id }
+    end
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
   describe "matchers filtering" do
     let(:message_key) { nil }
 

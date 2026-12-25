@@ -61,6 +61,12 @@ module Karafka
           # @param message [Karafka::Messages::Message] message with command
           # @return [Boolean] is this message dedicated to current process and is actionable
           def matches?(message)
+            # A foreign or hand-made message can carry matchers in a shape the sub-matchers
+            # cannot read (e.g. an Array, on which their dig raises). Such a message is never
+            # actionable and is rejected here so it cannot raise in every sub-matcher.
+            matchers = message.payload[:matchers]
+            return false unless matchers.nil? || matchers.is_a?(Hash)
+
             self
               .class
               .matcher_classes
