@@ -46,6 +46,23 @@ describe_current do
     ]
   end
 
+  # Builds an active process from a fresh copy of the reports fixture, reporting only the given
+  # consumer group when one is given.
+  #
+  # @param group_id [String, nil]
+  # @return [Karafka::Web::Ui::Models::Process]
+  def build_process(group_id = nil)
+    report = Fixtures.consumers_reports_json
+
+    if group_id
+      consumer_group = report[:consumer_groups].delete(:example_app6_app)
+      consumer_group[:id] = group_id
+      report[:consumer_groups] = { group_id => consumer_group }
+    end
+
+    Karafka::Web::Ui::Models::Process.new(report)
+  end
+
   describe "health/ path redirect" do
     context "when visiting the health/ path without a sub-page" do
       before { get "health" }
@@ -319,6 +336,24 @@ describe_current do
         before { get "health/topics?sort=lag+desc" }
 
         it { assert_ok }
+      end
+    end
+
+    context "when a consumer group appears in the second read of the active processes" do
+      before do
+        Karafka::Web::Ui::Models::Processes
+          .stubs(:active)
+          .returns([build_process], [build_process, build_process("example_app7_app")])
+
+        get "health/topics"
+
+        Karafka::Web::Ui::Models::Processes.unstub(:active)
+      end
+
+      it "expect to render only the consumer groups of a single read" do
+        assert_ok
+        assert_body("example_app6_app")
+        refute_body("example_app7_app")
       end
     end
 
