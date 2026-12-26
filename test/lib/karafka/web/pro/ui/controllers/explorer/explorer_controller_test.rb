@@ -328,6 +328,128 @@ describe_current do
         refute_body(disabled_action(topic_no_data))
       end
     end
+
+    context "when topic has more partitions than fit on a page" do
+      let(:partitions) { 30 }
+      let(:no_data_on_page) { "This page does not contain any data from its partitions" }
+      let(:next_page_link) { %r{href="[^"]*page=(\d+)">\s*<span>Next} }
+
+      # Follows the Next links from the first page, as a user does
+      let(:walked_pages) do
+        pages = []
+        path = "explorer/topics/#{topic}"
+
+        while path && pages.size < 20
+          get path
+
+          assert_ok
+
+          pages << body.scan(%r{/explorer/topics/#{topic}/(\d+)/(\d+)"}).uniq
+          next_page = body[next_page_link, 1].to_i
+          path = (next_page > pages.size) ? "explorer/topics/#{topic}?page=#{next_page}" : nil
+        end
+
+        pages
+      end
+
+      context "when none of the partitions has data" do
+        it "expect to report an empty topic without links to other pages" do
+          ["", "?page=2"].each do |page|
+            get "explorer/topics/#{topic}#{page}"
+
+            assert_ok
+            assert_body(topic_no_data)
+            assert_body(disabled_action(topic_no_data))
+            refute_body(search_button)
+            refute_body(no_data_on_page)
+            refute_match(/page=[3-9]/, body)
+          end
+        end
+      end
+
+      context "when all the messages were deleted" do
+        before do
+          produce_many(topic, %w[1 2 3], partition: 29)
+          Karafka::Admin.delete_records(topic => [{ partition: 29, offset: 3 }])
+          get "explorer/topics/#{topic}"
+        end
+
+        it do
+          assert_ok
+          assert_body(topic_no_data)
+          refute_body(search_button)
+          refute_body(pagination)
+        end
+      end
+
+      context "when only the last partition has data" do
+        before { produce(topic, "1", partition: 29) }
+
+        it "expect the first page to lead to the data instead of reporting an empty topic" do
+          get "explorer/topics/#{topic}"
+
+          assert_ok
+          assert_body(no_data_on_page)
+          assert_body(search_button)
+          assert_body(pagination)
+          refute_body(topic_no_data)
+          assert_equal([[], [%w[29 0]]], walked_pages)
+        end
+      end
+
+      context "when the partitions have uneven data and non-zero low watermarks" do
+        before do
+          produce_many(topic, Array.new(7, "1"), partition: 0)
+          produce_many(topic, Array.new(110, "1"), partition: 29)
+          Karafka::Admin.delete_records(
+            topic => [{ partition: 0, offset: 2 }, { partition: 29, offset: 10 }]
+          )
+        end
+
+        it "expect to reach every message once by the next page links" do
+          expected = (2..6).map { |i| ["0", i.to_s] } + (10..109).map { |i| ["29", i.to_s] }
+
+          assert_equal([5, 25, 0, 25, 0, 25, 0, 25], walked_pages.map(&:size))
+          assert_equal(expected.sort, walked_pages.flatten(1).sort)
+        end
+      end
+
+      context "when we request a page above available elements" do
+        before do
+          produce(topic, "1", partition: 29)
+          get "explorer/topics/#{topic}?page=100"
+        end
+
+        it do
+          assert_ok
+          assert_body(no_meaningful_results)
+          assert_body(search_button)
+          refute_body(no_data_on_page)
+          refute_body(topic_no_data)
+        end
+      end
+
+      context "when reading the watermark offsets" do
+        before do
+          produce(topic, "1", partition: 29)
+          offsets = Karafka::Admin.read_watermark_offsets(topic => (0..29).to_a).fetch(topic)
+
+          Karafka::Admin.expects(:read_watermark_offsets).never
+          Karafka::Web::Ui::Lib::Admin
+            .expects(:with_offsets_reader)
+            .once
+            .with(topic)
+            .returns(offsets)
+
+          get "explorer/topics/#{topic}"
+        end
+
+        it "expect to read all the partitions with one admin client" do
+          assert_ok
+          assert_body(pagination)
+        end
+      end
+    end
   end
 
   describe "#topic publish action gating" do
@@ -1026,6 +1148,45 @@ describe_current do
           refute_body(payload1)
           refute_body(pagination)
         end
+      end
+    end
+
+    context "when topic has more partitions than fit on a page" do
+      let(:partitions) { 30 }
+
+      context "when the newest message is in the last partition" do
+        before do
+          produce(topic, payload1, partition: 0)
+          report = produce(topic, payload2, partition: 29)
+          wait_for_message(topic, report.partition, report.offset)
+          get "explorer/topics/#{topic}/recent"
+        end
+
+        it do
+          assert_ok
+          assert_body(payload2)
+          refute_body(payload1)
+          refute_body(pagination)
+        end
+      end
+
+      context "when only the last partition has data" do
+        before do
+          report = produce(topic, payload1, partition: 29)
+          wait_for_message(topic, report.partition, report.offset)
+          get "explorer/topics/#{topic}/recent"
+        end
+
+        it do
+          assert_ok
+          assert_body(payload1)
+        end
+      end
+
+      context "when none of the partitions has data" do
+        before { get "explorer/topics/#{topic}/recent" }
+
+        it { assert_equal(404, status) }
       end
     end
 
