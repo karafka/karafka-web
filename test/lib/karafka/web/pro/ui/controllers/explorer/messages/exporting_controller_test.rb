@@ -123,6 +123,8 @@ describe_current do
 
       it do
         assert_ok
+        assert_equal("application/octet-stream", response.headers["content-type"])
+        assert_equal(payload, response.body)
       end
     end
 

@@ -101,7 +101,12 @@ describe_current do
 
     context "when we view a topic with one scheduled message" do
       before do
-        produce(topic, "1", headers: { "schedule_source_type" => "schedule" })
+        produce(
+          topic,
+          "1",
+          key: "list-row-key",
+          headers: { "schedule_source_type" => "schedule" }
+        )
         ObjectSpace.expects(:trace_object_allocations_start).never
 
         get "scheduled_messages/explorer/topics/#{topic}"
@@ -110,6 +115,8 @@ describe_current do
       it do
         assert_ok
         assert_body("total: 1")
+        assert_body("list-row-key")
+        assert_body("explorer/topics/#{topic}/0/0")
       end
     end
 

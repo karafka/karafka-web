@@ -234,6 +234,10 @@ describe_current do
       it do
         assert_ok
         refute_body(no_commands)
+        refute_body("Incompatible command schema.")
+        assert_body("consumers.quiet")
+        assert_body("process_id:")
+        assert_body("/commands/0")
       end
     end
 

@@ -154,7 +154,7 @@ describe_current do
   describe "#topic" do
     context "when we view a topic with one message" do
       before do
-        produce(topic, "1")
+        produce(topic, "1", key: "list-row-key")
         ObjectSpace.expects(:trace_object_allocations_start).never
 
         get "explorer/topics/#{topic}"
@@ -163,6 +163,8 @@ describe_current do
       it do
         assert_ok
         assert_body("total: 1")
+        assert_body("list-row-key")
+        assert_body("explorer/topics/#{topic}/0/0")
       end
     end
 
@@ -866,6 +868,8 @@ describe_current do
 
     context "when the message page tracks only the key, headers and payload runners" do
       before do
+        skip unless ObjectSpace.respond_to?(:trace_object_allocations_start)
+
         produce(topic, "1")
         ObjectSpace.expects(:trace_object_allocations_start).times(3)
 
