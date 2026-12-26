@@ -27,7 +27,7 @@
   %>
 <% else %>
   <%==
-    safe_key = ::Karafka::Web::Pro::Ui::Lib::SafeRunner.new { message.key }
+    safe_key = ::Karafka::Web::Pro::Ui::Lib::SafeRunner.new(heapless: true) { message.key }
     type = message.headers['schedule_source_type']
     path = 'scheduled_messages/explorer/message/'
 

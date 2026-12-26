@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<% safe_key = ::Karafka::Web::Pro::Ui::Lib::SafeRunner.new { message.key } %>
+<% safe_key = ::Karafka::Web::Pro::Ui::Lib::SafeRunner.new(heapless: true) { message.key } %>
 
 <% if message.is_a?(Array) %>
   <tr>

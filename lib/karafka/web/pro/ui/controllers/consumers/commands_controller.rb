@@ -124,7 +124,7 @@ module Karafka
               def displayable?(message)
                 return false if message.is_a?(Array)
 
-                safe_payload = Lib::SafeRunner.new { message.payload }.tap(&:call)
+                safe_payload = Lib::SafeRunner.new(heapless: true) { message.payload }.tap(&:call)
 
                 return false unless safe_payload.success?
 

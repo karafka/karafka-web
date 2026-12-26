@@ -39,14 +39,22 @@ module Karafka
           #
           # It caches the result and does not run the code twice (only once). Additionally, it
           # measures the CPU usage and total time during the execution of the code block.
+          #
+          # Counting allocations means stopping the GC and walking the whole heap twice, so it
+          # costs more the bigger the heap is. Pass `heapless: true` where the allocations count is
+          # never displayed. `allocations` stays false there, like when tracing is unavailable.
           class SafeRunner
             include Karafka::Core::Helpers::Time
 
             attr_reader :error, :result, :cpu_time, :total_time, :allocations
 
+            # @param heapless [Boolean] run without counting allocations and without the heap walks
+            #   and the GC stop they need. Defaults to false, so callers that show the count keep
+            #   getting it.
             # @param block [Proc] code we want to safe-guard
-            def initialize(&block)
+            def initialize(heapless: false, &block)
               @code = block
+              @heapless = heapless
               @executed = false
               @success = false
               @error = nil
@@ -76,7 +84,7 @@ module Karafka
 
               @executed = true
 
-              if objspace?
+              if tracking?
                 GC.disable
                 ObjectSpace.trace_object_allocations_start
                 before = ObjectSpace.each_object.count
@@ -102,7 +110,7 @@ module Karafka
               ) * 1_000
               @total_time = (end_time - start_time)
 
-              if objspace?
+              if tracking?
                 @allocations = ObjectSpace.each_object.count - before
                 ObjectSpace.trace_object_allocations_stop
                 GC.enable
@@ -116,9 +124,10 @@ module Karafka
 
             private
 
-            # @return [Boolean] true if tracing is available
-            def objspace?
-              ObjectSpace.respond_to?(:trace_object_allocations_start)
+            # @return [Boolean] true when this run counts allocations. Heapless runs do not, and
+            #   neither do Rubies without ObjectSpace tracing.
+            def tracking?
+              !@heapless && ObjectSpace.respond_to?(:trace_object_allocations_start)
             end
           end
         end
