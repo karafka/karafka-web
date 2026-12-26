@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Verifies that booting with an Explorer search matcher that is not a class fails the Web UI
-# setup with the "must be a class" search config validation error instead of a NoMethodError,
+# Verifies that a Web UI setup with an Explorer search matcher that is not a class fails
+# with the "must be a class" search config validation error instead of a NoMethodError,
 # so the reported error names the matcher config as the problem.
 #
 # Needs a Pro license in `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it exits 0 unrun,
@@ -43,14 +43,11 @@ class KarafkaApp < Karafka::App
   end
 end
 
-Karafka::Web.setup do |config|
-  config.ui.sessions.secret = SecureRandom.hex(64)
-end
-
-Karafka::Web.config.ui.search.matchers = [Struct.new(:name).new("struct_matcher")]
-
 error = begin
-  Karafka::Web::Pro::Loader.post_setup_all(Karafka::Web.config)
+  Karafka::Web.setup do |config|
+    config.ui.sessions.secret = SecureRandom.hex(64)
+    config.ui.search.matchers = [Struct.new(:name).new("struct_matcher")]
+  end
   nil
 rescue => e
   e
@@ -59,7 +56,7 @@ end
 assert_kind_of(
   Karafka::Errors::InvalidConfigurationError,
   error,
-  "A non-class search matcher should fail the boot validation with a config error"
+  "A non-class search matcher should fail the Web UI setup with a config error"
 )
 
 named = error.message.include?("ui.search.matchers")

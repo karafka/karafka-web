@@ -79,6 +79,30 @@ describe_current do
     end
   end
 
+  context "when a matcher class has callable instances but no public name" do
+    let(:invalid_matcher) do
+      Class.new do
+        def call
+          # some implementation
+        end
+
+        private_class_method :name
+      end
+    end
+
+    before { params[:ui][:search][:matchers] = [invalid_matcher] }
+
+    it "is invalid because the matcher does not respond to #name" do
+      result = contract.call(params)
+
+      refute(result.success?)
+      assert_equal(
+        "must be a class that responds to #name and whose instances respond to #call",
+        result.errors[:"ui.search.matchers"]
+      )
+    end
+  end
+
   context "when a matcher does not respond to call" do
     let(:invalid_matcher) { Class.new }
 
