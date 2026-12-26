@@ -47,7 +47,7 @@ module Karafka
         #   byte sequence
         def invalid_utf8?(value)
           case value
-          when Hash then value.each_value.any? { |val| invalid_utf8?(val) }
+          when Hash then value.any? { |_key, val| invalid_utf8?(val) }
           when String then !value.valid_encoding?
           else false
           end
