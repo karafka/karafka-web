@@ -50,7 +50,6 @@ module Karafka
                 stored_offset
                 fetch_state
                 poll_state
-                lso_risk_state
                 topic
                 consumer
                 type

@@ -754,14 +754,20 @@ describe_current do
     context "when the subscriptions table renders" do
       before { get "consumers/shinra:1:1/subscriptions" }
 
-      it "expect the LSO column to offer no sort link" do
+      it "expect the LSO column to render without a sort link" do
         assert_ok
+        assert_body("<th>LSO</th>")
         refute_body("sort=lso_risk_state")
       end
 
       it "expect the other sortable columns to keep their sort links" do
+        assert_body("sort=id+desc")
         assert_body("sort=lag_hybrid+desc")
+        assert_body("sort=lag_hybrid_d+desc")
         assert_body("sort=committed_offset+desc")
+        assert_body("sort=stored_offset+desc")
+        assert_body("sort=fetch_state+desc")
+        assert_body("sort=poll_state+desc")
       end
     end
 
