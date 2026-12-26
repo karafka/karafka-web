@@ -17,7 +17,7 @@ module Karafka
             # @return [Array<Process>]
             def all(state)
               messages = fetch_reports(state)
-              messages = squash_processes_data(messages)
+              messages = squash_processes_data(messages, state[:processes])
               processes = messages.map(&:payload)
               evict_expired_processes(processes)
               processes = sort_processes(processes)
@@ -64,14 +64,63 @@ module Karafka
               )
             end
 
-            # Collapses processes data and only keeps the most recent report for give process
-            # @param processes [Array<Hash>]
-            # @return [Array<Hash>] unique processes data
-            def squash_processes_data(processes)
-              processes
-                .reverse
-                .uniq(&:key)
-                .reverse
+            # Collapses processes data and only keeps the most recent renderable report for given
+            # process. Reports are checked newest first, so we deserialize and validate only until
+            # we find one per process
+            # @param processes [Array<Karafka::Messages::Message>]
+            # @param registered [Hash] state processes data with the last accepted report offsets
+            # @return [Array<Karafka::Messages::Message>] unique processes data
+            #
+            # @note Ingest reads the reports in offset order, so a report at or below the highest
+            #   registered offset whose own offset is not registered was superseded, rejected or
+            #   has expired: we skip it before its payload is read. Without a report at that
+            #   offset in the read messages (a reports topic recreated below the old highest
+            #   offset) nothing is skipped, so new processes stay visible. Once the recreated
+            #   topic passes that offset, a process that is new there stays hidden until a flush
+            #   registers it.
+            def squash_processes_data(processes, registered)
+              seen = {}
+              accepted = registered.each_value.to_h { |process| [process[:offset], true] }
+              ingested_until = accepted.keys.max || -1
+              last_ingested = processes.reverse_each.find { |message| message.offset == ingested_until }
+
+              processes.reverse_each.select do |message|
+                next false if seen.key?(message.key)
+                # Ingest already decided on it: superseded, rejected or expired
+                next false if last_ingested &&
+                  message.offset <= ingested_until &&
+                  !accepted.key?(message.offset)
+                next false unless usable?(message, registered)
+
+                seen[message.key] = true
+              end.reverse
+            end
+
+            # Tells whether a report message is usable for rendering its process
+            # @param message [Karafka::Messages::Message]
+            # @param registered [Hash] state processes data with the last accepted report offsets
+            # @return [Boolean] can we use this report
+            #
+            # @note Ingest registers the offset of every report it accepts, so a current-schema
+            #   report sitting at the registered offset of its process passed the ingest contract
+            #   already and does not need revalidating on every page load. Older reports are
+            #   migrated in memory before ingest accepts them while the UI reads the raw ones,
+            #   so they are always checked.
+            #
+            # @note A state written before ingest started validating reports holds offsets of
+            #   reports that were never validated. Such a report is trusted: a valid report of
+            #   the process replaces it with the next flush. If ingest keeps rejecting the
+            #   process, its registered report stays until the ttl evicts it and can break the
+            #   process pages until then.
+            def usable?(message, registered)
+              report = message.payload
+
+              if report.is_a?(Hash) && message.key &&
+                  Tracking::Consumers::ReportSchema.current?(report[:schema_version])
+                return true if registered.dig(message.key.to_sym, :offset) == message.offset
+              end
+
+              Tracking::Consumers::ReportSchema.renderable?(report)
             end
 
             # Removes processes that are no longer active. They may still be here because the state
@@ -84,19 +133,6 @@ module Karafka
 
               processes.delete_if do |details|
                 now - details[:dispatched_at] > max_ttl
-              end
-            end
-
-            # Removes processes that have schema different than the one supported by the Web UI
-            # We support incompatible schema processes reporting in the status page so users know
-            # what and how to update. For other processes we do not display them or their data
-            # as it would be too complex to support
-            #
-            # @param processes [Array<Hash>]
-            # @return [Array<Hash>] only data about processes running current schema
-            def evict_incompatible_processes(processes)
-              processes.delete_if do |details|
-                details[:schema_version] != Schemas::CONSUMERS_REPORTS_VERSION
               end
             end
 

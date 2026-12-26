@@ -30,6 +30,15 @@ module Karafka
               Steps::RefreshCurrentStats
             ].freeze
 
+            # How many recent rejected reports we keep in the state
+            MAX_REJECTIONS = 10
+
+            # How many errors of one rejected report we keep. A report from a non-Ruby sender can
+            # miss keys on every partition, so its errors grow with the number of partitions.
+            MAX_REJECTION_ERRORS = 10
+
+            private_constant :MAX_REJECTIONS, :MAX_REJECTION_ERRORS
+
             # @param schema_manager [Karafka::Web::Processing::Consumers::SchemaManager] schema
             #   manager that tracks the compatibility of schemas.
             def initialize(schema_manager)
@@ -54,6 +63,44 @@ module Karafka
               Steps::RegisterProcess.new(context(report, offset)).call
             end
 
+            # Records a report that did not pass the ingest validation, so the Web UI can flag it
+            #
+            # @param report [Hash] rejected report
+            # @param offset [Integer] offset of the message with the rejected report
+            # @param errors [Hash] contract errors
+            def add_rejection(report, offset, errors)
+              process = report[:process]
+              process_id = process[:id] if process.is_a?(Hash) && process[:id].is_a?(String)
+              dispatched_at = report[:dispatched_at]
+              dispatched_at = nil unless dispatched_at.is_a?(Numeric)
+
+              # A clean restart replays the reports of the last window whose offset commit did
+              # not reach Kafka, so the same rejection can arrive again. Storing it twice would
+              # push other rejections out of the kept slots and renew their time. A stored
+              # rejection at this or a higher offset with a not older report time covers it:
+              # in a normal topic a new rejection always has a higher offset, and a recreated
+              # reports topic reuses low offsets but its reports carry newer times. A report
+              # without a usable time can only be told apart by its offset, until the ttl
+              # drops the stored one.
+              return if rejections.any? do |rejection|
+                rejection[:offset] >= offset &&
+                  (rejection[:dispatched_at] || 0.0) >= (dispatched_at || 0.0)
+              end
+
+              rejections << {
+                process_id: process_id,
+                offset: offset,
+                dispatched_at: dispatched_at,
+                errors: errors.first(MAX_REJECTION_ERRORS).to_h do |key, message|
+                  [key.to_s, message.to_s]
+                end,
+                errors_count: errors.size,
+                rejected_at: float_now
+              }
+
+              rejections.shift while rejections.size > MAX_REJECTIONS
+            end
+
             # @return [Array<Hash, Float>] aggregated current stats value and time from which this
             #   aggregation comes from
             #
@@ -73,10 +120,19 @@ module Karafka
               state[:dispatched_at] = float_now
               state[:schema_state] = @schema_manager.to_s
 
+              max_age = float_now - (::Karafka::Web.config.ttl / 1_000.0)
+              rejections.select! { |rejection| rejection[:rejected_at] >= max_age }
+
               state
             end
 
             private
+
+            # @return [Array<Hash>] recent rejected reports
+            # @note States written before ingest validation do not have this key
+            def rejections
+              state[:rejected_reports] ||= []
+            end
 
             # @return [Hash] hash with current state from Kafka
             def state

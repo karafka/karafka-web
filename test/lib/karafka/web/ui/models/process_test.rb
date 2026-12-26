@@ -46,5 +46,17 @@ describe_current do
 
       it { refute(process.schema_compatible?) }
     end
+
+    context "when schema is equal without the trailing zero" do
+      before { process[:schema_version] = process[:schema_version].sub(/\.0\z/, "") }
+
+      it { refute(process.schema_compatible?) }
+    end
+
+    context "when schema is malformed" do
+      before { process[:schema_version] = "incompatible_version" }
+
+      it { refute(process.schema_compatible?) }
+    end
   end
 end

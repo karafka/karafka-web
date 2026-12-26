@@ -574,9 +574,10 @@ describe_current do
         produce(states_topic, state)
         produce(metrics_topic, metrics)
 
-        # Modify the report to have an incompatible schema version
+        # Modify the report to have an incompatible schema version. It must stay a well
+        # formed version: a malformed one is rejected at ingest and never listed at all
         parsed = JSON.parse(report)
-        parsed["schema_version"] = "incompatible_version"
+        parsed["schema_version"] = "1.7.0"
 
         produce(reports_topic, parsed.to_json)
       end

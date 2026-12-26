@@ -82,5 +82,35 @@ describe_current do
         assert_includes(result.details[:incompatible], incompatible2)
       end
     end
+
+    context "when processes report different schema versions" do
+      let(:older_process) do
+        Karafka::Web::Ui::Models::Process.new(schema_version: "1.7.0")
+      end
+
+      let(:current_process) do
+        Karafka::Web::Ui::Models::Process.new(
+          schema_version: Karafka::Web::Schemas::CONSUMERS_REPORTS_VERSION
+        )
+      end
+
+      let(:newer_process) do
+        Karafka::Web::Ui::Models::Process.new(schema_version: "111.1.0")
+      end
+
+      before do
+        context.processes = [older_process, current_process, newer_process]
+      end
+
+      it "returns warning" do
+        assert_equal(:warning, check.call.status)
+      end
+
+      it "lists as incompatible only the processes with a different schema" do
+        result = check.call
+
+        assert_equal([older_process, newer_process], result.details[:incompatible])
+      end
+    end
   end
 end
