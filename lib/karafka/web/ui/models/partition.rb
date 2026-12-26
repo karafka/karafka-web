@@ -6,6 +6,16 @@ module Karafka
       module Models
         # Single topic partition data representation model
         class Partition < Lib::HashProxy
+          # Severity order of the LSO risk states, from the least to the most severe. Used to sort
+          # partitions by how bad their LSO state is (the worst grouped at one end) and to pick the
+          # worst state across a set. Explicit ranks rather than the alphabetical order of the state
+          # names, so the order does not depend on how the states happen to be spelled.
+          LSO_RISK_STATES_SEVERITY = {
+            active: 0,
+            at_risk: 1,
+            stopped: 2
+          }.freeze
+
           # @param args [Object] anything hash proxy accepts
           def initialize(*args)
             super
@@ -54,6 +64,16 @@ module Karafka
             else
               :active
             end
+          end
+
+          # Materializes the LSO risk state severity rank into the raw report hash under the
+          # `lso_risk_state` sort key, so the sorter (which reads the raw hashes, where this state
+          # is not a stored field) can order partitions by severity. `#lso_risk_state` still
+          # returns the state symbol for display.
+          #
+          # @return [Integer] severity rank of this partition's LSO risk state
+          def lso_risk_state_rank
+            self[:lso_risk_state] ||= LSO_RISK_STATES_SEVERITY.fetch(lso_risk_state)
           end
         end
       end

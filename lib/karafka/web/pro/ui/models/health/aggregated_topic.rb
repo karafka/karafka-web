@@ -48,16 +48,6 @@ module Karafka
             # topics map as a structural container and matches on the topic name keys, exactly like
             # the per-partition overview.
             class AggregatedTopic < Web::Ui::Lib::HashProxy
-              # Ordering used to pick the "worst" LSO risk state across partitions. A single stopped
-              # partition should dominate the whole topic summary.
-              LSO_RISK_STATES_SEVERITY = {
-                active: 0,
-                at_risk: 1,
-                stopped: 2
-              }.freeze
-
-              private_constant :LSO_RISK_STATES_SEVERITY
-
               # @param name [String] topic name (stored so the aggregated rows can be sorted by it)
               # @param topic_details [Hash] a single topic node from
               #   {Web::Ui::Models::Health.current}, that is a hash with `:partitions` (id =>
@@ -105,13 +95,15 @@ module Karafka
               #   there are no partitions. Named `lso_risk_state` (via the stored hash) so the
               #   `lso_risk_state_bg`/`lso_risk_state_badge` helpers work on it unchanged.
               def worst_lso_risk_state(partitions)
+                severity = Web::Ui::Models::Partition::LSO_RISK_STATES_SEVERITY
+
                 partitions
                   .map(&:lso_risk_state)
                   # Ignore any unexpected state so we never crash and always return one of the known
                   # states (the `lso_risk_state_bg`/`lso_risk_state_badge` helpers only accept
                   # those)
-                  .select { |state| LSO_RISK_STATES_SEVERITY.key?(state) }
-                  .max_by { |state| LSO_RISK_STATES_SEVERITY.fetch(state) } || :active
+                  .select { |state| severity.key?(state) }
+                  .max_by { |state| severity.fetch(state) } || :active
               end
             end
           end

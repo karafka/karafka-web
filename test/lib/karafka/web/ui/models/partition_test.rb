@@ -70,4 +70,36 @@ describe_current do
       it { assert_equal(:stopped, lso_risk_state) }
     end
   end
+
+  describe "#lso_risk_state_rank" do
+    let(:rank) { partition.lso_risk_state_rank }
+
+    context "when active" do
+      it { assert_equal(0, rank) }
+    end
+
+    context "when at_risk" do
+      let(:hi_offset) { 100 }
+      let(:ls_offset) { 60 }
+      let(:ls_offset_fd) { 10 * 60 * 1_000 }
+      let(:committed_offset) { ls_offset - 10 }
+
+      it { assert_equal(1, rank) }
+    end
+
+    context "when stopped" do
+      let(:hi_offset) { 100 }
+      let(:ls_offset) { 60 }
+      let(:ls_offset_fd) { 10 * 60 * 1_000 }
+      let(:committed_offset) { ls_offset }
+
+      it { assert_equal(2, rank) }
+    end
+
+    it "stores the rank under the lso_risk_state sort key so the sorter can read it" do
+      partition.lso_risk_state_rank
+
+      assert_equal(0, partition[:lso_risk_state])
+    end
+  end
 end

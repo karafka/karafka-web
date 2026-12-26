@@ -126,7 +126,11 @@ module Karafka
                 @process.consumer_groups.each do |consumer_group|
                   # We need to initialize the whole structure so dynamic fields are also built into
                   # the underlying hashes for sorting
-                  consumer_group.subscription_groups.flat_map(&:topics).flat_map(&:partitions)
+                  consumer_group
+                    .subscription_groups
+                    .flat_map(&:topics)
+                    .flat_map(&:partitions)
+                    .each(&:lso_risk_state_rank)
 
                   sort(consumer_group)
                 end
