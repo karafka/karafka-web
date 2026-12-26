@@ -24,7 +24,6 @@
 - [Enhancement] Read the Pro commands and scheduled-messages topics with the same Web UI kafka settings as the rest of the UI.
 - [Enhancement] Tighten compaction on the `karafka_consumers_states` and `karafka_consumers_metrics` topics so superseded versions are removed sooner.
 - [Enhancement] Skip the consumer commanding partition and topic checks in each fetch loop when no command is pending, avoiding a full assignment scan per loop (Pro).
-- [Enhancement] Evict outdated per-job tracking samples without scanning the whole 60 s window, so each processed job holds the tracking lock for a constant time.
 - [Enhancement] Lower the overhead of tracking worker utilization. Each job's processing time now leaves the 60 s window up to one second earlier, so the reported utilization may be slightly lower (about 1.7% under steady load).
 - [Enhancement] Link the Health lag counters worst-first: the Dashboard "Total lag" opens the Health topics sorted by lag, and each topic's "Max lag" shows the hot partition id and opens its partitions sorted by lag (Pro).
 - [Enhancement] Show an informational Status page check when the Web UI reports through an idempotent or transactional `Karafka.producer` shared with the application, with a link to configuring a custom Web UI producer.
@@ -115,6 +114,7 @@
 - [Fix] Accept partition and topic commands only in processes that own the partition or topic in the command's consumer group, so other processes no longer show them as accepted and later as `rebalance_rejected` or with no result (Pro).
 - [Fix] Stop the Status page and the Health, pause and offset pages (Pro) from failing with a 500 when a consumer group starts or stops reporting while the page loads.
 - [Fix] Skip a commands topic request whose matchers is not a hash instead of raising on it, so such a message no longer stalls command handling in the process (Pro).
+- [Fix] Report a validation error instead of raising `NoMethodError` when an Explorer search matcher is not a class (Pro).
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).
