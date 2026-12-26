@@ -106,6 +106,17 @@ describe_current do
 
           safe_runner.call
         end
+
+        it "still measures the cpu and total time" do
+          times = Struct.new(:utime, :stime)
+          safe_runner.stubs(:monotonic_now).returns(1.0, 3.0)
+          ::Process.stubs(:times).returns(times.new(1.0, 0.5), times.new(2.0, 1.0))
+
+          safe_runner.call
+
+          assert_in_delta(1_500.0, safe_runner.cpu_time)
+          assert_in_delta(2.0, safe_runner.total_time)
+        end
       end
 
       context "when the block raises an error" do

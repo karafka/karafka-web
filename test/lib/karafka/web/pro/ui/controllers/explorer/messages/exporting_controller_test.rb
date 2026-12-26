@@ -111,6 +111,21 @@ describe_current do
       end
     end
 
+    context "when message exists and is exported without allocation tracking" do
+      let(:payload) { rand.to_s.to_json }
+
+      before do
+        produce(topic, payload)
+        ObjectSpace.expects(:trace_object_allocations_start).never
+
+        get "explorer/messages/#{topic}/0/0/export"
+      end
+
+      it do
+        assert_ok
+      end
+    end
+
     context "when message exists and the routing has a share group" do
       let(:payload) { rand.to_s.to_json }
 

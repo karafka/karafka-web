@@ -222,6 +222,21 @@ describe_current do
       end
     end
 
+    context "when the index lists a readable command" do
+      before do
+        topics_config.consumers.commands.name = commands_topic
+        produce(commands_topic, Fixtures.consumers_commands_json("consumers/current").to_json)
+        ObjectSpace.expects(:trace_object_allocations_start).never
+
+        get "consumers/commands"
+      end
+
+      it do
+        assert_ok
+        refute_body(no_commands)
+      end
+    end
+
     [
       "type",
       "schema_version",
