@@ -102,6 +102,16 @@ describe_current do
       it { refute(matcher.matches?) }
     end
 
+    # Empty and truncated zlib bodies raise this through the routed deserializer. The read is
+    # stubbed because those bodies warn about an unfinished zstream and warnings fail the suite
+    context "when the payload does not decompress" do
+      let(:msg) { stub }
+
+      before { msg.stubs(:payload).raises(Zlib::BufError, "buffer error") }
+
+      it { refute(matcher.matches?) }
+    end
+
     context "when the payload read raises an unrelated error" do
       let(:msg) { stub }
 
