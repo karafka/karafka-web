@@ -11,12 +11,12 @@
 
 @utility alert-primary {
   @apply bg-primary border-primary;
-  @apply text-base-100;
+  @apply text-primary-content;
 }
 
 @utility alert-secondary {
-  @apply bg-secondary border-secondary;
-  @apply text-base-100;
+  @apply bg-secondary border-base-300;
+  @apply text-secondary-content;
 }
 
 @utility alert-box {
@@ -38,7 +38,7 @@
     @apply bg-warning;
   }
 
-  [data-theme='dark'] .alert-box-warning & {
+  .alert-box-warning & {
     @apply text-base-100;
   }
 
@@ -67,7 +67,7 @@
   }
 
   .alert-box-primary & {
-    @apply text-base-100;
+    @apply text-primary-content;
   }
 
   .alert-box-error & {
@@ -79,7 +79,7 @@
   }
 
   .alert-box-secondary & {
-    @apply text-base-100;
+    @apply text-secondary-content;
   }
 }
 
@@ -87,7 +87,7 @@
   @apply p-4 rounded-b-lg bg-base-100;
 
   & a:not(.btn) {
-    @apply link link-primary;
+    @apply link link-info;
   }
 }
 
@@ -98,7 +98,7 @@
     @apply bg-warning;
   }
 
-  [data-theme='dark'] & .alert-box-header {
+  & .alert-box-header {
     @apply text-base-100;
   }
 }
@@ -147,19 +147,19 @@
   }
 
   & .alert-box-header {
-    @apply text-base-100;
+    @apply text-primary-content;
   }
 }
 
 @utility alert-box-secondary {
-  @apply border-secondary;
+  @apply border-base-300;
 
   & .alert-box-header {
     @apply bg-secondary;
   }
 
   & .alert-box-header {
-    @apply text-base-100;
+    @apply text-secondary-content;
   }
 }
 

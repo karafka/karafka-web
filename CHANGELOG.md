@@ -35,6 +35,7 @@
 - [Enhancement] Read the watermark offsets of all the partitions shown on a Pro Explorer topic or Errors page in one admin call instead of one per partition.
 - [Enhancement] Cache the errors topic partition count used for the errors count estimate, instead of fetching topic metadata on every Dashboard and consumers page view (#1458).
 - [Enhancement] Name `bundle exec karafka-web migrate` as the fix on the Status page when Web UI topics or the Pro commands topic are missing, so the page tells how to create them.
+- [Enhancement] Refresh the look of the light and dark themes with a neutral palette, a sidebar, charts, code blocks and date picker that follow the theme, and more readable text. The theme names stay, so the theme choice and custom CSS keep working.
 - [Change] Move the Pro Dead Letter Queue Topics view from `/dlq` to `/dead_letter_queues`. Old `/dlq` links redirect to the new path. Label its navigation item `DLQ`.
 - [Change] Rename the `config.ui.dlq_patterns` setting to `config.ui.dead_letter_queue_patterns`. `config.ui.dlq_patterns` stays as an alias.
 - [Change] Contract validation error messages now use the `must be ...` wording instead of `needs to be ...`, with shared `must be present` and `must be true or false` texts.
@@ -113,6 +114,7 @@
 - [Fix] Name the field before each message in the form errors box on the topic create, topic config and partition increase pages (Pro), so a validation error says which field it refers to.
 - [Fix] Accept partition and topic commands only in processes that own the partition or topic in the command's consumer group, so other processes no longer show them as accepted and later as `rebalance_rejected` or with no result (Pro).
 - [Fix] Stop the Status page and the Health, pause and offset pages (Pro) from failing with a 500 when a consumer group starts or stops reporting while the page loads.
+- [Fix] Tint every Health and consumer partition row at LSO risk, instead of filling every second one with the full warning or error color (Pro).
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).

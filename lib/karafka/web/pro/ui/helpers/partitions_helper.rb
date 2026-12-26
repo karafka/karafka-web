@@ -56,9 +56,9 @@ module Karafka
               when :active
                 ""
               when :at_risk
-                "bg-warning bg-opacity-25"
+                "bg-warning/25"
               when :stopped
-                "bg-error bg-opacity-25"
+                "bg-error/25"
               else
                 raise ::Karafka::Errors::UnsupportedCaseError
               end

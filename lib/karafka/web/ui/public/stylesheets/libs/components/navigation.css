@@ -21,7 +21,7 @@
 }
 
 @utility sidebar-nav {
-  @apply flex min-h-screen flex-col gap-2 overflow-y-auto bg-gray-800 text-white px-6 py-10;
+  @apply flex min-h-screen flex-col gap-2 overflow-y-auto bg-base-200 text-base-content px-6 py-10;
   @apply w-72;
 
   .drawer-side.collapsed:hover & {
@@ -34,11 +34,23 @@
 }
 
 @utility sidebar-nav-item {
-  @apply text-white visited:text-white active:text-white focus:text-white hover:bg-gray-700;
+  @apply text-base-content/75 hover:bg-base-300/60 hover:text-base-content;
   @apply pt-2 pb-2 pl-3 pr-3;
 
+  &:active {
+    @apply bg-base-300/60 text-base-content;
+  }
+
+  &.menu-active {
+    @apply bg-base-300/70 text-base-content;
+
+    & svg {
+      @apply text-primary;
+    }
+  }
+
   &.disabled {
-    @apply text-gray-500;
+    @apply text-base-content/40;
   }
 }
 
@@ -47,6 +59,8 @@
 }
 
 @utility drawer-content {
+  @apply bg-base-100;
+
   & a:hover:not(.btn):not(.custom-tab) {
     @apply link;
   }
@@ -151,6 +165,11 @@
 
 @utility sidebar-nav-logo {
   @apply lg:block;
+
+  /* The logo image is white, made for a dark background */
+  [data-theme='corporate'] & {
+    filter: brightness(0);
+  }
 
   .drawer-side.collapsed:hover & {
     @apply lg:block;

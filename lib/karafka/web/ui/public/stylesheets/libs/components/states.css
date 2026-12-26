@@ -2,7 +2,7 @@
 
 @utility active {
   &.custom-tab {
-    @apply text-primary border-primary;
+    @apply text-base-content border-primary;
   }
 
   &.btn-action {
@@ -12,11 +12,11 @@
 
 @utility disabled {
   &.custom-tab {
-    @apply text-gray-500;
+    @apply text-base-content/40;
   }
 
   &.sidebar-nav-item {
-    @apply text-gray-500;
+    @apply text-base-content/40;
   }
 
   &.btn-action {

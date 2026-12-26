@@ -57,15 +57,45 @@ table td.commands-inline-3 {
   content: 'Expand';
 }
 
+.air-datepicker {
+  --adp-background-color: var(--color-base-100);
+  --adp-background-color-hover: var(--color-base-200);
+  --adp-background-color-active: var(--color-base-300);
+  --adp-color: var(--color-base-content);
+  --adp-color-secondary: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+  --adp-color-other-month: var(--adp-color-secondary);
+  --adp-color-other-month-hover: var(--adp-color);
+  --adp-color-disabled: color-mix(in oklab, var(--color-base-content) 40%, transparent);
+  --adp-accent-color: var(--color-info);
+  --adp-day-name-color: var(--adp-color-secondary);
+  --adp-border-color: var(--color-base-300);
+  --adp-border-color-inner: var(--color-base-300);
+  --adp-cell-background-color-selected: var(--color-primary);
+  --adp-cell-background-color-selected-hover: var(--color-primary);
+  --adp-background-color-selected-other-month: var(--color-primary);
+  --adp-background-color-selected-other-month-focused: var(--color-primary);
+  --adp-time-track-color: var(--color-base-300);
+  --adp-time-track-color-hover: var(--adp-color-secondary);
+}
+
+.air-datepicker-cell.-disabled-:is(.-other-month-, .-other-decade-) {
+  color: var(--adp-color-disabled);
+}
+
+.air-datepicker--pointer::after {
+  background: var(--color-base-100);
+}
+
 .datepicker-input-wrapper {
   margin-bottom: -5px;
 }
 
-[data-theme="dark"] .datepicker-input-wrapper input[type="image"]:not(:hover) {
+[data-theme="dark"] .datepicker-input-wrapper input[type="image"] {
   filter: invert(1) brightness(0.7);
 }
 
 [data-theme="dark"] .datepicker-input-wrapper input[type="image"]:hover {
+  background-color: transparent;
   opacity: 1;
 }
 

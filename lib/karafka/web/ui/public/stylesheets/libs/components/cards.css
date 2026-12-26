@@ -5,7 +5,7 @@
 }
 
 @utility topic-tile {
-  @apply bg-base-100 rounded-md border border-gray-300;
+  @apply bg-base-100 rounded-md border border-base-300;
 }
 
 @utility topic-tile-body {
@@ -18,11 +18,11 @@
 }
 
 @utility topic-tile-link {
-  @apply text-blue-500 hover:underline;
+  @apply text-info hover:underline;
 }
 
 @utility card-metric {
-  @apply bg-base-100 p-3 border border-gray-300 rounded-md;
+  @apply bg-base-100 p-3 border border-base-300 rounded-md;
 
   & h3 {
     @apply text-lg mb-2;
@@ -38,7 +38,7 @@
 }
 
 @utility card-support {
-  @apply bg-base-100 rounded-lg p-6 border border-gray-300;
+  @apply bg-base-100 rounded-lg p-6 border border-base-300;
 
   & h3 {
     @apply text-2xl mb-4 flex items-center;
@@ -49,7 +49,7 @@
   }
 
   & a:not(.btn) {
-    @apply text-blue-500 hover:underline;
+    @apply text-info hover:underline;
   }
 
   & p {
@@ -62,7 +62,7 @@
 }
 
 @utility card-detail {
-  @apply card bg-base-100 border border-gray-300 rounded-md;
+  @apply card bg-base-100 border border-base-300 rounded-md;
 }
 
 @utility card-detail-body {
@@ -78,7 +78,7 @@
 }
 
 @utility card-summary {
-  @apply card bg-base-100 border border-gray-300 rounded-md p-1 w-full max-w-xs;
+  @apply card bg-base-100 border border-base-300 rounded-md p-1 w-full max-w-xs;
 }
 
 @utility card-summary-body {
@@ -90,5 +90,5 @@
 }
 
 @utility card-summary-title {
-  @apply text-gray-500;
+  @apply text-base-content/60;
 }
