@@ -15,8 +15,6 @@ describe_current do
       # encoding during validation
       required(:name) { |val| val.is_a?(String) && val.length <= 5 }
 
-      # A pattern rule like the ones that raised on invalid byte sequences before the base
-      # contract started re-tagging them as binary
       required(:count) { |val| val.is_a?(String) && val.match?(/\A\d+\z/) }
     end.new
   end
