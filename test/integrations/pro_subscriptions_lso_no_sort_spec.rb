@@ -1,10 +1,9 @@
 # frozen_string_literal: true
 
-# Verifies that the Pro subscriptions page orders partitions by LSO state severity:
-# active first, then at_risk, then stopped, and the reverse on descending. The sorter reads
-# the raw consumer report hashes, which carry no lso_risk_state (the state is computed from
-# the offsets), so without materializing the severity rank before sorting the sort silently
-# does nothing and the rows keep their report order.
+# Verifies that the Pro subscriptions page does not offer a sort by LSO state: the LSO column
+# header carries no sort link, and old URLs that still ask for that sort answer 200 with the
+# partitions in their report order. The LSO state is computed from the offsets and is not a
+# stored report field, so the sorter cannot order the raw report hashes by it.
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092) and a Pro license in
 # `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it exits 0 unrun, because Pro cannot load
@@ -46,18 +45,18 @@ suffix = SecureRandom.hex(6)
 class KarafkaApp < Karafka::App
   setup do |config|
     config.kafka = { "bootstrap.servers": ENV.fetch("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:9092") }
-    config.client_id = "it-pro-lso-sort-#{SecureRandom.hex(6)}"
+    config.client_id = "it-pro-lso-no-sort-#{SecureRandom.hex(6)}"
   end
 end
 
 Karafka::Web.setup do |config|
-  config.group_id = "it-pro-lso-sort-web-#{suffix}"
+  config.group_id = "it-pro-lso-no-sort-web-#{suffix}"
   config.ui.sessions.secret = SecureRandom.hex(64)
   config.ui.topics.management.active = true
-  config.topics.errors.name = "it-pro-lso-sort-errors-#{suffix}"
-  config.topics.consumers.reports.name = "it-pro-lso-sort-reports-#{suffix}"
-  config.topics.consumers.states.name = "it-pro-lso-sort-states-#{suffix}"
-  config.topics.consumers.metrics.name = "it-pro-lso-sort-metrics-#{suffix}"
+  config.topics.errors.name = "it-pro-lso-no-sort-errors-#{suffix}"
+  config.topics.consumers.reports.name = "it-pro-lso-no-sort-reports-#{suffix}"
+  config.topics.consumers.states.name = "it-pro-lso-no-sort-states-#{suffix}"
+  config.topics.consumers.metrics.name = "it-pro-lso-no-sort-metrics-#{suffix}"
 end
 
 Karafka::Web.enable!
@@ -69,7 +68,8 @@ Karafka::Admin.create_topic(reports_topic, 1, 1)
 Karafka::Admin.create_topic(states_topic, 1, 1)
 
 # One subscription group with one topic and three partitions, one per LSO state, in an input
-# order (0, 1, 2) that is neither the severity order nor its reverse: 0 stopped, 1 active,
+# order (0, 1, 2) that is neither the severity order of the states nor its reverse, so a
+# working sort would render a different order than no sorting: 0 stopped, 1 active,
 # 2 at_risk. The states come from the offsets: a stopped partition is behind the high
 # watermark, its LSO has not moved for longer than the threshold and it is already at its
 # LSO; an at_risk one is behind and stuck but still has work before its LSO; an active one
@@ -110,24 +110,38 @@ Karafka.producer.produce_sync(topic: states_topic, payload: states.to_json)
 app = Karafka::Web::Pro::Ui::App
 
 # Partition ids in the first column of each rendered row, in render order
-partition_order = lambda do |direction|
-  response = Rack::MockRequest.new(app).get(
-    "/consumers/shinra:1:1/subscriptions?sort=lso_risk_state+#{direction}"
-  )
+partition_order = lambda do |query|
+  response = Rack::MockRequest.new(app).get("/consumers/shinra:1:1/subscriptions#{query}")
 
-  assert_equal(200, response.status, "Subscriptions page sorted #{direction} status")
+  assert_equal(200, response.status, "Subscriptions page #{query.inspect} status")
 
   response.body.scan(%r{<tr class="[^"]*">\s*<td>\s*(\d+)\s*</td>}).flatten
 end
 
+response = Rack::MockRequest.new(app).get("/consumers/shinra:1:1/subscriptions")
+
+assert_equal(200, response.status, "Subscriptions page status")
+
+no_lso_link = !response.body.include?("sort=lso_risk_state")
+assert(no_lso_link, "The LSO column should offer no sort link")
+
+other_links = response.body.include?("sort=lag_hybrid+desc")
+assert(other_links, "Other columns should keep their sort links")
+
 assert_equal(
-  %w[1 2 0],
-  partition_order.call("asc"),
-  "Ascending LSO sort should order partitions active, at_risk, stopped"
+  %w[0 1 2],
+  partition_order.call(""),
+  "Without sorting, partitions should render in the report order"
 )
 
 assert_equal(
-  %w[0 2 1],
-  partition_order.call("desc"),
-  "Descending LSO sort should order partitions stopped, at_risk, active"
+  %w[0 1 2],
+  partition_order.call("?sort=lso_risk_state+asc"),
+  "An old ascending LSO sort URL should answer 200 with the report order"
+)
+
+assert_equal(
+  %w[0 1 2],
+  partition_order.call("?sort=lso_risk_state+desc"),
+  "An old descending LSO sort URL should answer 200 with the report order"
 )

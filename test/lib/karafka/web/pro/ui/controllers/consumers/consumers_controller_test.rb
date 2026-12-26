@@ -751,7 +751,21 @@ describe_current do
   end
 
   describe "#subscriptions" do
-    context "when sorting subscriptions by the LSO risk state" do
+    context "when the subscriptions table renders" do
+      before { get "consumers/shinra:1:1/subscriptions" }
+
+      it "expect the LSO column to offer no sort link" do
+        assert_ok
+        refute_body("sort=lso_risk_state")
+      end
+
+      it "expect the other sortable columns to keep their sort links" do
+        assert_body("sort=lag_hybrid+desc")
+        assert_body("sort=committed_offset+desc")
+      end
+    end
+
+    context "when subscriptions have partitions in different LSO states" do
       # Partition ids in the first column of each rendered row, in render order
       let(:partition_order) { body.scan(%r{<tr class="[^"]*">\s*<td>\s*(\d+)\s*</td>}).flatten }
 
@@ -768,8 +782,8 @@ describe_current do
         partitions = subscription_group[:topics][:default][:partitions]
         base = partitions[:"0"]
         # One partition per state, in an input order (0, 1, 2) that is neither the severity order
-        # nor its reverse, so a no-op sort is distinguishable from a real one: 0 stopped,
-        # 1 active, 2 at_risk.
+        # of the states nor its reverse, so a working sort is distinguishable from no sorting
+        # at all: 0 stopped, 1 active, 2 at_risk.
         partitions[:"0"] = base.merge(
           id: 0, ls_offset: 100, hi_offset: 200, ls_offset_fd: 400_000, committed_offset: 100
         )
@@ -783,21 +797,30 @@ describe_current do
         produce(reports_topic, report.to_json)
       end
 
-      context "in ascending order" do
-        before { get "consumers/shinra:1:1/subscriptions?sort=lso_risk_state+asc" }
+      context "when requested without sorting" do
+        before { get "consumers/shinra:1:1/subscriptions" }
 
-        it "orders partitions by severity: active, at_risk, stopped" do
+        it "expect partitions to render in the report order" do
           assert_ok
-          assert_equal(%w[1 2 0], partition_order)
+          assert_equal(%w[0 1 2], partition_order)
         end
       end
 
-      context "in descending order" do
+      context "when an old URL asks to sort ascending by the LSO state" do
+        before { get "consumers/shinra:1:1/subscriptions?sort=lso_risk_state+asc" }
+
+        it "expect 200 and the report order, because this column is not sortable" do
+          assert_ok
+          assert_equal(%w[0 1 2], partition_order)
+        end
+      end
+
+      context "when an old URL asks to sort descending by the LSO state" do
         before { get "consumers/shinra:1:1/subscriptions?sort=lso_risk_state+desc" }
 
-        it "orders partitions by severity reversed: stopped, at_risk, active" do
+        it "expect 200 and the report order, because this column is not sortable" do
           assert_ok
-          assert_equal(%w[0 2 1], partition_order)
+          assert_equal(%w[0 1 2], partition_order)
         end
       end
     end

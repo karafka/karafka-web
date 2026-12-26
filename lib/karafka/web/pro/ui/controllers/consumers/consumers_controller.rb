@@ -121,23 +121,12 @@ module Karafka
               def subscriptions(process_id)
                 details(process_id)
 
-                # Materializing the LSO severity rank costs per partition, so we do it only when
-                # this request actually sorts by it. The default view and views sorted by any
-                # other column do not pay for it.
-                lso_sort = @params.current_sort.split.first == "lso_risk_state"
-
                 # We want to have sorting but on a per subscription group basis and not to sort
                 # everything
                 @process.consumer_groups.each do |consumer_group|
                   # We need to initialize the whole structure so dynamic fields are also built into
                   # the underlying hashes for sorting
-                  partitions =
-                    consumer_group
-                      .subscription_groups
-                      .flat_map(&:topics)
-                      .flat_map(&:partitions)
-
-                  partitions.each(&:lso_risk_state_rank) if lso_sort
+                  consumer_group.subscription_groups.flat_map(&:topics).flat_map(&:partitions)
 
                   sort(consumer_group)
                 end
