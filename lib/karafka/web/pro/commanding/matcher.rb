@@ -44,7 +44,8 @@ module Karafka
         # - `matches?` - returns true if the criterion matches (only checked if apply? is true)
         #
         # Matcher classes are auto-loaded from the Matchers namespace and sorted by priority.
-        # Required matchers (MessageType, SchemaVersion) have lower priority and are checked first.
+        # Required matchers (MessageType, SchemaVersion, MatchersShape) have lower priority and
+        # are checked first.
         class Matcher
           class << self
             # @return [Array<Class>] all matcher classes sorted by priority
