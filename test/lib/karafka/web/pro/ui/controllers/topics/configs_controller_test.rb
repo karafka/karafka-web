@@ -204,6 +204,21 @@ describe_current do
         assert_body("max.message.bytes")
       end
     end
+
+    context "when filtering configs by a field holding invalid UTF-8 bytes" do
+      before do
+        get_filtered(
+          "topics/#{topic}/config",
+          (+"\xFF").force_encoding("UTF-8"),
+          "zzz-no-such-config"
+        )
+      end
+
+      it "selects no field and filters by the keyword instead of failing" do
+        assert_ok
+        assert_body("No results match your filter")
+      end
+    end
   end
 
   describe "#edit" do
@@ -388,6 +403,33 @@ describe_current do
         it "renders the edit form with the broker error instead of failing" do
           assert_ok
           assert_body("Please Correct the Following Errors")
+          assert_body(error_message)
+        end
+      end
+
+      context "when the broker rejects a valid non-ASCII value with a binary broker message" do
+        let(:property_value) { "ż" }
+        let(:error_message) { "Invalid value: ż" }
+
+        before do
+          setup_topic
+          # The real broker rejection of a non-ASCII value is an RdkafkaError (code 40 is
+          # `invalid_config`) whose broker_message librdkafka hands back binary-tagged
+          Karafka::Admin::Configs.stubs(:alter).raises(
+            Rdkafka::RdkafkaError.new(
+              40,
+              "Alter configs failed",
+              broker_message: error_message.dup.force_encoding(Encoding::ASCII_8BIT)
+            )
+          )
+
+          put "topics/#{topic_name}/config/#{property_name}", default_params
+        end
+
+        it "renders the edit form with both error lines instead of failing" do
+          assert_ok
+          assert_body("Please Correct the Following Errors")
+          assert_body("Alter configs failed")
           assert_body(error_message)
         end
       end
