@@ -73,7 +73,7 @@ module Karafka
                   # Payload may still deserialize correctly but not be serializable back to JSON,
                   # for example when it contains non-UTF-8 byte sequences. In such cases there is no
                   # JSON representation to export
-                  payload_json = Lib::SafeRunner.new do
+                  payload_json = Lib::SafeRunner.new(heapless: true) do
                     payload = Lib::Explorer::Exporting::Normalizer.call(message.payload)
                     Web::Json.generate(payload)
                   end.tap(&:call)

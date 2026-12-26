@@ -35,6 +35,7 @@
 - [Enhancement] Read the watermark offsets of all the partitions shown on a Pro Explorer topic or Errors page in one admin call instead of one per partition.
 - [Enhancement] Cache the errors topic partition count used for the errors count estimate, instead of fetching topic metadata on every Dashboard and consumers page view (#1458).
 - [Enhancement] Name `bundle exec karafka-web migrate` as the fix on the Status page when Web UI topics or the Pro commands topic are missing, so the page tells how to create them.
+- [Enhancement] Speed up the Explorer and scheduled-messages listings by no longer measuring allocations for each row, so their render time no longer grows with the size of the process heap (Pro).
 - [Change] Move the Pro Dead Letter Queue Topics view from `/dlq` to `/dead_letter_queues`. Old `/dlq` links redirect to the new path. Label its navigation item `DLQ`.
 - [Change] Rename the `config.ui.dlq_patterns` setting to `config.ui.dead_letter_queue_patterns`. `config.ui.dlq_patterns` stays as an alias.
 - [Change] Contract validation error messages now use the `must be ...` wording instead of `needs to be ...`, with shared `must be present` and `must be true or false` texts.
@@ -115,6 +116,7 @@
 - [Fix] Stop the Status page and the Health, pause and offset pages (Pro) from failing with a 500 when a consumer group starts or stops reporting while the page loads.
 - [Fix] Skip a commands topic request whose matchers is not a hash instead of raising on it, so such a message no longer stalls command handling in the process (Pro).
 - [Fix] Report a validation error instead of raising `NoMethodError` when an Explorer search matcher is not a class (Pro).
+- [Fix] Show the incompatible command row and page instead of an error when a commands topic message cannot be deserialized, like invalid JSON or a corrupt zlib body (Pro).
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).
