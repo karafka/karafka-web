@@ -95,6 +95,46 @@ describe_current do
     end
   end
 
+  context "when a matcher is a Struct instance that responds to name" do
+    let(:invalid_matcher) { Struct.new(:name).new("struct_matcher") }
+
+    before { params[:ui][:search][:matchers] = [invalid_matcher] }
+
+    it "is invalid because the matcher is not a class" do
+      result = contract.call(params)
+
+      refute(result.success?)
+      assert_equal(
+        "must be a class that responds to #name and whose instances respond to #call",
+        result.errors[:"ui.search.matchers"]
+      )
+    end
+  end
+
+  context "when a matcher is a named module with callable instances" do
+    let(:invalid_matcher) do
+      Module.new do
+        define_singleton_method(:name) { "module_matcher" }
+
+        def call
+          # some implementation
+        end
+      end
+    end
+
+    before { params[:ui][:search][:matchers] = [invalid_matcher] }
+
+    it "is invalid because the matcher is not a class" do
+      result = contract.call(params)
+
+      refute(result.success?)
+      assert_equal(
+        "must be a class that responds to #name and whose instances respond to #call",
+        result.errors[:"ui.search.matchers"]
+      )
+    end
+  end
+
   context "when matchers have duplicate names" do
     let(:duplicate_matcher) do
       matcher_name = matcher.name

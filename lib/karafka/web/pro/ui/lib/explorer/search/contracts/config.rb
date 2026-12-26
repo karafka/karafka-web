@@ -64,14 +64,14 @@ module Karafka
                     end
                   end
 
-                  # Ensure all matchers respond to name and are callable
+                  # Ensure all matchers are classes with callable instances
                   virtual do |data, errors|
                     next unless errors.empty?
 
                     detected_errors = []
 
                     data.dig(:ui, :search, :matchers).each do |matcher|
-                      next if matcher.respond_to?(:name) && matcher.public_method_defined?(:call)
+                      next if matcher.is_a?(Class) && matcher.public_method_defined?(:call)
 
                       detected_errors << [%i[ui search matchers], :must_have_name_and_call]
                     end
