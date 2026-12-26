@@ -123,9 +123,11 @@ response = Rack::MockRequest.new(app).get("/consumers/shinra:1:1/subscriptions")
 assert_equal(200, response.status, "Subscriptions page status")
 
 no_lso_link = !response.body.include?("sort=lso_risk_state")
+
 assert(no_lso_link, "The LSO column should offer no sort link")
 
 other_links = response.body.include?("sort=lag_hybrid+desc")
+
 assert(other_links, "Other columns should keep their sort links")
 
 assert_equal(
