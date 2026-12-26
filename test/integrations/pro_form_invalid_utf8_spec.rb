@@ -173,3 +173,54 @@ assert(
   partition_error,
   "Publish form should reject the invalid UTF-8 partition with a validation error"
 )
+
+response = Rack::MockRequest.new(app).post(
+  "/explorer/messages/#{publish_topic}/publish",
+  form_env.merge(
+    input: Rack::Utils.build_nested_query(
+      payload: "ok", headers: (+"source: web\xFF").force_encoding("UTF-8")
+    )
+  )
+)
+
+assert_equal(302, response.status, "Publish status with an invalid UTF-8 header value")
+
+message = nil
+deadline = Time.now + 30
+
+while message.nil? && Time.now < deadline
+  message = Karafka::Admin.read_topic(publish_topic, 0, 1).first
+  sleep(0.5) if message.nil?
+end
+
+assert(message, "The message with the binary header should reach the topic")
+
+header = message.headers&.find { |name, _| name.b == "source".b }
+
+assert(header, "The produced message should carry the header with the invalid bytes")
+
+assert_equal(
+  "web\xFF".b,
+  header.last.b,
+  "The header bytes should be produced verbatim, without scrubbing"
+)
+
+filter_query = Rack::Utils.build_nested_query(filter: (+"\xFF").force_encoding("UTF-8"))
+
+response = Rack::MockRequest.new(app).get(
+  "/topics?#{filter_query}",
+  "HTTP_SEC_FETCH_SITE" => "same-origin"
+)
+
+assert_equal(200, response.status, "Topics listing status with an invalid UTF-8 filter")
+
+field_query = Rack::Utils.build_nested_query(
+  filter: { field: "id", value: (+"\xFF").force_encoding("UTF-8") }
+)
+
+response = Rack::MockRequest.new(app).get(
+  "/topics?#{field_query}",
+  "HTTP_SEC_FETCH_SITE" => "same-origin"
+)
+
+assert_equal(200, response.status, "Topics listing status with an invalid UTF-8 field filter")

@@ -44,6 +44,13 @@ describe_current do
     it { assert(result.errors.key?(:property_value)) }
   end
 
+  context "when the value contains invalid UTF-8 bytes" do
+    before { params[:property_value] = (+"1\xFF").force_encoding("UTF-8") }
+
+    it { refute(result.success?) }
+    it { assert(result.errors.key?(:property_value)) }
+  end
+
   context "when the value is not a string" do
     before { params[:property_value] = 123 }
 

@@ -184,6 +184,26 @@ describe_current do
         refute_body("max.message.bytes")
       end
     end
+
+    context "when filtering configs by a keyword with invalid UTF-8 bytes" do
+      before { get_filtered("topics/#{topic}/config", (+"\xFF").force_encoding("UTF-8")) }
+
+      it "treats it as no filtering instead of failing" do
+        assert_ok
+        refute_body("No results match your filter")
+        assert_body("max.message.bytes")
+      end
+    end
+
+    context "when filtering configs by a field with a keyword holding invalid UTF-8 bytes" do
+      before { get_filtered("topics/#{topic}/config", "name", (+"\xFF").force_encoding("UTF-8")) }
+
+      it "treats it as no filtering instead of failing" do
+        assert_ok
+        refute_body("No results match your filter")
+        assert_body("max.message.bytes")
+      end
+    end
   end
 
   describe "#edit" do
@@ -331,6 +351,44 @@ describe_current do
           assert_ok
           assert_body("Please Correct the Following Errors")
           assert_body("property_value: must be a non-empty value")
+        end
+      end
+
+      context "when the submitted value contains invalid UTF-8 bytes" do
+        let(:property_value) { (+"1\xFF").force_encoding("UTF-8") }
+
+        before do
+          setup_topic
+          put "topics/#{topic_name}/config/#{property_name}", default_params
+        end
+
+        it "renders the edit form with a validation error and does not alter" do
+          assert_ok
+          assert_body("Please Correct the Following Errors")
+          assert_body("property_value: cannot contain invalid byte sequences")
+        end
+      end
+
+      context "when the broker rejects a valid non-ASCII value with binary-tagged text" do
+        let(:property_value) { "ż" }
+        let(:error_message) { "Invalid value: ż" }
+
+        before do
+          setup_topic
+          # librdkafka builds its error text from C strings, so it comes back binary-tagged
+          Karafka::Admin::Configs.stubs(:alter).raises(
+            Rdkafka::Config::ConfigError.new(
+              error_message.dup.force_encoding(Encoding::ASCII_8BIT)
+            )
+          )
+
+          put "topics/#{topic_name}/config/#{property_name}", default_params
+        end
+
+        it "renders the edit form with the broker error instead of failing" do
+          assert_ok
+          assert_body("Please Correct the Following Errors")
+          assert_body(error_message)
         end
       end
     end

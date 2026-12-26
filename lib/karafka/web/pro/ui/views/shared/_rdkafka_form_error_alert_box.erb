@@ -21,12 +21,14 @@
 <div class="mb-6">
   <% alert_box_error('Please Correct the Following Errors Before Continuing') do %>
     <ul class="list-disc m-5 mb-0 mt-0">
+      <%# librdkafka builds its error text from C strings, so it is binary-tagged. Re-tag it
+          UTF-8 (the bytes are never changed) so it renders together with the UTF-8 form values. %>
       <% unless @form_error.message.to_s.empty? %>
-        <li><%= @form_error.message %></li>
+        <li><%= @form_error.message.to_s.dup.force_encoding(Encoding::UTF_8) %></li>
       <% end %>
 
       <% if @form_error.respond_to?(:broker_message) && !@form_error.broker_message.to_s.empty? %>
-        <li><%= @form_error.broker_message %></li>
+        <li><%= @form_error.broker_message.to_s.dup.force_encoding(Encoding::UTF_8) %></li>
       <% end %>
     </ul>
   <% end %>

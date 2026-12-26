@@ -71,6 +71,7 @@ en:
     configuring_form:
       missing: must be present
       property_value_format: must be a non-empty value
+      property_value_invalid_encoding: cannot contain invalid byte sequences
     topic_creation_form:
       missing: must be present
       topic_name_format: >-

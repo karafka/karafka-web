@@ -314,6 +314,100 @@ describe_current do
       end
     end
 
+    context "when the routed deserializer error quotes the invalid payload bytes" do
+      before do
+        topic_name = topic
+
+        quoter =
+          Class.new do
+            def call(message)
+              raise ArgumentError, "cannot parse: #{message.raw_payload}"
+            end
+          end.new
+
+        draw_routes do
+          topic(topic_name) do
+            consumer Karafka::BaseConsumer
+            deserializers(payload: quoter)
+          end
+        end
+
+        post "explorer/messages/#{topic}/publish", payload: (+"a\xFFb").force_encoding("UTF-8")
+      end
+
+      it "re-renders with the consistency error instead of failing" do
+        assert_ok
+        assert_body("message-publish-form")
+        assert_body("does not match what the topic")
+      end
+    end
+
+    context "when the routed deserializer error quotes the invalid key bytes" do
+      before do
+        topic_name = topic
+
+        quoter =
+          Class.new do
+            def call(message)
+              raise ArgumentError, "cannot parse key: #{message.key}"
+            end
+          end.new
+
+        draw_routes do
+          topic(topic_name) do
+            consumer Karafka::BaseConsumer
+            deserializers(payload: quoter)
+          end
+        end
+
+        post(
+          "explorer/messages/#{topic}/publish",
+          payload: "ok",
+          key: (+"k\xFF").force_encoding("UTF-8")
+        )
+      end
+
+      it "re-renders with the consistency error instead of failing" do
+        assert_ok
+        assert_body("message-publish-form")
+        assert_body("does not match what the topic")
+      end
+    end
+
+    context "when a header value contains invalid UTF-8 bytes" do
+      before do
+        post(
+          "explorer/messages/#{topic}/publish",
+          payload: payload,
+          headers: (+"source: web\xFF").force_encoding("UTF-8")
+        )
+      end
+
+      it "produces the header bytes verbatim because Kafka headers are binary" do
+        assert_equal(302, response.status)
+        assert_equal("web\xFF".b, published.headers["source"].b)
+      end
+    end
+
+    context "when a header name contains invalid UTF-8 bytes" do
+      before do
+        post(
+          "explorer/messages/#{topic}/publish",
+          payload: payload,
+          headers: (+"so\xFFurce: web").force_encoding("UTF-8")
+        )
+      end
+
+      it "produces the header bytes verbatim" do
+        assert_equal(302, response.status)
+
+        header = published.headers.find { |name, _| name.b == "so\xFFurce".b }
+
+        assert(header, "the header with the invalid bytes should be produced")
+        assert_equal("web".b, header.last.b)
+      end
+    end
+
     context "when we publish an uploaded file as the payload" do
       let(:file_content) { "binary\x00payload-#{rand}".b }
       let(:upload) do

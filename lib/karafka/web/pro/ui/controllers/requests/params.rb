@@ -41,21 +41,29 @@ module Karafka
               # @return [String] filtering keyword or empty string when no filtering is requested.
               #   Supports both the plain `filter=keyword` form (keyword filtering) and the
               #   field-selectable `filter[field]=...&filter[value]=...` form (its value part).
+              # @note A value holding an invalid UTF-8 byte sequence cannot match any listing
+              #   text and would break the case-insensitive matching, so it is treated as no
+              #   filtering at all instead of failing the request.
               def current_filter
                 @current_filter ||= begin
                   filter = @request_params["filter"]
 
-                  filter.is_a?(Hash) ? filter["value"].to_s.strip : filter.to_s.strip
+                  filter = filter.is_a?(Hash) ? filter["value"].to_s : filter.to_s
+
+                  filter.valid_encoding? ? filter.strip : ""
                 end
               end
 
               # @return [String] the attribute selected for field-scoped filtering, or empty string
               #   when filtering across all allowed attributes (keyword filtering)
+              # @note An invalid UTF-8 field name selects no field, same as the keyword above.
               def current_filter_field
                 @current_filter_field ||= begin
                   filter = @request_params["filter"]
 
-                  filter.is_a?(Hash) ? filter["field"].to_s.strip : ""
+                  field = filter.is_a?(Hash) ? filter["field"].to_s : ""
+
+                  field.valid_encoding? ? field.strip : ""
                 end
               end
             end
