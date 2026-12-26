@@ -151,5 +151,13 @@ describe_current do
 
       it { refute(contract.call(params).success?) }
     end
+
+    context "when partitions contains invalid UTF-8 bytes" do
+      before { params[:partitions] = ["partition1", (+"part\xFFion").force_encoding("UTF-8")] }
+
+      it "accepts them because the rule only checks the type" do
+        assert(contract.call(params).success?)
+      end
+    end
   end
 end

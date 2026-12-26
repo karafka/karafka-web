@@ -103,4 +103,11 @@ describe_current do
     it { refute(result.success?) }
     it { assert(result.errors.key?(:force_resume)) }
   end
+
+  context "when the offset contains invalid UTF-8 bytes" do
+    before { params[:offset] = (+"100\xFF").force_encoding("UTF-8") }
+
+    it { refute(result.success?) }
+    it { assert(result.errors.key?(:offset)) }
+  end
 end

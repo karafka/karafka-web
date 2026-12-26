@@ -13,6 +13,10 @@ class BreadcrumbsValidator
   # @param context [Minitest::Test] spec that rendered the page, used to fail it
   # @param body [String] rendered page
   def validate!(context, body)
+    # A re-rendered form can legitimately echo invalid UTF-8 submitted in a field.
+    # The scans below would raise on such a body.
+    return unless body.valid_encoding?
+
     active = active_tab_paths(body)
 
     return if active.empty?

@@ -96,6 +96,9 @@ class LinksValidator
   # @param response [Rack::MockResponse] request response
   def validate_all!(response)
     return unless response.content_type.include?("text/html")
+    # A form re-render can legitimately echo invalid UTF-8 submitted in a field. Link
+    # extraction would raise on such a body and there is nothing to crawl there.
+    return unless response.body.valid_encoding?
 
     links = extract_links(response.body)
 

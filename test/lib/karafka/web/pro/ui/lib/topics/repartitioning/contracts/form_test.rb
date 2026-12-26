@@ -144,4 +144,11 @@ describe_current do
     it { refute(result.success?) }
     it { assert(result.errors.key?(:partition_count)) }
   end
+
+  context "when the partition count contains invalid UTF-8 bytes" do
+    before { params[:partition_count] = (+"5\xFF").force_encoding("UTF-8") }
+
+    it { refute(result.success?) }
+    it { assert(result.errors.key?(:partition_count)) }
+  end
 end

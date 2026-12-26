@@ -152,6 +152,33 @@ describe_current do
       end
     end
 
+    context "when the payload contains invalid UTF-8 bytes" do
+      let(:payload) { (+"bin\xFFary").force_encoding("UTF-8") }
+
+      before { post "explorer/messages/#{topic}/publish", payload: payload }
+
+      it "produces it verbatim because Kafka payloads are binary" do
+        assert_equal(302, response.status)
+        assert_equal(payload.b, published.raw_payload.b)
+      end
+    end
+
+    context "when the partition contains invalid UTF-8 bytes" do
+      before do
+        post(
+          "explorer/messages/#{topic}/publish",
+          payload: payload,
+          partition: (+"0\xFF").force_encoding("UTF-8")
+        )
+      end
+
+      it "re-renders the form with an error instead of producing" do
+        assert_ok
+        assert_body("message-publish-form")
+        assert_body("Selected partition does not exist")
+      end
+    end
+
     context "when we publish a tombstone" do
       before do
         post(
