@@ -35,8 +35,8 @@ module Karafka
         module Matchers
           # Matcher that checks if the message payload is a hash the other matchers can read.
           # A foreign or hand-made request can be a tombstone, carry data that does not
-          # deserialize or deserialize into something other than a hash, on which the matchers
-          # that read the payload raise. This is a required matcher that always applies.
+          # decompress or parse, or parse into something other than a hash, on which the
+          # matchers that read the payload raise. This is a required matcher that always applies.
           class PayloadShape < Base
             # Required matcher - checked after the message type and before the matchers that
             # read the payload, so messages skipped by the header check never have their
@@ -47,7 +47,7 @@ module Karafka
             #   can read
             def matches?
               message.payload.is_a?(Hash)
-            rescue Web::Json::ParserError
+            rescue Web::Json::ParserError, Zlib::Error
               false
             end
           end

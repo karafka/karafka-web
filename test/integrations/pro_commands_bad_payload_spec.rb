@@ -29,9 +29,10 @@
 # Contact: contact@karafka.io
 
 # Verifies that a Pro process keeps handling commands when the commands topic carries request
-# messages whose payload is a tombstone, does not deserialize or deserializes into something
-# other than a Hash. The seven bad messages must be skipped without being reported as errors,
-# and a valid command dispatched after them must still be accepted.
+# messages whose payload is a tombstone, does not deserialize, does not decompress or
+# deserializes into something other than a Hash. The eight bad messages must be skipped
+# without being reported as errors, and a valid command dispatched after them must still be
+# accepted.
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092) and a Pro license in
 # `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it passes silently, because Pro cannot load
@@ -200,6 +201,13 @@ begin
     headers: { "type" => "request" }
   )
 
+  # A payload announced as zlib-compressed but carrying plain JSON, so inflating it raises
+  Karafka.producer.produce_sync(
+    topic: commands_topic,
+    payload: '{"schema_version": "1.2.0"}',
+    headers: { "type" => "request", "zlib" => "true" }
+  )
+
   # Payloads that deserialize but are not hashes: one per JSON type
   ["[1, 2]", '"hello"', "42", "true", "null"].each do |payload|
     Karafka.producer.produce_sync(
@@ -210,7 +218,7 @@ begin
   end
 
   # The commanding listener consumes the commands topic in order, so once this second resume
-  # command for the other partition is accepted, the seven bad messages above have already
+  # command for the other partition is accepted, the eight bad messages above have already
   # been handled and the listener kept running through them
   wait_for_acceptance.call(
     Karafka::Web::Pro::Commanding::Commands::Partitions::Resume.name,

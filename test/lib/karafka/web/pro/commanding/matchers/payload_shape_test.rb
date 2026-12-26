@@ -101,5 +101,59 @@ describe_current do
 
       it { refute(matcher.matches?) }
     end
+
+    context "when the payload read raises an unrelated error" do
+      let(:msg) { stub }
+
+      before { msg.stubs(:payload).raises(RuntimeError, "boom") }
+
+      it "lets it propagate so it is reported and the listener backs off" do
+        assert_raises(RuntimeError) { matcher.matches? }
+      end
+    end
+
+    # The routed commands deserializer inflates bodies carrying a zlib header before parsing
+    # and a corrupt stream raises Zlib::Error there. The body is corrupted by flipping a byte,
+    # never by truncating: a truncated stream warns about an unfinished zstream and any
+    # warning fails the suite
+    context "with the real Web deserializer and a zlib header" do
+      let(:compressed) { Zlib::Deflate.deflate('{"schema_version": "1.2.0"}') }
+
+      let(:msg) do
+        Karafka::Messages::Message.new(
+          raw_payload,
+          Karafka::Messages::Metadata.new(
+            deserializers: stub(
+              payload: Karafka::Web::Serialization::Deserializer.new,
+              headers: ->(metadata) { metadata.raw_headers }
+            ),
+            raw_headers: { "zlib" => "true" },
+            topic: "commands",
+            partition: 0,
+            offset: 0
+          )
+        )
+      end
+
+      context "when the body is plain JSON, not compressed" do
+        let(:raw_payload) { '{"schema_version": "1.2.0"}' }
+
+        it { refute(matcher.matches?) }
+      end
+
+      context "when the body is a compressed stream with a corrupted byte" do
+        let(:raw_payload) do
+          compressed.tap { |body| body[5] = ((body[5].ord + 1) % 256).chr }
+        end
+
+        it { refute(matcher.matches?) }
+      end
+
+      context "when the body inflates into a hash" do
+        let(:raw_payload) { compressed }
+
+        it { assert(matcher.matches?) }
+      end
+    end
   end
 end
