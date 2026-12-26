@@ -27,6 +27,7 @@
   "test/lib/karafka/web/ui/models/counters_test.rb": 1.709,
   "test/lib/karafka/web/ui/models/health_test.rb": 1.655,
   "test/lib/karafka/web/ui/models/job_test.rb": 0.894,
+  "test/lib/karafka/web/contracts/base_test.rb": 0.34,
   "test/lib/karafka/web/tracking/helpers/ttls/array_test.rb": 0.33,
   "test/lib/karafka/web/ui/controllers/base_controller_test.rb": 0.195,
   "test/lib/karafka/web/cli/migrate_test.rb": 0.183,

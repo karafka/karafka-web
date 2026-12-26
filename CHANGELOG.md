@@ -113,6 +113,7 @@
 - [Fix] Name the field before each message in the form errors box on the topic create, topic config and partition increase pages (Pro), so a validation error says which field it refers to.
 - [Fix] Accept partition and topic commands only in processes that own the partition or topic in the command's consumer group, so other processes no longer show them as accepted and later as `rebalance_rejected` or with no result (Pro).
 - [Fix] Stop the Status page and the Health, pause and offset pages (Pro) from failing with a 500 when a consumer group starts or stops reporting while the page loads.
+- [Fix] Stop the topic configuration form from returning a 500 on non-ASCII or invalid UTF-8 input and the filter boxes (Pro) from doing so on invalid UTF-8 input.
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).

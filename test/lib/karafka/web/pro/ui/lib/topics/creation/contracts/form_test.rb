@@ -173,4 +173,25 @@ describe_current do
     it { refute(result.success?) }
     it { assert(result.errors.key?(:replication_factor)) }
   end
+
+  context "when the topic name contains invalid UTF-8 bytes" do
+    before { params[:topic_name] = (+"valid\xFFname").force_encoding("UTF-8") }
+
+    it { refute(result.success?) }
+    it { assert(result.errors.key?(:topic_name)) }
+  end
+
+  context "when the partitions count contains invalid UTF-8 bytes" do
+    before { params[:partitions_count] = (+"3\xFF").force_encoding("UTF-8") }
+
+    it { refute(result.success?) }
+    it { assert(result.errors.key?(:partitions_count)) }
+  end
+
+  context "when the replication factor contains invalid UTF-8 bytes" do
+    before { params[:replication_factor] = (+"1\xFF").force_encoding("UTF-8") }
+
+    it { refute(result.success?) }
+    it { assert(result.errors.key?(:replication_factor)) }
+  end
 end

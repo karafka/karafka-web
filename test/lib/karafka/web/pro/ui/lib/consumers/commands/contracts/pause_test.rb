@@ -102,4 +102,11 @@ describe_current do
     it { refute(result.success?) }
     it { assert(result.errors.key?(:prevent_override)) }
   end
+
+  context "when the duration contains invalid UTF-8 bytes" do
+    before { params[:duration] = (+"60\xFF").force_encoding("UTF-8") }
+
+    it { refute(result.success?) }
+    it { assert(result.errors.key?(:duration)) }
+  end
 end

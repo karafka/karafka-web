@@ -134,4 +134,11 @@ describe_current do
 
     it { assert(result.success?) }
   end
+
+  context "when the target partition contains invalid UTF-8 bytes" do
+    before { params[:target_partition] = (+"1\xFF").force_encoding("UTF-8") }
+
+    it { refute(result.success?) }
+    it { assert(result.errors.key?(:target_partition)) }
+  end
 end

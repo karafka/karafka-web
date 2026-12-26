@@ -259,6 +259,32 @@ describe_current do
       end
     end
 
+    context "when the topic name contains invalid UTF-8 bytes" do
+      let(:invalid_name) { (+"bad\xFFname").force_encoding("UTF-8") }
+
+      before { post "topics", default_params.merge(topic_name: invalid_name) }
+
+      it "renders the form with a validation error and does not create" do
+        assert_ok
+        assert_body("Creating New Topic")
+        assert_body("Please Correct the Following Errors Before Continuing")
+        assert_body("only letters")
+        assert_includes(response.body.b, invalid_name.b)
+        refute_includes(cluster_topics, invalid_name)
+      end
+    end
+
+    context "when the partitions count contains invalid UTF-8 bytes" do
+      before { post "topics", default_params.merge(partitions_count: (+"3\xFF").force_encoding("UTF-8")) }
+
+      it "renders the form with a validation error and does not create" do
+        assert_ok
+        assert_body("Creating New Topic")
+        assert_body("partitions_count: must be an integer that is 1 or greater")
+        refute_includes(cluster_topics, topic_name)
+      end
+    end
+
     context "with parameter validation" do
       [
         [
