@@ -6,11 +6,6 @@ module Karafka
     module Contracts
       # Base for all the contracts
       class Base < ::Karafka::Core::Contractable::Contract
-        # Root validation scope, mirroring the frozen empty default Contractable uses internally
-        NO_SCOPE = [].freeze
-
-        private_constant :NO_SCOPE
-
         class << self
           # This layer is not for users extensive feedback, thus we can easily use the minimum
           # error messaging there is.
@@ -41,7 +36,7 @@ module Karafka
         #   per-field error instead of the request failing with a 500. The bytes are never
         #   changed and the original data is never modified, so values that pass validation
         #   (for example a binary publish payload) are used and displayed unchanged.
-        def call(data, scope: NO_SCOPE)
+        def call(data, scope: EMPTY_ARRAY)
           super(invalid_utf8?(data) ? to_binary(data) : data, scope: scope)
         end
 
@@ -53,7 +48,6 @@ module Karafka
         def invalid_utf8?(value)
           case value
           when Hash then value.each_value.any? { |val| invalid_utf8?(val) }
-          when Array then value.any? { |val| invalid_utf8?(val) }
           when String then !value.valid_encoding?
           else false
           end
@@ -65,7 +59,6 @@ module Karafka
         def to_binary(value)
           case value
           when Hash then value.transform_values { |val| to_binary(val) }
-          when Array then value.map { |val| to_binary(val) }
           when String then value.valid_encoding? ? value : value.b
           else value
           end
