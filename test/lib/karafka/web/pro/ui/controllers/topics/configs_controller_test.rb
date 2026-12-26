@@ -413,8 +413,7 @@ describe_current do
 
         before do
           setup_topic
-          # The real broker rejection of a non-ASCII value is an RdkafkaError (code 40 is
-          # `invalid_config`) whose broker_message librdkafka hands back binary-tagged
+          # Code 40 is `invalid_config`
           Karafka::Admin::Configs.stubs(:alter).raises(
             Rdkafka::RdkafkaError.new(
               40,

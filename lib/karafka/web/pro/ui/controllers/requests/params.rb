@@ -56,7 +56,8 @@ module Karafka
 
               # @return [String] the attribute selected for field-scoped filtering, or empty string
               #   when filtering across all allowed attributes (keyword filtering)
-              # @note An invalid UTF-8 field name selects no field, same as the keyword above.
+              # @note An invalid UTF-8 field name selects no field, so the keyword still filters
+              #   across all allowed attributes.
               def current_filter_field
                 @current_filter_field ||= begin
                   filter = @request_params["filter"]
