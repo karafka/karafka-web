@@ -94,9 +94,10 @@ module Karafka
                 @messages || false
               end
 
-              # @return [Boolean] does the boot config enable this tool: changing tools need
-              #   `config.mcp.changing_tools` and messages tools need `config.mcp.messages.active`
-              def configured?
+              # @return [Boolean] can agents list and call this tool: the boot config enables it:
+              #   changing tools need `config.mcp.changing_tools` and messages tools need
+              #   `config.mcp.messages.active`
+              def available?
                 config = ::Karafka::Web.config.mcp
 
                 return Presets.tools(config.changing_tools).include?(name) if changing?
@@ -104,20 +105,10 @@ module Karafka
                 !messages? || config.messages.active
               end
 
-              # @return [Boolean] can agents list and call this tool: the boot config enables it and
-              #   the runtime settings keep it
-              def available?
-                return false unless configured?
-                return Settings.tool_enabled?(self) if changing?
-
-                !messages? || Settings.messages_active?
-              end
-
-              # @return [String] why this tool is not available and who can change it
+              # @return [String] why this tool is not available and what the application has to
+              #   enable
               def disabled_reason
-                if configured?
-                  "Tool #{name} is disabled in the runtime settings of the Web UI"
-                elsif changing?
+                if changing?
                   "Tool #{name} is disabled: the application has to enable it in " \
                     "config.mcp.changing_tools"
                 else

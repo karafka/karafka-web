@@ -63,19 +63,6 @@ module Karafka
                 forbidden!
               end
 
-              # @return [Boolean] are the runtime settings turned on
-              def settings?
-                Karafka::Web.config.ui.settings.active
-              end
-
-              # @raise [Karafka::Web::Errors::Ui::ForbiddenError] raised when the runtime settings
-              #   are off
-              def settings!
-                return if settings?
-
-                forbidden!
-              end
-
               private
 
               # Raises the forbidden error

@@ -67,11 +67,9 @@ module Karafka
               setting(:mcp, default: Mcp::Config.config)
             end
 
-            # Expand the topics config with the trails topic, the shared log of changes, and the
-            # settings topic
+            # Expand the topics config with the trails topic, the shared log of changes
             config.topics.instance_eval do
               setting(:trails, default: Trails::Config.config)
-              setting(:settings, default: Settings::Config.config)
             end
 
             # Expand UI config with extra search capabilities settings
@@ -81,12 +79,6 @@ module Karafka
               setting(:search, default: Ui::Lib::Explorer::Search::Config.config)
               setting(:health, default: Ui::Lib::Health::Config.config)
               setting(:cluster, default: Ui::Lib::Cluster::Config.config)
-
-              setting :settings do
-                # Should the settings topic narrow the MCP config at runtime and the Settings page
-                # be available. When off, nothing is read and the boot config alone applies
-                setting(:active, default: false)
-              end
 
               setting :topics do
                 setting :management do
@@ -108,7 +100,6 @@ module Karafka
             Ui::Lib::Health.post_setup(config)
             Ui::Lib::Cluster.post_setup(config)
             Trails.post_setup(config)
-            Settings.post_setup(config)
             Mcp::Contracts::Config.new.validate!(config.to_h)
 
             config.commanding.listeners.each do |listener|

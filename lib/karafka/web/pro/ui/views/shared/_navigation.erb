@@ -153,18 +153,6 @@
       </a>
     </li>
 
-    <% if features.settings? %>
-      <li>
-        <a
-          class="sidebar-nav-item menu-<%= nav_class(start_with: '/settings') %>"
-          href="<%= root_path('settings') %>"
-        >
-          <%== icon(:pencil_square) %>
-          <span class="sidebar-nav-item-label">Settings</span>
-        </a>
-      </li>
-    <% end %>
-
     <li>
       <a
         class="sidebar-nav-item menu-<%= nav_class(start_with: '/support') %>"

@@ -33,8 +33,8 @@ module Karafka
     module Pro
       module Mcp
         # The one place every changing tool goes through before it acts. It keeps the topics Karafka
-        # and the Web UI own out of reach of the MCP tools, so agents cannot alter their own trail,
-        # enable tools for themselves, nor write (or replay) commands that they have no tool for
+        # and the Web UI own out of reach of the MCP tools, so agents cannot alter their own trail
+        # nor write (or replay) commands that they have no tool for
         module Guard
           # Kinds of changes a changing tool can make to a topic
           OPERATIONS = %i[
@@ -65,10 +65,6 @@ module Karafka
 
               if topics.include?(::Karafka::Web.config.topics.trails.name)
                 raise Errors::Mcp::PolicyDeniedError, "The trails topic cannot be changed through MCP"
-              end
-
-              if topics.include?(::Karafka::Web.config.topics.settings.name)
-                raise Errors::Mcp::PolicyDeniedError, "The settings topic cannot be changed through MCP"
               end
 
               # Commanding tools build the commands themselves, so they may write them
@@ -109,7 +105,6 @@ module Karafka
               [
                 topics.errors,
                 topics.trails,
-                topics.settings,
                 consumers.reports,
                 consumers.states,
                 consumers.metrics,
