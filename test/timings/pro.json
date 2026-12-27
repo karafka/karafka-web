@@ -88,6 +88,7 @@
   "test/lib/karafka/web/pro/commanding/handlers/topics/listener_test.rb": 0.031,
   "test/lib/karafka/web/pro/commanding/handlers/partitions/executor_test.rb": 0.03,
   "test/lib/karafka/web/pro/ui/lib/explorer/search/matchers/raw_key_includes_test.rb": 0.03,
+  "test/lib/karafka/web/pro/commanding/matchers/matchers_shape_test.rb": 0.03,
   "test/lib/karafka/web/pro/commanding/matchers/message_type_test.rb": 0.027,
   "test/lib/karafka/web/pro/commanding/matchers/schema_version_test.rb": 0.027,
   "test/lib/karafka/web/pro/commanding/handlers/topics/executor_test.rb": 0.026,
