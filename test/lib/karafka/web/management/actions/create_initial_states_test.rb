@@ -11,8 +11,8 @@ describe_current do
 
   let(:consumers_states_topic) { create_topic }
   let(:consumers_metrics_topic) { create_topic }
-  let(:consumers_state) { Karafka::Web::Processing::Consumers::State.current! }
-  let(:consumers_metrics) { Karafka::Web::Processing::Consumers::Metrics.current! }
+  let(:consumers_state) { Karafka::Web::States::ConsumersState.current! }
+  let(:consumers_metrics) { Karafka::Web::States::ConsumersMetrics.current! }
 
   before do
     Karafka::Web.config.topics.consumers.states.name = consumers_states_topic

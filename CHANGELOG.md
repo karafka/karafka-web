@@ -25,7 +25,6 @@
 - [Enhancement] Read the Pro commands and scheduled-messages topics with the same Web UI kafka settings as the rest of the UI.
 - [Enhancement] Tighten compaction on the `karafka_consumers_states` and `karafka_consumers_metrics` topics so superseded versions are removed sooner.
 - [Enhancement] Skip the consumer commanding partition and topic checks in each fetch loop when no command is pending, avoiding a full assignment scan per loop (Pro).
-- [Enhancement] Evict outdated per-job tracking samples without scanning the whole 60 s window, so each processed job holds the tracking lock for a constant time.
 - [Enhancement] Lower the overhead of tracking worker utilization. Each job's processing time now leaves the 60 s window up to one second earlier, so the reported utilization may be slightly lower (about 1.7% under steady load).
 - [Enhancement] Link the Health lag counters worst-first: the Dashboard "Total lag" opens the Health topics sorted by lag, and each topic's "Max lag" shows the hot partition id and opens its partitions sorted by lag (Pro).
 - [Enhancement] Show an informational Status page check when the Web UI reports through an idempotent or transactional `Karafka.producer` shared with the application, with a link to configuring a custom Web UI producer.
@@ -36,8 +35,10 @@
 - [Enhancement] Validate the Explorer republish form before producing: the target topic must exist, the target partition must be in range and the payload must suit the target topic's deserializer (skippable). Errors re-render the form (Pro) (#1244).
 - [Enhancement] Read the watermark offsets of all the partitions shown on a Pro Explorer topic or Errors page in one admin call instead of one per partition.
 - [Enhancement] Cache the errors topic partition count used for the errors count estimate, instead of fetching topic metadata on every Dashboard and consumers page view (#1458).
+- [Enhancement] Name `bundle exec karafka-web migrate` as the fix on the Status page when Web UI topics or the Pro commands topic are missing, so the page tells how to create them.
 - [Change] Move the Pro Dead Letter Queue Topics view from `/dlq` to `/dead_letter_queues`. Old `/dlq` links redirect to the new path. Label its navigation item `DLQ`.
 - [Change] Rename the `config.ui.dlq_patterns` setting to `config.ui.dead_letter_queue_patterns`. `config.ui.dlq_patterns` stays as an alias.
+- [Change] Contract validation error messages now use the `must be ...` wording instead of `needs to be ...`, with shared `must be present` and `must be true or false` texts.
 - [Maintenance] Update the vendored `AirDatepicker` CSS to `3.6.0` to match the JS.
 - [Maintenance] Stop the release when gem signing fails, instead of publishing the gem without a Sigstore attestation.
 - [Maintenance] Package only the runtime files (`lib/`, `config/`, `bin/karafka-web`, `CHANGELOG.md`, `LICENSE` and `README.md`) in the gem to reduce the package size.
@@ -110,6 +111,15 @@
 - [Fix] Show the Status page routing topics presence warning even when nothing reports to the Web UI.
 - [Fix] Report a validation error instead of raising `KeyError` when two Explorer search matchers have the same name (Pro).
 - [Fix] Show the incompatible command row and page instead of an error when a commands topic message is a tombstone, a non-hash payload or has keys the views cannot read (Pro).
+- [Fix] Name the field before each message in the form errors box on the topic create, topic config and partition increase pages (Pro), so a validation error says which field it refers to.
+- [Fix] Accept partition and topic commands only in processes that own the partition or topic in the command's consumer group, so other processes no longer show them as accepted and later as `rebalance_rejected` or with no result (Pro).
+- [Fix] Stop the Status page and the Health, pause and offset pages (Pro) from failing with a 500 when a consumer group starts or stops reporting while the page loads.
+- [Fix] Remove the non-functional sort link from the LSO column on the consumer subscriptions page (Pro).
+- [Fix] Skip a commands topic request whose matchers is not a hash instead of raising on it, so such a message no longer stalls command handling in the process (Pro).
+- [Fix] Report a validation error instead of raising `NoMethodError` when an Explorer search matcher is not a class (Pro).
+- [Fix] Show the lag trend of a partition as `0` instead of a jump by about its whole lag when its lag was not known in the previous report, also in the Health topic trend (Pro).
+- [Fix] Keep showing the processes that still report when the process materializing the Web UI state dies without a shutdown, instead of none until another process takes over.
+- [Fix] Skip a commands topic request whose payload is a tombstone, does not deserialize or is not a hash instead of raising on it, so such a message no longer stalls command handling in the process (Pro).
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).

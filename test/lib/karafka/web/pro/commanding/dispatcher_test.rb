@@ -92,5 +92,11 @@ describe_current do
     it "lists the type header of every dispatched message" do
       assert_equal(described_class::TYPES, messages.map { |message| message[:headers]["type"] })
     end
+
+    it "lists the zlib and type headers of every dispatched message" do
+      expected_headers = described_class::TYPES.map { |type| { "zlib" => "true", "type" => type } }
+
+      assert_equal(expected_headers, messages.map { |message| message[:headers] })
+    end
   end
 end

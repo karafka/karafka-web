@@ -68,7 +68,7 @@ describe_current do
 
         it "reports it once, as a format problem" do
           assert_equal(
-            "needs to be an integer that is 1 or greater",
+            "must be an integer that is 1 or greater",
             result.errors[:partition_count]
           )
         end

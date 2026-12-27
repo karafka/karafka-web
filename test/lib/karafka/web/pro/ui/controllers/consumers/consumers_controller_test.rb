@@ -751,6 +751,86 @@ describe_current do
   end
 
   describe "#subscriptions" do
+    context "when the subscriptions table renders" do
+      before { get "consumers/shinra:1:1/subscriptions" }
+
+      it "expect the LSO column to render without a sort link" do
+        assert_ok
+        assert_body("<th>LSO</th>")
+        refute_body("sort=lso_risk_state")
+      end
+
+      it "expect the other sortable columns to keep their sort links" do
+        assert_body("sort=id+desc")
+        assert_body("sort=lag_hybrid+desc")
+        assert_body("sort=lag_hybrid_d+desc")
+        assert_body("sort=committed_offset+desc")
+        assert_body("sort=stored_offset+desc")
+        assert_body("sort=fetch_state+desc")
+        assert_body("sort=poll_state+desc")
+      end
+    end
+
+    context "when subscriptions have partitions in different LSO states" do
+      # Partition ids in the first column of each rendered row, in render order
+      let(:partition_order) { body.scan(%r{<tr class="[^"]*">\s*<td>\s*(\d+)\s*</td>}).flatten }
+
+      before do
+        topics_config.consumers.reports.name = reports_topic
+
+        report = Fixtures.consumers_reports_json(symbolize_names: true)
+        consumer_group = report[:consumer_groups][:example_app6_app]
+        report[:consumer_groups] = { example_app6_app: consumer_group }
+        subscription_group = consumer_group[:subscription_groups][:c4ca4238a0b9_0]
+        consumer_group[:subscription_groups] = { c4ca4238a0b9_0: subscription_group }
+        subscription_group[:topics] = { default: subscription_group[:topics][:default] }
+
+        partitions = subscription_group[:topics][:default][:partitions]
+        base = partitions[:"0"]
+        # One partition per state, in an input order (0, 1, 2) that is neither the severity order
+        # of the states nor its reverse, so a working sort is distinguishable from no sorting
+        # at all: 0 stopped, 1 active, 2 at_risk.
+        partitions[:"0"] = base.merge(
+          id: 0, ls_offset: 100, hi_offset: 200, ls_offset_fd: 400_000, committed_offset: 100
+        )
+        partitions[:"1"] = base.merge(
+          id: 1, ls_offset: 200, hi_offset: 200, ls_offset_fd: 400_000, committed_offset: 100
+        )
+        partitions[:"2"] = base.merge(
+          id: 2, ls_offset: 100, hi_offset: 200, ls_offset_fd: 400_000, committed_offset: 50
+        )
+
+        produce(reports_topic, report.to_json)
+      end
+
+      context "when requested without sorting" do
+        before { get "consumers/shinra:1:1/subscriptions" }
+
+        it "expect partitions to render in the report order" do
+          assert_ok
+          assert_equal(%w[0 1 2], partition_order)
+        end
+      end
+
+      context "when an old URL asks to sort ascending by the LSO state" do
+        before { get "consumers/shinra:1:1/subscriptions?sort=lso_risk_state+asc" }
+
+        it "expect 200 and the report order, because this column is not sortable" do
+          assert_ok
+          assert_equal(%w[0 1 2], partition_order)
+        end
+      end
+
+      context "when an old URL asks to sort descending by the LSO state" do
+        before { get "consumers/shinra:1:1/subscriptions?sort=lso_risk_state+desc" }
+
+        it "expect 200 and the report order, because this column is not sortable" do
+          assert_ok
+          assert_equal(%w[0 1 2], partition_order)
+        end
+      end
+    end
+
     context "when subscriptions exist" do
       before { get "consumers/shinra:1:1/subscriptions" }
 

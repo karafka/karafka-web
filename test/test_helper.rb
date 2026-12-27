@@ -183,7 +183,7 @@ def draw_defaults
   Karafka::App.routes.draw do
     defaults do
       deserializers(
-        payload: Karafka::Web::Deserializer.new
+        payload: Karafka::Web::Serialization::Deserializer.new
       )
     end
   end

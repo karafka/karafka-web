@@ -97,7 +97,7 @@ reports_out, status = Open3.capture2e(
   <<~RUBY
     require ENV.fetch("KARAFKA_BOOT_FILE")
     reports = Karafka::Web.config.topics.consumers.reports.name
-    deserializer = Karafka::Web::Deserializer.new
+    deserializer = Karafka::Web::Serialization::Deserializer.new
     puts Karafka::Admin.read_topic(reports, 0, 100).map { |message| deserializer.call(message) }.to_json
   RUBY
 )

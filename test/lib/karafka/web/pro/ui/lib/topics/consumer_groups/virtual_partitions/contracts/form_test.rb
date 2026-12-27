@@ -59,7 +59,7 @@ describe_current do
 
         refute(result.success?)
         assert_equal(
-          "concurrency needs to be an integer from 1 to the configured maximum",
+          "concurrency must be an integer from 1 to the configured maximum",
           result.errors[:concurrency]
         )
       end
@@ -73,7 +73,7 @@ describe_current do
 
         refute(result.success?)
         assert_equal(
-          "batch size needs to be an integer from 1 to the configured maximum",
+          "batch size must be an integer from 1 to the configured maximum",
           result.errors[:batch_size]
         )
       end
@@ -147,7 +147,7 @@ describe_current do
 
         refute(result.success?)
         assert_equal(
-          "sample size needs to be one of the allowed sample sizes",
+          "sample size must be one of the allowed sample sizes",
           result.errors[:sample_size]
         )
       end

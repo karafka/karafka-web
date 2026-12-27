@@ -78,6 +78,7 @@ describe_current do
         assert_body("Halted")
         assert_body("Not checked: <strong>Web UI topics presence</strong> must pass first.")
         refute_body("Not checked: <strong>Partitions count</strong>")
+        assert_body("bundle exec karafka-web migrate")
       end
     end
 
@@ -231,10 +232,12 @@ describe_current do
     context "when no live processes are reporting" do
       let(:states_topic) { create_topic }
       let(:metrics_topic) { create_topic }
+      let(:reports_topic) { create_topic }
 
       before do
         topics_config.consumers.states.name = states_topic
         topics_config.consumers.metrics.name = metrics_topic
+        topics_config.consumers.reports.name = reports_topic
 
         # Create state with no processes
         parsed_state = JSON.parse(Fixtures.consumers_states_file)

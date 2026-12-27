@@ -9,6 +9,8 @@ describe_current do
   let(:committed_offset) { 100 }
   let(:lag_stored) { -1 }
   let(:lag) { 100 }
+  let(:lag_stored_d) { 0 }
+  let(:lag_d) { 2 }
 
   let(:data) do
     {
@@ -17,9 +19,9 @@ describe_current do
       ls_offset_fd: ls_offset_fd,
       committed_offset: committed_offset,
       lag_stored: lag_stored,
-      lag_stored_d: 0,
+      lag_stored_d: lag_stored_d,
       lag: lag,
-      lag_d: 2
+      lag_d: lag_d
     }
   end
 
@@ -34,6 +36,57 @@ describe_current do
 
       it { assert_equal(20, partition.lag_hybrid) }
       it { assert_equal(0, partition.lag_hybrid_d) }
+    end
+
+    context "when lag stored was not available in the previous report" do
+      let(:lag_stored) { 298 }
+      let(:lag_stored_d) { 299 }
+
+      it { assert_equal(298, partition.lag_hybrid) }
+      it { assert_equal(0, partition.lag_hybrid_d) }
+    end
+
+    context "when lag stored became zero and was not available in the previous report" do
+      let(:lag_stored) { 0 }
+      let(:lag_stored_d) { 1 }
+
+      it { assert_equal(0, partition.lag_hybrid_d) }
+    end
+
+    context "when lag stored is negative and lag was not available in the previous report" do
+      let(:lag) { 500 }
+      let(:lag_d) { 501 }
+
+      it { assert_equal(500, partition.lag_hybrid) }
+      it { assert_equal(0, partition.lag_hybrid_d) }
+    end
+
+    context "when lag stored grew from zero" do
+      let(:lag_stored) { 20 }
+      let(:lag_stored_d) { 20 }
+
+      it { assert_equal(20, partition.lag_hybrid_d) }
+    end
+
+    context "when lag stored grew from a known value" do
+      let(:lag_stored) { 20 }
+      let(:lag_stored_d) { 15 }
+
+      it { assert_equal(15, partition.lag_hybrid_d) }
+    end
+
+    context "when lag stored went down" do
+      let(:lag_stored) { 20 }
+      let(:lag_stored_d) { -7 }
+
+      it { assert_equal(-7, partition.lag_hybrid_d) }
+    end
+
+    context "when lag stored is negative and lag grew from zero" do
+      let(:lag) { 30 }
+      let(:lag_d) { 30 }
+
+      it { assert_equal(30, partition.lag_hybrid_d) }
     end
   end
 

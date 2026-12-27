@@ -9,10 +9,6 @@ module Karafka
           # state that can then be used to enrich previous time based states to get a time-series
           # values for charts and metrics
           class Metrics < Base
-            # Current schema version
-            # This is used for detecting incompatible changes and writing migrations
-            SCHEMA_VERSION = "1.3.0"
-
             def initialize
               super
               @aggregated_tracker = TimeSeriesTracker.new(metrics.fetch(:aggregated))
@@ -46,7 +42,7 @@ module Karafka
             #   because we materialize it based on the tracked active collective state.
             #   Materializing on each update that would not be dispatched would be pointless.
             def to_h
-              metrics[:schema_version] = SCHEMA_VERSION
+              metrics[:schema_version] = Schemas::CONSUMERS_METRICS_VERSION
               metrics[:dispatched_at] = float_now
               metrics[:aggregated] = @aggregated_tracker.to_h
               metrics[:consumer_groups] = @consumer_groups_tracker.to_h
@@ -58,7 +54,7 @@ module Karafka
 
             # @return [Hash] the initial metric taken from Kafka
             def metrics
-              @metrics ||= Consumers::Metrics.current!
+              @metrics ||= States::ConsumersMetrics.current!
             end
 
             # Evicts outdated reports.

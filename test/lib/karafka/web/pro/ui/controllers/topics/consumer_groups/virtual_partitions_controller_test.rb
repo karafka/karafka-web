@@ -307,13 +307,13 @@ describe_current do
     end
 
     {
-      "concurrency=0" => "concurrency needs to be an integer",
-      "concurrency=5abc" => "concurrency needs to be an integer",
-      "concurrency=129" => "concurrency needs to be an integer",
-      "batch_size=10001" => "batch size needs to be an integer",
-      "distribution=unknown" => "distribution needs to be either consistent or balanced",
-      "batch_size=0" => "batch size needs to be an integer",
-      "sample_size=1234" => "sample size needs to be one of the allowed sample sizes"
+      "concurrency=0" => "concurrency must be an integer",
+      "concurrency=5abc" => "concurrency must be an integer",
+      "concurrency=129" => "concurrency must be an integer",
+      "batch_size=10001" => "batch size must be an integer",
+      "distribution=unknown" => "distribution must be either consistent or balanced",
+      "batch_size=0" => "batch size must be an integer",
+      "sample_size=1234" => "sample size must be one of the allowed sample sizes"
     }.each do |invalid, message|
       context "when params are invalid (#{invalid})" do
         before do
