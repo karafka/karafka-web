@@ -38,9 +38,9 @@ module Karafka
           # here, on which the matchers that read it raise in their dig. This is a required
           # matcher that always applies.
           class MatchersShape < Base
-            # Required matcher - checked after the message type and the schema version, so it
-            # never reads the payload of a message those skip
-            self.priority = 2
+            # Required matcher - checked after the message type, the payload shape and the
+            # schema version, so it never reads the payload of a message those skip
+            self.priority = 3
 
             # @return [Boolean] true if the matchers field can be read by the other matchers
             def matches?
