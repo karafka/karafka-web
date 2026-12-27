@@ -85,30 +85,22 @@ module Karafka
                   return render unless @errors.empty?
 
                   estimate(topic_name)
+                  @timeout = @result.nil?
 
                   render
                 end
 
                 private
 
-                # Runs the estimator on the active partitions within the configured time limit
+                # Runs the estimator on the active partitions and sorts their stats
                 #
                 # @param topic_name [String]
                 def estimate(topic_name)
-                  timeout = Web.config.ui.topics.consumer_groups.virtual_partitions.timeout / 1_000.0
+                  @result = Lib::Topics::ConsumerGroups::VirtualPartitions::Runner.new(
+                    topic_name, @active_partitions, @form
+                  ).call
 
-                  estimator = ::Karafka::Pro::Processing::ConsumerGroups::VirtualPartitions::Estimator.new(
-                    concurrency: @form[:concurrency].to_i,
-                    distribution: @form[:distribution].to_sym,
-                    batch_size: @form[:batch_size].to_i,
-                    sample_size: @form[:sample_size].to_i
-                  )
-
-                  # The read loop is inside `Estimator#call` and has no deadline hook. Reading the
-                  # messages here for `Estimator#analyze` would keep the whole sample in memory
-                  @result = Timeout.timeout(timeout) do
-                    estimator.call(topic_name, partitions: @active_partitions)
-                  end
+                  return unless @result
 
                   partitions = @result[:partitions].map do |partition_id, stats|
                     stats.merge(partition_id:)
@@ -120,8 +112,6 @@ module Karafka
                   with_value, without_value = partitions.partition { |stats| !stats[field].nil? }
 
                   @partitions = sort(with_value) + without_value
-                rescue Timeout::Error
-                  @timeout = true
                 end
               end
             end

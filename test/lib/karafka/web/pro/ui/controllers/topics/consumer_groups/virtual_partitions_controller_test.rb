@@ -249,7 +249,7 @@ describe_current do
         assert_ok
         assert_equal(
           { concurrency: 7, distribution: :balanced, batch_size: 3, sample_size: 10_000 },
-          captured
+          captured.except(:partitioner)
         )
         assert_body("Concurrency: 7")
         assert_body("distribution: balanced")
@@ -292,17 +292,25 @@ describe_current do
       end
     end
 
-    context "when the estimation exceeds the time limit" do
+    context "when the time limit is reached during the read" do
+      let(:runner) { Karafka::Web::Pro::Ui::Lib::Topics::ConsumerGroups::VirtualPartitions::Runner }
+
       before do
-        Karafka::Web.config.ui.topics.consumer_groups.virtual_partitions.stubs(:timeout).returns(1)
         produce_many(topic, Array.new(100, ""))
+        runner.any_instance.stubs(:monotonic_now).returns(0, 0, 1_000_000)
         get "topics/#{topic}/consumer_groups/virtual_partitions?#{run_params}"
       end
 
-      it do
+      it "shows the notice and the next estimation works" do
         assert_ok
         assert_body(timeout_msg)
         refute_body("Verdict:")
+
+        get "topics/#{topic}/consumer_groups/virtual_partitions?#{run_params}"
+
+        assert_ok
+        refute_body(timeout_msg)
+        assert_body("Messages: 100")
       end
     end
 
