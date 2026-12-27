@@ -1,0 +1,7 @@
+# zizmor configuration (https://docs.zizmor.sh/configuration/).
+rules:
+  # GitHub's self-repository form (`uses: $/...`) is newer than the tooling
+  # here: the repo's own verify-action-pins workflow rejects it, as does
+  # actionlint. Local calls keep the `./` form until that changes.
+  self-repository:
+    disable: true

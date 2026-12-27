@@ -8,12 +8,21 @@ module Karafka
         class Health
           class << self
             # @param state [State] current system state
+            # @param processes [Array<Process>] processes to aggregate. Defaults to the active
+            #   ones, read from the reports topic. Pass the already read ones to keep a request
+            #   on a single read.
             # @return [Hash] hash with aggregated statistics
-            def current(state)
+            def current(state, processes = Processes.active(state))
+              # By default processes are sort by id and this is not what we want here
+              # We want to make sure that the newest data is processed the last, so we get
+              # the most accurate state in case of deployments and shutdowns, etc without the
+              # expired processes partitions data overwriting the newly created processes
+              processes = processes.sort_by(&:dispatched_at)
+
               stats = {}
 
-              fetch_topics_data(state, stats)
-              fetch_rebalance_ages(state, stats)
+              fetch_topics_data(processes, stats)
+              fetch_rebalance_ages(processes, stats)
 
               sort_structure(stats)
             end
@@ -21,10 +30,10 @@ module Karafka
             private
 
             # Aggregates data on a per topic basis (in the context of a consumer group)
-            # @param state [Hash]
+            # @param processes [Array<Process>]
             # @param stats [Hash] hash where we will store all the aggregated data
-            def fetch_topics_data(state, stats)
-              iterate_partitions(state) do |process, consumer_group, subscription_group, topic, partition|
+            def fetch_topics_data(processes, stats)
+              iterate_partitions(processes) do |process, consumer_group, subscription_group, topic, partition|
                 cg_id = consumer_group.id
                 sg_id = subscription_group.id
                 t_name = topic.name
@@ -44,10 +53,10 @@ module Karafka
             end
 
             # Aggregates rebalances ages data
-            # @param state [Hash]
+            # @param processes [Array<Process>]
             # @param stats [Hash] hash where we will store all the aggregated data
-            def fetch_rebalance_ages(state, stats)
-              iterate_partitions(state) do |process, consumer_group|
+            def fetch_rebalance_ages(processes, stats)
+              iterate_partitions(processes) do |process, consumer_group|
                 cg_name = consumer_group.id
                 dispatched_at = process.dispatched_at
 
@@ -67,14 +76,8 @@ module Karafka
 
             # Iterates over all partitions, yielding with extra expanded details
             #
-            # @param state [State]
-            def iterate_partitions(state)
-              # By default processes are sort by id and this is not what we want here
-              # We want to make sure that the newest data is processed the last, so we get
-              # the most accurate state in case of deployments and shutdowns, etc without the
-              # expired processes partitions data overwriting the newly created processes
-              processes = Processes.active(state).sort_by!(&:dispatched_at)
-
+            # @param processes [Array<Process>]
+            def iterate_partitions(processes)
               processes.each do |process|
                 process.consumer_groups.each do |consumer_group|
                   consumer_group.subscription_groups.each do |subscription_group|

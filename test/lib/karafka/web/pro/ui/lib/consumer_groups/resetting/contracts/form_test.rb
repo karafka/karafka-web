@@ -68,7 +68,7 @@ describe_current do
         params[:offset] = offset
 
         assert_equal(
-          "needs to be an integer between 0 and 9223372036854775807",
+          "must be an integer between 0 and 9223372036854775807",
           result.errors[:offset]
         )
       end

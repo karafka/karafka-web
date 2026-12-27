@@ -41,16 +41,15 @@ module Karafka
             # @param state [State]
             # @return [Array<Hash>] array with deserialized processes reports
             def fetch_reports(state)
-              processes = state[:processes]
-
-              # Short track when no processes not to run a read when nothing will be given
-              # This allows us to handle a case where we would load 10k of reports for nothing
-              return [] if processes.empty?
-
-              offsets = processes
+              offsets = state[:processes]
                 .values
                 .map { |process| process[:offset] }
                 .sort
+
+              # A state that is not being updated (e.g. the process materializing it was killed) ends
+              # up with no processes, while they still may be reporting. Reports older than the ttl
+              # would be evicted, so there is no need to read them.
+              start = offsets.first || (Time.now - (::Karafka::Web.config.ttl / 1_000.0))
 
               Lib::Admin.read_topic(
                 ::Karafka::Web.config.topics.consumers.reports.name,
@@ -60,7 +59,7 @@ module Karafka
                 # we may get as for some processes we may get few if the reporting interval
                 # was bypassed by state changes in the processes
                 10_000,
-                offsets.first || -1
+                start
               )
             end
 
@@ -96,7 +95,7 @@ module Karafka
             # @return [Array<Hash>] only data about processes running current schema
             def evict_incompatible_processes(processes)
               processes.delete_if do |details|
-                details[:schema_version] != Tracking::Consumers::Sampler::SCHEMA_VERSION
+                details[:schema_version] != Schemas::CONSUMERS_REPORTS_VERSION
               end
             end
 

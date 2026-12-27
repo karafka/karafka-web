@@ -120,8 +120,8 @@ module TopicsManagerHelper
       end
 
       processing_ready = begin
-        Karafka::Web::Processing::Consumers::State.current!
-        Karafka::Web::Processing::Consumers::Metrics.current!
+        Karafka::Web::States::ConsumersState.current!
+        Karafka::Web::States::ConsumersMetrics.current!
         true
       rescue
         false

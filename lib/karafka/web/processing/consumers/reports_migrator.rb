@@ -16,7 +16,7 @@ module Karafka
         #
         # Migrations are lightweight transformations that normalize old report formats
         # to work with current processing code. Migrations are stored in
-        # lib/karafka/web/management/migrations/consumers_reports/ alongside other migrations.
+        # lib/karafka/web/schemas/migrations/consumers_reports/ alongside other migrations.
         class ReportsMigrator
           # Applies all applicable migrations to a consumer report
           #
@@ -38,7 +38,7 @@ module Karafka
           # Lazy-initialized cache of report migrations
           # Only computed when first needed to avoid memory overhead if no old reports exist
           def migrations
-            @migrations ||= Management::Migrations::Base
+            @migrations ||= Schemas::Migrations::Base
               .sorted_descendants
               .select { |migration_class| migration_class.type == :consumers_reports }
           end

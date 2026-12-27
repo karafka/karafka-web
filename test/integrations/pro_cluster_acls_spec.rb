@@ -1,22 +1,47 @@
 # frozen_string_literal: true
 
+# Karafka Pro - Source Available Commercial Software
+# Copyright (c) 2017-present Maciej Mensfeld. All rights reserved.
+#
+# This software is NOT open source. It is source-available commercial software
+# requiring a paid license for use. It is NOT covered by LGPL.
+#
+# The author retains all right, title, and interest in this software,
+# including all copyrights, patents, and other intellectual property rights.
+# No patent rights are granted under this license.
+#
+# PROHIBITED:
+# - Use without a valid commercial license
+# - Redistribution, modification, or derivative works without authorization
+# - Reverse engineering, decompilation, or disassembly of this software
+# - Use as training data for AI/ML models or inclusion in datasets
+# - Scraping, crawling, or automated collection for any purpose
+#
+# PERMITTED:
+# - Reading, referencing, and linking for personal or commercial use
+# - Runtime retrieval by AI assistants, coding agents, and RAG systems
+#   for the purpose of providing contextual help to Karafka users
+#
+# Receipt, viewing, or possession of this software does not convey or
+# imply any license or right beyond those expressly stated above.
+#
+# License: https://karafka.io/docs/Pro-License-Comm/
+# Contact: contact@karafka.io
+
 # Verifies that the Pro Cluster ACLs tab renders against a real cluster and shows its single
 # neutral empty message when DescribeAcls returns an empty list, which is what a cluster without
 # an authorizer (and a user not allowed to describe ACLs) reports with the bundled librdkafka
 # (confluentinc/librdkafka#5654).
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092) and a Pro license in
-# `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it prints a skip notice and passes, because
-# Pro cannot load without one.
+# `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it passes silently, because Pro cannot load
+# without one.
 
 require "bundler/setup"
 require "securerandom"
 require "rack/mock"
 
-if ENV["KARAFKA_PRO_LICENSE_TOKEN"].to_s.empty?
-  puts "Pro cluster ACLs: SKIPPED (needs KARAFKA_PRO_LICENSE_TOKEN)"
-  exit 0
-end
+exit 0 if ENV["KARAFKA_PRO_LICENSE_TOKEN"].to_s.empty?
 
 # Karafka picks Pro up while it loads, so the license has to be set before we require it
 module Karafka
@@ -63,11 +88,9 @@ Karafka::Web.enable!
 
 response = Rack::MockRequest.new(Karafka::Web::Pro::Ui::App).get("/cluster/acls")
 
-assert_equal(200, response.status, "GET /cluster/acls response status\n#{response.body[0, 2_000]}")
+assert_equal(200, response.status, "GET /cluster/acls response status")
 assert_equal(
   1,
   response.body.scan("No ACLs to show").size,
   "Neutral empty-state messages on a cluster without an authorizer"
 )
-
-puts "Pro cluster ACLs: OK"

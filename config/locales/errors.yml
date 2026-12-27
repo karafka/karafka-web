@@ -1,11 +1,11 @@
 en:
   validations:
     config:
-      missing: needs to be present
+      missing: must be present
 
     web:
-      missing: needs to be present
-      id_format: needs to be a String
-      format: is invalid
+      missing: must be present
+      id_format: must be a String
+      format: must be valid
       processes_format: must be a hash with symbol keys
-      topic_name_format: needs to be a valid Kafka topic name
+      topic_name_format: must be a valid Kafka topic name

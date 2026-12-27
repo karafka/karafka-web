@@ -120,7 +120,7 @@ describe_current do
             get path, offset_type: "offset", offset: value
 
             assert_ok
-            assert_body("needs to be an integer between 0 and 9223372036854775807")
+            assert_body("must be an integer between 0 and 9223372036854775807")
             refute_body("New offset")
           end
         end
@@ -139,7 +139,7 @@ describe_current do
           get path, offset_type: "offset", offset: "9223372036854775808"
 
           assert_ok
-          assert_body("needs to be an integer between 0 and 9223372036854775807")
+          assert_body("must be an integer between 0 and 9223372036854775807")
           refute_body("New offset")
         end
 
@@ -217,7 +217,7 @@ describe_current do
 
         it "shows the error and keeps the offsets" do
           assert_ok
-          assert_body("needs to be an integer between 0 and 9223372036854775807")
+          assert_body("must be an integer between 0 and 9223372036854775807")
           assert_equal({ 0 => 3, 1 => 4 }, committed.fetch(topic))
         end
       end
@@ -227,7 +227,7 @@ describe_current do
 
         it "shows the error and keeps the offsets" do
           assert_ok
-          assert_body("needs to be an integer between 0 and 9223372036854775807")
+          assert_body("must be an integer between 0 and 9223372036854775807")
           assert_equal({ 0 => 3, 1 => 4 }, committed.fetch(topic))
         end
       end

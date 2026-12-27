@@ -47,13 +47,13 @@ describe_current do
     metrics_aggregator.stubs(:to_h).returns({})
     state_contract.stubs(:validate!)
     metrics_contract.stubs(:validate!)
-    Karafka::Web::Processing::Publisher.stubs(:publish)
+    Karafka::Web::States::Publisher.stubs(:publish)
   end
 
   describe "#consume" do
     context "when messages are empty" do
       it "does not dispatch" do
-        Karafka::Web::Processing::Publisher.expects(:publish).never
+        Karafka::Web::States::Publisher.expects(:publish).never
         consumer.consume
       end
     end
@@ -250,14 +250,14 @@ describe_current do
 
       it "does not flush when interval has not passed" do
         consumer.stubs(:periodic_flush?).returns(false)
-        Karafka::Web::Processing::Publisher.expects(:publish).never
+        Karafka::Web::States::Publisher.expects(:publish).never
 
         consumer.consume
       end
 
       it "flushes when interval has passed" do
         consumer.stubs(:periodic_flush?).returns(true)
-        Karafka::Web::Processing::Publisher.expects(:publish)
+        Karafka::Web::States::Publisher.expects(:publish)
 
         consumer.consume
       end
@@ -283,7 +283,7 @@ describe_current do
       let(:flushed_messages) do
         lambda do
           Karafka::Web.producer.client.flush
-          Karafka::Web::Processing::Consumers::State.current![:stats][:messages]
+          Karafka::Web::States::ConsumersState.current![:stats][:messages]
         end
       end
 
@@ -296,7 +296,7 @@ describe_current do
           Karafka::Web::Processing::Consumers::Contracts::State,
           Karafka::Web::Processing::Consumers::Contracts::Metrics
         ].each { |klass| klass.unstub(:new) }
-        Karafka::Web::Processing::Publisher.unstub(:publish)
+        Karafka::Web::States::Publisher.unstub(:publish)
 
         Karafka::Web.config.topics.consumers.reports.name = create_topic
         Karafka::Web.config.topics.consumers.states.name = create_topic
@@ -362,14 +362,14 @@ describe_current do
 
       it "dispatches final state once every process had one tracking interval to report" do
         consumer.stubs(:monotonic_now).returns(1_000.0 + tracking_interval)
-        Karafka::Web::Processing::Publisher.expects(:publish)
+        Karafka::Web::States::Publisher.expects(:publish)
 
         consumer.shutdown
       end
 
       it "does not dispatch partial state before every process had time to report" do
         consumer.stubs(:monotonic_now).returns(1_000.0 + tracking_interval - 1)
-        Karafka::Web::Processing::Publisher.expects(:publish).never
+        Karafka::Web::States::Publisher.expects(:publish).never
 
         consumer.shutdown
       end
@@ -377,7 +377,7 @@ describe_current do
 
     context "when no data has been established" do
       it "does not dispatch" do
-        Karafka::Web::Processing::Publisher.expects(:publish).never
+        Karafka::Web::States::Publisher.expects(:publish).never
 
         consumer.shutdown
       end
@@ -388,7 +388,7 @@ describe_current do
       let(:metrics_topic) { Karafka::Web.config.topics.consumers.metrics.name = create_topic }
       let(:report) { Fixtures.consumers_reports_json }
       let(:messages) { [stub(payload: report, offset: 0, clean!: nil)] }
-      let(:processes) { Karafka::Web::Processing::Consumers::State.current![:processes] }
+      let(:processes) { Karafka::Web::States::ConsumersState.current![:processes] }
 
       before do
         [
@@ -399,7 +399,7 @@ describe_current do
           Karafka::Web::Processing::Consumers::Contracts::State,
           Karafka::Web::Processing::Consumers::Contracts::Metrics
         ].each { |klass| klass.unstub(:new) }
-        Karafka::Web::Processing::Publisher.unstub(:publish)
+        Karafka::Web::States::Publisher.unstub(:publish)
 
         Karafka::Web.config.topics.consumers.reports.name = create_topic
         states_topic
@@ -493,14 +493,14 @@ describe_current do
 
       it "does not flush before every process had one tracking interval to report" do
         consumer.stubs(:monotonic_now).returns(1_000.0, 1_000.0 + tracking_interval - 1)
-        Karafka::Web::Processing::Publisher.expects(:publish).never
+        Karafka::Web::States::Publisher.expects(:publish).never
 
         consumer.consume
       end
 
       it "flushes once one tracking interval has passed" do
         consumer.stubs(:monotonic_now).returns(1_000.0, 1_000.0 + tracking_interval + 1)
-        Karafka::Web::Processing::Publisher.expects(:publish).once
+        Karafka::Web::States::Publisher.expects(:publish).once
 
         consumer.consume
       end

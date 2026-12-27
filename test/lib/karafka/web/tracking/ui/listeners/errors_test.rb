@@ -37,6 +37,7 @@ describe_current do
 
         payload = JSON.parse(Zlib::Inflate.inflate(captured_params[:payload]))
 
+        assert_equal(payload["process"]["id"], captured_params[:key])
         assert_equal("1.2.0", payload["schema_version"])
         assert_kind_of(String, payload["id"])
         refute_empty(payload["id"])
