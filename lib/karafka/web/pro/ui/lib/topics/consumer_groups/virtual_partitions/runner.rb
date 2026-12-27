@@ -62,16 +62,20 @@ module Karafka
                     end
                   end
 
-                  # Stats of a partition without messages. `Estimator#analyze` skips such partitions
-                  EMPTY_PARTITION = {
-                    messages: 0,
-                    batches: 0,
-                    collapsed_batches: 0,
-                    score: nil,
-                    verdict: nil
+                  # By default librdkafka prefetches up to 64 MB per partition, so a page of
+                  # partitions could take over 1 GB. With a small prefetch queue the default backoff
+                  # of 1 second would slow the read down.
+                  ITERATOR_SETTINGS = {
+                    "auto.offset.reset": "beginning",
+                    "queued.max.messages.kbytes": 1_024,
+                    "fetch.queue.backoff.ms": 10
                   }.freeze
 
-                  private_constant :SampledMessage, :EMPTY_PARTITION
+                  # Min number of messages to analyze at once. Each analysis has a fixed cost, so
+                  # analyzing small batches one by one is slow.
+                  MIN_ANALYZED_MESSAGES = 1_000
+
+                  private_constant :SampledMessage, :ITERATOR_SETTINGS, :MIN_ANALYZED_MESSAGES
 
                   # @param topic_name [String] topic to estimate
                   # @param partitions [Array<Integer>] partitions to sample
@@ -80,13 +84,26 @@ module Karafka
                     @topic_name = topic_name
                     @partitions = partitions
                     @sample_size = form.fetch(:sample_size).to_i
-                    @estimator = ::Karafka::Pro::Processing::ConsumerGroups::VirtualPartitions::Estimator.new(
+
+                    batch_size = form.fetch(:batch_size).to_i
+                    # Only whole batches can be analyzed separately without changing the result
+                    @buffer_size = batch_size * MIN_ANALYZED_MESSAGES.fdiv(batch_size).ceil
+
+                    settings = {
                       concurrency: form.fetch(:concurrency).to_i,
                       distribution: form.fetch(:distribution).to_sym,
-                      batch_size: form.fetch(:batch_size).to_i,
-                      sample_size: @sample_size,
-                      partitioner: method(:partition_key)
+                      batch_size: batch_size,
+                      sample_size: @sample_size
+                    }
+
+                    estimator = ::Karafka::Pro::Processing::ConsumerGroups::VirtualPartitions::Estimator
+
+                    @estimator = estimator.new(
+                      **settings,
+                      partitioner: method(:partition_key),
+                      details: true
                     )
+                    @result_builder = estimator::ResultBuilder.new(settings: settings, details: false)
                   end
 
                   # @return [Hash, nil] estimator result with all the requested partitions or nil
@@ -95,34 +112,54 @@ module Karafka
                     @deadline = monotonic_now + Web.config.ui.topics.consumer_groups.virtual_partitions.timeout
 
                     catch(:timeout) do
-                      result = @estimator.analyze(sample)
-                      stats = result[:partitions]
-
-                      result.merge(
-                        partitions: @partitions.to_h { |id| [id, stats.fetch(id, EMPTY_PARTITION)] }
-                      )
+                      @result_builder.call(@topic_name, batches_stats)
                     end
                   end
 
                   private
 
-                  # @return [Array<SampledMessage>] most recent messages of the partitions
-                  def sample
-                    messages = []
+                  # Analyzes the most recent messages while reading them, so only the stats of the
+                  # batches are kept and not the whole sample
+                  #
+                  # @return [Hash{Integer => Array<Hash>}] batches stats per partition
+                  def batches_stats
+                    buffers = @partitions.to_h { |partition| [partition, []] }
+                    stats = @partitions.to_h { |partition| [partition, []] }
 
                     # Without `yield_nil` the time limit would not be checked when Kafka stalls
                     iterator = Karafka::Pro::Iterator.new(
                       { @topic_name => @partitions.to_h { |partition| [partition, -@sample_size] } },
+                      settings: ITERATOR_SETTINGS,
                       yield_nil: true
                     )
 
                     iterator.each do |message|
                       check_time_limit
 
-                      messages << SampledMessage.new(message) if message
+                      next unless message
+
+                      partition = message.partition
+                      buffer = buffers[partition]
+                      buffer << SampledMessage.new(message)
+
+                      next if buffer.size < @buffer_size
+
+                      stats[partition].concat(analyze(partition, buffer))
+                      buffer.clear
                     end
 
-                    messages
+                    buffers.each do |partition, buffer|
+                      stats[partition].concat(analyze(partition, buffer)) unless buffer.empty?
+                    end
+
+                    stats
+                  end
+
+                  # @param partition [Integer]
+                  # @param messages [Array<SampledMessage>] messages of the partition
+                  # @return [Array<Hash>] stats of each batch
+                  def analyze(partition, messages)
+                    @estimator.analyze(messages).dig(:partitions, partition, :batches_details)
                   end
 
                   # @param message [SampledMessage]

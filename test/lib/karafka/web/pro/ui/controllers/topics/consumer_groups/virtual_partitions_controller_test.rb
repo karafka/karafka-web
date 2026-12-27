@@ -229,7 +229,13 @@ describe_current do
     context "when estimating with non-default settings" do
       let(:custom_params) { "concurrency=7&distribution=balanced&batch_size=3&sample_size=10000" }
       let(:estimator_instance) do
-        estimator.new(concurrency: 7, distribution: :balanced, batch_size: 3, sample_size: 10_000)
+        estimator.new(
+          concurrency: 7,
+          distribution: :balanced,
+          batch_size: 3,
+          sample_size: 10_000,
+          details: true
+        )
       end
       let(:captured) { {} }
 
@@ -249,7 +255,7 @@ describe_current do
         assert_ok
         assert_equal(
           { concurrency: 7, distribution: :balanced, batch_size: 3, sample_size: 10_000 },
-          captured.except(:partitioner)
+          captured.except(:partitioner, :details)
         )
         assert_body("Concurrency: 7")
         assert_body("distribution: balanced")
