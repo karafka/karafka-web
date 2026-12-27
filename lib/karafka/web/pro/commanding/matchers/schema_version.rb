@@ -37,8 +37,8 @@ module Karafka
           # schema version. This ensures compatibility between command producers and consumers.
           # This is a required matcher that always applies.
           class SchemaVersion < Base
-            # Required matcher - check second (after message type)
-            self.priority = 1
+            # Required matcher - check third (after message type and payload shape)
+            self.priority = 2
 
             # @return [Boolean] true if schema version matches
             def matches?
