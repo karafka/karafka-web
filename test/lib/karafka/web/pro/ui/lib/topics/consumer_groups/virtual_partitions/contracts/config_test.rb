@@ -76,7 +76,15 @@ describe_current do
     context "when sample sizes are #{value.inspect}" do
       before { vp_params[:sample_sizes] = value }
 
-      it { refute(contract.call(params).success?) }
+      it do
+        result = contract.call(params)
+
+        refute(result.success?)
+        assert_equal(
+          "must be integers bigger than 0",
+          result.errors[:"ui.topics.consumer_groups.virtual_partitions.sample_sizes"]
+        )
+      end
     end
   end
 end

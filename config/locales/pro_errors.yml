@@ -17,7 +17,7 @@ en:
       ui.search.limits_format: must be integers bigger than 0
       ui.search.timeout_format: must be at least 1 ms
       ui.topics.consumer_groups.virtual_partitions.timeout_format: must be at least 1 ms
-      ui.topics.consumer_groups.virtual_partitions.sample_sizes_format: all sample sizes must be integers bigger than 0
+      ui.topics.consumer_groups.virtual_partitions.sample_sizes_format: must be integers bigger than 0
       ui.topics.consumer_groups.virtual_partitions.max_concurrency_format: must be an integer bigger than 0
       ui.topics.consumer_groups.virtual_partitions.max_batch_size_format: must be an integer bigger than 0
 
@@ -88,7 +88,7 @@ en:
       partition_count_not_an_increase: 'must be greater than the current partition count'
     consumer_groups_virtual_partitions_form:
       missing: must be present
-      concurrency_format: concurrency must be an integer from 1 to the configured maximum
-      batch_size_format: batch size must be an integer from 1 to the configured maximum
-      distribution_format: distribution must be either consistent or balanced
-      sample_size_format: sample size must be one of the allowed sample sizes
+      concurrency_format: must be an integer from 1 to the configured maximum
+      batch_size_format: must be an integer from 1 to the configured maximum
+      distribution_format: must be either consistent or balanced
+      sample_size_format: must be one of the allowed sample sizes
