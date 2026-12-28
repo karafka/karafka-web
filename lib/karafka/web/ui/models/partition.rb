@@ -23,9 +23,14 @@ module Karafka
             self[:lag_hybrid] ||= lag_stored.negative? ? lag : lag_stored
           end
 
-          # @return [Integer] hybrid log delta
+          # @return [Integer] hybrid log delta or `0` when there was no previous lag to compare with
           def lag_hybrid_d
-            self[:lag_hybrid_d] ||= lag_stored.negative? ? lag_d : lag_stored_d
+            self[:lag_hybrid_d] ||= begin
+              delta = lag_stored.negative? ? lag_d : lag_stored_d
+
+              # librdkafka reports an unknown lag as `-1`, so a delta against it is not a lag change
+              (lag_hybrid - delta == -1) ? 0 : delta
+            end
           end
 
           # @return [Symbol] one of three states in which LSO can be in the correlation to given
