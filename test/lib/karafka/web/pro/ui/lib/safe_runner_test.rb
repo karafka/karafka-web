@@ -46,7 +46,7 @@ describe_current do
       end
 
       it "counts the allocations" do
-        skip unless ObjectSpace.respond_to?(:trace_object_allocations_start)
+        skip if RUBY_ENGINE == "jruby"
 
         safe_runner.call
 
