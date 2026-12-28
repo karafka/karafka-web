@@ -119,6 +119,7 @@
 - [Fix] Show the lag trend of a partition as `0` instead of a jump by about its whole lag when its lag was not known in the previous report, also in the Health topic trend (Pro).
 - [Fix] Keep showing the processes that still report when the process materializing the Web UI state dies without a shutdown, instead of none until another process takes over.
 - [Fix] Skip a commands topic request whose payload is a tombstone, does not deserialize or is not a hash instead of raising on it, so such a message no longer stalls command handling in the process (Pro).
+- [Fix] [Pro] Keep the allocation counts in the Utilization section of the Explorer message page available when karafka-rdkafka does not load the `objspace` library.
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).
