@@ -95,10 +95,9 @@ search_topic = "it-pro-search-lookup-#{suffix}"
 Karafka::Admin.create_topic(search_topic, 3, 1)
 
 # Two messages per partition, the second one timed just under the next unit boundary from the
-# first: 59.5 seconds on partition 0, 3599.5 seconds on partition 1 and 86399.5 seconds on
-# partition 2. The Lookup Range of a partition is the difference between the timestamps of the
-# first and the last message the search checked there. All timestamps are in the past, so the
-# broker never logs a future timestamp.
+# first. The Lookup Range of a partition is the difference between the timestamps of the first
+# and the last message the search checked there. All timestamps are in the past, so the broker
+# never logs a future timestamp.
 base_ms = ((Time.now.to_f - 86_400) * 1_000).to_i
 gaps_ms = { 0 => 59_500, 1 => 3_599_500, 2 => 86_399_500 }
 
