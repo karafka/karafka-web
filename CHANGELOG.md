@@ -116,6 +116,9 @@
 - [Fix] Remove the non-functional sort link from the LSO column on the consumer subscriptions page (Pro).
 - [Fix] Skip a commands topic request whose matchers is not a hash instead of raising on it, so such a message no longer stalls command handling in the process (Pro).
 - [Fix] Report a validation error instead of raising `NoMethodError` when an Explorer search matcher is not a class (Pro).
+- [Fix] Show the lag trend of a partition as `0` instead of a jump by about its whole lag when its lag was not known in the previous report, also in the Health topic trend (Pro).
+- [Fix] Keep showing the processes that still report when the process materializing the Web UI state dies without a shutdown, instead of none until another process takes over.
+- [Fix] Skip a commands topic request whose payload is a tombstone, does not deserialize or is not a hash instead of raising on it, so such a message no longer stalls command handling in the process (Pro).
 - [Fix] Make all the data of a topic with more than 25 partitions reachable by the Explorer topic view page links, stop reporting such a topic as empty when only some of its partitions are, and show the newest message of all the partitions in its recent view (Pro).
 
 ## 1.0.1 (2026-08-24)

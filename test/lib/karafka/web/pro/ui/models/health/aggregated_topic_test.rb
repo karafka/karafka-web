@@ -173,6 +173,19 @@ describe_current do
       assert_equal(3, aggregated.lag_hybrid_d)
     end
 
+    context "when a partition lag was not available in the previous report" do
+      let(:partitions) do
+        {
+          0 => partition(0, lag: 100, lag_stored: 100, lag_d: 5, lag_stored_d: 5),
+          1 => partition(1, lag: 900, lag_stored: 899, lag_d: -1, lag_stored_d: 900)
+        }
+      end
+
+      it "expect not to count its whole lag as growth" do
+        assert_equal(5, aggregated.lag_hybrid_d)
+      end
+    end
+
     context "when a partition has no lag available" do
       let(:partitions) do
         {
