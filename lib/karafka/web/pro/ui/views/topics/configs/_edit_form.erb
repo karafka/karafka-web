@@ -44,7 +44,7 @@
           <input
             type="<%= @property.sensitive? ? 'password' : 'text' %>"
             name="property_value"
-            class="block input input-bordered w-full"
+            class="block input w-full"
             placeholder="Enter new value for <%= @property.name %>"
             value="<%= params.fetch(:property_value, @property.value) %>"
           >

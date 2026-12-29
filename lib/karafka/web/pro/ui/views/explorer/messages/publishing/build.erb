@@ -71,7 +71,7 @@
         <div class="w-3/4">
           <textarea
             name="payload"
-            class="block textarea textarea-bordered w-full font-mono"
+            class="block textarea w-full font-mono"
             rows="8"
             placeholder="Message payload"
             id="payload"
@@ -84,7 +84,7 @@
             <input
               type="file"
               name="payload_file"
-              class="block file-input file-input-bordered w-full"
+              class="block file-input w-full"
               id="payload_file"
             >
             <div class="text-sm text-base-content/70 mt-1">
@@ -124,7 +124,7 @@
           <input
             type="text"
             name="key"
-            class="block input input-bordered w-full"
+            class="block input w-full"
             placeholder="Leave empty for no key"
             id="key"
             value="<%= @publish_form[:key] %>"
@@ -139,7 +139,7 @@
       <div class="flex items-center w-full mb-6">
         <label class="w-1/4 text-base-content/70">Partition:</label>
         <div class="w-3/4">
-          <select name="partition" class="select select-bordered w-full" id="partition">
+          <select name="partition" class="select w-full" id="partition">
             <option value="" <%= @publish_form[:partition].empty? ? 'selected' : '' %>>
               Automatic (based on key or round-robin)
             </option>
@@ -164,7 +164,7 @@
         <div class="w-3/4">
           <textarea
             name="headers"
-            class="block textarea textarea-bordered w-full font-mono"
+            class="block textarea w-full font-mono"
             rows="4"
             placeholder="key: value"
             id="headers"
