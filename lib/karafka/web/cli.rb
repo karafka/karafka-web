@@ -17,6 +17,14 @@ module Karafka
           puts e.message
 
           exit(ERROR_EXIT_CODE)
+        rescue WaterDrop::Errors::ProduceError => e
+          # ProduceManyError is a subclass. WaterDrop wraps the broker failure into an
+          # inspect string message, so we print the message of the cause instead
+          raise e unless e.cause.is_a?(Rdkafka::RdkafkaError)
+
+          puts e.cause.message
+
+          exit(ERROR_EXIT_CODE)
         end
 
         private
