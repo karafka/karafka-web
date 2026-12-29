@@ -167,7 +167,7 @@
   @apply lg:block;
 
   /* The logo image is white, made for a dark background */
-  [data-theme='corporate'] & {
+  [data-theme='light'] & {
     filter: brightness(0);
   }
 

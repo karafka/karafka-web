@@ -4806,7 +4806,7 @@
       display: block;
     }
   }
-  [data-theme='corporate'] .sidebar-nav-logo {
+  [data-theme='light'] .sidebar-nav-logo {
     filter: brightness(0);
   }
   @media (width >= 64rem) {
@@ -7242,7 +7242,7 @@ table:not(:has(td.options > :nth-child(2))) :is(th, td).options {
   }
 }
 @layer base {
-  :where(:root),:root:has(input.theme-controller[value="corporate"]:checked),[data-theme="corporate"] {
+  :where(:root),:root:has(input.theme-controller[value="light"]:checked),[data-theme="light"] {
     color-scheme: light;
     --color-base-100: oklch(100% 0 0);
     --color-base-200: oklch(98% 0 0);
