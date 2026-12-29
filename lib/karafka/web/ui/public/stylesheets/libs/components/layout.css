@@ -8,7 +8,3 @@
     min-width: 0;
   }
 }
-
-@utility grid-sub-5 {
-  @apply grid grid-cols-5 grid-rows-[min-content] gap-y-6 p-4 lg:gap-x-10 lg:p-10 lg:pb-0;
-}

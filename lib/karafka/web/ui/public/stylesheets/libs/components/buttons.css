@@ -1,14 +1,6 @@
 /* Buttons, icon actions and actions bars */
 
 @utility btn {
-  .data-table td:has(&) {
-    @apply text-right;
-  }
-
-  .data-table th:has(&) {
-    @apply text-right;
-  }
-
   @apply font-normal;
 }
 
@@ -69,6 +61,10 @@
 
   &.active {
     @apply text-base-content;
+  }
+
+  &.disabled {
+    @apply opacity-40 pointer-events-none;
   }
 }
 

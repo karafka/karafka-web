@@ -30,16 +30,7 @@
 }
 
 @utility sidebar-nav {
-  @apply flex min-h-dvh flex-col gap-1 overflow-y-auto bg-base-200 text-base-content px-3 pt-2.5 pb-5;
-  @apply w-64;
-
-  .drawer-side.collapsed:hover & {
-    @apply w-64;
-  }
-
-  .drawer-side.collapsed & {
-    @apply lg:w-auto;
-  }
+  @apply flex min-h-dvh w-64 flex-col gap-1 overflow-y-auto bg-base-200 text-base-content px-3 pt-2.5 pb-5;
 }
 
 /* As high as the top bar, in line with the menu items */
@@ -71,10 +62,6 @@
   }
 }
 
-@utility sidebar-nav-item-active {
-  @apply text-primary border-primary;
-}
-
 /* The main panel */
 @utility drawer-content {
   @apply bg-base-100;
@@ -86,153 +73,38 @@
 }
 
 @utility drawer-side {
-  & > .drawer-overlay {
-    transition-duration: 0ms;
-  }
+  & > .drawer-overlay,
   & > *:not(.drawer-overlay) {
     transition-duration: 0ms;
   }
 
-  &.collapsed:hover .sidebar-nav {
-    @apply w-64;
-  }
+  /* Collapsed to the icons on wide screens, hovering shows it whole again */
+  &.collapsed:not(:hover) {
+    & .sidebar-nav {
+      @apply lg:w-auto;
+    }
 
-  &.collapsed .sidebar-nav {
-    @apply lg:w-auto;
-  }
+    & .sidebar-nav-logo,
+    & .sidebar-nav-item-label,
+    & .branding-label {
+      @apply lg:hidden;
+    }
 
-  &.collapsed:hover .sidebar-nav-logo {
-    @apply lg:block;
-  }
-
-  &.collapsed:hover .branding-label {
-    @apply lg:block;
-  }
-
-  &.collapsed:hover .branding-mark {
-    @apply hidden;
-  }
-
-  &.collapsed .sidebar-nav-logo {
-    @apply lg:hidden;
-  }
-
-  &.collapsed .branding-label {
-    @apply lg:hidden;
-  }
-
-  &.collapsed .branding-mark {
-    @apply lg:block;
-  }
-
-  &.collapsed:hover .sidebar-nav-item-label {
-    @apply lg:inline;
-  }
-
-  &.collapsed .sidebar-nav-item-label {
-    @apply lg:hidden;
+    & .branding-mark {
+      @apply lg:block;
+    }
   }
 }
 
-@utility drawer-overlay {
-  .drawer-side > & {
-    transition-duration: 0ms;
-  }
-}
-
-@utility collapsed {
-  & .drawer-side:hover .sidebar-nav {
-    @apply w-64;
-  }
-
-  &.drawer-side .sidebar-nav {
-    @apply lg:w-auto;
-  }
-
-  & .drawer-side:hover .sidebar-nav-logo {
-    @apply lg:block;
-  }
-
-  & .drawer-side:hover .branding-label {
-    @apply lg:block;
-  }
-
-  & .drawer-side:hover .branding-mark {
-    @apply hidden;
-  }
-
-  &.drawer-side .sidebar-nav-logo {
-    @apply lg:hidden;
-  }
-
-  & .drawer-side .branding-label {
-    @apply lg:hidden;
-  }
-
-  &.drawer-side .branding-mark {
-    @apply lg:block;
-  }
-
-  & .drawer-side:hover .sidebar-nav-item-label {
-    @apply lg:inline;
-  }
-
-  &.drawer-side .sidebar-nav-item-label {
-    @apply lg:hidden;
-  }
-}
-
+/* The logo image is white, made for a dark background */
 @utility sidebar-nav-logo {
-  @apply lg:block;
-
-  /* The logo image is white, made for a dark background */
   [data-theme='light'] & {
     filter: brightness(0);
-  }
-
-  .drawer-side.collapsed:hover & {
-    @apply lg:block;
-  }
-
-  .drawer-side.collapsed & {
-    @apply lg:hidden;
-  }
-}
-
-@utility branding-label {
-  @apply lg:block;
-
-  .drawer-side.collapsed:hover & {
-    @apply lg:block;
-  }
-
-  .drawer-side.collapsed & {
-    @apply lg:hidden;
   }
 }
 
 @utility branding-mark {
   @apply hidden;
-
-  .drawer-side.collapsed:hover & {
-    @apply hidden;
-  }
-
-  .drawer-side.collapsed & {
-    @apply lg:block;
-  }
-}
-
-@utility sidebar-nav-item-label {
-  @apply lg:inline;
-
-  .drawer-side.collapsed:hover & {
-    @apply lg:inline;
-  }
-
-  .drawer-side.collapsed & {
-    @apply lg:hidden;
-  }
 }
 
 @utility btn-toggle-nav-collapsed {

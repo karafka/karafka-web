@@ -11,10 +11,6 @@
   border-radius: var(--radius-box);
   overflow: hidden;
 
-  & .badge {
-    @apply mt-1 badge-sm;
-  }
-
   & thead {
     @apply bg-base-200;
   }
@@ -40,11 +36,7 @@
     @apply border-b-0;
   }
 
-  & td:has(.btn) {
-    @apply text-right;
-  }
-
-  & th:has(.btn) {
+  & :is(td, th):has(.btn) {
     @apply text-right;
   }
 }
@@ -55,10 +47,6 @@
 
 @utility table_metadata {
   @apply text-end text-base-content/60 mb-3 text-sm;
-
-  & .badge {
-    @apply badge-sm;
-  }
 }
 
 @utility status-row-quiet {

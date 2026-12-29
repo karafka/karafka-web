@@ -40,10 +40,6 @@
   & li {
     @apply flex justify-between text-sm;
   }
-
-  & .badge {
-    @apply badge-sm;
-  }
 }
 
 @utility card-support {
@@ -76,10 +72,6 @@
 
 @utility card-detail-body {
   @apply card-body flex flex-col items-center justify-center p-3;
-
-  & badge {
-    @apply mt-1 mb-1;
-  }
 }
 
 @utility card-summary-container {

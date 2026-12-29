@@ -8,10 +8,7 @@
     @apply mt-1 badge-sm;
   }
 
-  .table_metadata & {
-    @apply badge-sm;
-  }
-
+  .table_metadata &,
   .card-metric & {
     @apply badge-sm;
   }

@@ -74,7 +74,6 @@
   Components. Tailwind orders the utilities on its own, but plain selector rules keep their source
   order, so keep this order when adding files to not change how equally specific rules cascade.
 */
-@import './components/states.css';
 @import './components/typography.css';
 @import './components/badges.css';
 @import './components/buttons.css';
