@@ -22,9 +22,9 @@
   Navigation actions of a topic. They stay visible, but disabled, when the topic has no data
   to navigate, so the actions bar keeps its shape.
 
-  @param messages [Array] messages of the current page
+  @param topic_empty [Boolean] true when none of the topic partitions has data
 %>
-<% no_data_reason = 'This topic is empty and does not contain any data' if messages.empty? && params.current_page == 1 %>
+<% no_data_reason = 'This topic is empty and does not contain any data' if topic_empty %>
 
 <%==
   action_icon_link(
