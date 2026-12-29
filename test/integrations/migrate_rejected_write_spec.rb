@@ -4,7 +4,8 @@
 #
 # A write the broker rejects must stop the command with exit code 1 and leave the data at the old
 # schema, instead of printing that the migration completed and exiting 0. A successful run still
-# exits 0 and migrates the data, and a rerun after a rejected write finishes the migration.
+# exits 0 and migrates the data, and a rerun after a rejected write finishes the migration. A
+# producer of the user's own set to `acks: 0` does not bring the lost write back.
 #
 # We reject the metrics write with a topic-level `max.message.bytes` below the size of the
 # migrated record batch. The broker rejects that write, and only a producer that waits for the
@@ -80,6 +81,16 @@ File.write(
       config.topics.consumers.states.name = "it-migrate-#{SUFFIX}-states"
       config.topics.consumers.metrics.name = "it-migrate-#{SUFFIX}-metrics"
       config.topics.consumers.commands.name = "it-migrate-#{SUFFIX}-commands"
+
+      # A producer of the user's own, set to fire and forget: the migration must still wait
+      if ENV["IT_CUSTOM_PRODUCER"]
+        config.producer = WaterDrop::Producer.new do |producer_config|
+          producer_config.kafka = {
+            "bootstrap.servers": ENV.fetch("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:9092"),
+            "acks": 0
+          }
+        end
+      end
     end
 
     Karafka::Web.enable!
@@ -118,11 +129,14 @@ assert(ready, "Kafka should be reachable")
 # Runs `karafka-web migrate` in a subprocess and returns its exit status plus the paths of its
 # stdout and stderr. The two streams go to separate files: one file opened twice lets the two
 # writers overwrite each other.
-run_migrate = lambda do |suffix|
+run_migrate = lambda do |suffix, custom: false|
   out = File.join(dir, "migrate-#{suffix}.out")
   err = File.join(dir, "migrate-#{suffix}.err")
+  env = { "IT_SUFFIX" => suffix, "KARAFKA_BOOT_FILE" => boot_file }
+  env["IT_CUSTOM_PRODUCER"] = "1" if custom
+
   pid = Process.spawn(
-    { "IT_SUFFIX" => suffix, "KARAFKA_BOOT_FILE" => boot_file },
+    env,
     "bundle", "exec", "ruby", runner,
     out: out, err: err
   )
@@ -223,6 +237,30 @@ assert_equal(
   metrics_version,
   schema_of.call(fail_metrics_topic),
   "a rerun after a rejected write should migrate the metrics state"
+)
+
+# Custom producer set to `acks: 0`: the migration still waits for the broker, so the rejected
+# write stops the command instead of being dropped by the user's own producer settings.
+custom_suffix = SecureRandom.hex(6)
+custom_states = "it-migrate-#{custom_suffix}-states"
+custom_metrics = "it-migrate-#{custom_suffix}-metrics"
+Karafka::Admin.create_topic(custom_states, 1, 1)
+Karafka::Admin.create_topic(custom_metrics, 1, 1, { "max.message.bytes": METRICS_CAP })
+sleep(3)
+Karafka.producer.produce_sync(topic: custom_states, key: custom_states, payload: initial)
+Karafka.producer.produce_sync(topic: custom_metrics, key: custom_metrics, payload: initial)
+
+status, _, err = run_migrate.call(custom_suffix, custom: true)
+
+assert_equal(
+  1,
+  status.exitstatus,
+  "a rejected write with a custom acks: 0 producer should stop migrate with exit 1 (see #{err})"
+)
+assert_equal(
+  "0.0.0",
+  schema_of.call(custom_metrics),
+  "a custom acks: 0 producer should not drop the migrated metrics write"
 )
 
 puts "Migrate rejected write: OK"
