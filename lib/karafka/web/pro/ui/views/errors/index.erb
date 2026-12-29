@@ -23,7 +23,7 @@
 <div class="grid grid-cols-12">
   <div class="col-span-4">
     <section class="actions">
-      <%== partial 'explorer/explorer/topic/navigation', locals: { messages: @error_messages } %>
+      <%== partial 'explorer/explorer/topic/navigation', locals: { topic_empty: @error_messages.empty? && params.current_page == 1 } %>
     </section>
   </div>
 

@@ -137,4 +137,299 @@ describe_current do
       end
     end
   end
+
+  describe "#recent" do
+    let(:result) { described_class.recent(topic, partitions_ids) }
+    let(:found) { [result.partition, result.offset] }
+
+    let(:topic) { create_topic(partitions: 30) }
+    let(:partitions_ids) { (0..29).to_a }
+    # In the past, because the broker logs warnings about messages from the future and CI fails on
+    # them
+    let(:base_time) { Time.at(Time.now.to_i - 3_600) }
+
+    context "when there is no data in any of the partitions" do
+      it { assert_nil(result) }
+    end
+
+    context "when a partition with fewer messages has the newest one" do
+      before do
+        produce_many(topic, Array.new(5, "1"), partition: 0, timestamp: base_time - 10)
+        produce(topic, "1", partition: 17, timestamp: base_time)
+        produce(topic, "1", partition: 29, timestamp: base_time - 5)
+      end
+
+      it { assert_equal([17, 0], found) }
+    end
+
+    # We first read 15 out of 30 partitions with data: every second one, including the last one
+    context "when all the partitions have data" do
+      before { 30.times { |i| produce(topic, "1", partition: i, timestamp: base_time - 60 + i) } }
+
+      it "expect not to read the partitions that have nothing newer" do
+        read = []
+        iterator = Karafka::Pro::Iterator.new({ topic => { 27 => 0, 29 => 0 } })
+
+        Karafka::Pro::Iterator
+          .expects(:new)
+          .once
+          .with { |topics, **| read = topics.fetch(topic).keys }
+          .returns(iterator)
+
+        assert_equal([29, 0], found)
+        assert_equal((1..29).step(2).to_a, read.sort)
+      end
+
+      context "when the newest message is in a partition that is not read first" do
+        before { produce_many(topic, %w[1 2], partition: 16, timestamp: base_time) }
+
+        it { assert_equal([16, 2], found) }
+      end
+
+      context "when a not read partition has a message with the same timestamp" do
+        before do
+          produce(topic, "1", partition: 29, timestamp: base_time)
+          produce(topic, "1", partition: 28, timestamp: base_time)
+        end
+
+        it { assert_equal([28, 1], found) }
+      end
+
+      context "when a not read partition has the same timestamp but loses the tie" do
+        before do
+          produce(topic, "1", partition: 1, timestamp: base_time)
+          produce(topic, "1", partition: 2, timestamp: base_time)
+        end
+
+        it "expect not to read it" do
+          iterator = Karafka::Pro::Iterator.new({ topic => { 1 => 0, 29 => 0 } })
+          Karafka::Pro::Iterator.expects(:new).once.returns(iterator)
+
+          assert_equal([1, 1], found)
+        end
+      end
+
+      context "when a not read partition gets a newer message after we read the watermarks" do
+        it "expect not to read its older messages" do
+          iterator = Karafka::Pro::Iterator.new({ topic => { 29 => 0 } })
+          produced = nil
+
+          Karafka::Pro::Iterator
+            .expects(:new)
+            .once
+            .with { produced ||= produce(topic, "1", partition: 2, timestamp: base_time + 60) }
+            .returns(iterator)
+
+          assert_equal([29, 0], found)
+        end
+      end
+
+      context "when a partition with older data ends with transaction markers" do
+        before do
+          produce(topic, "1", partition: 29, type: :transactional, timestamp: base_time)
+
+          # The marker has the broker time, so only a message sent after it is not older. On equal
+          # timestamps the lower partition wins.
+          produce(topic, "1", partition: 27)
+        end
+
+        it "expect not to look further back in it" do
+          iterator = Karafka::Pro::Iterator.new({ topic => { 27 => 0, 29 => 2 } })
+          Karafka::Pro::Iterator.expects(:new).once.returns(iterator)
+
+          assert_equal([27, 1], found)
+        end
+      end
+    end
+
+    context "when messages have equal timestamps" do
+      let(:partitions_ids) { [4, 20] }
+
+      before do
+        produce_many(topic, %w[1 2], partition: 20, timestamp: base_time)
+        produce_many(topic, %w[1 2 3], partition: 4, timestamp: base_time)
+      end
+
+      it "expect to pick the highest offset of the lowest partition" do
+        assert_equal([4, 2], found)
+      end
+    end
+
+    context "when the newest message of a single partition is not the last one" do
+      let(:partitions_ids) { [3] }
+
+      before do
+        produce(topic, "1", partition: 3, timestamp: base_time - 10)
+        produce(topic, "1", partition: 3, timestamp: base_time)
+        produce_many(topic, %w[1 2 3], partition: 3, timestamp: base_time - 5)
+        produce(topic, "1", partition: 4, timestamp: base_time + 5)
+      end
+
+      it { assert_equal([3, 1], found) }
+    end
+
+    context "when an old message of a partition has a later timestamp than the newer ones" do
+      let(:partitions_ids) { [3] }
+
+      before do
+        produce(topic, "1", partition: 3, timestamp: base_time + 600)
+        produce_many(topic, Array.new(30, "1"), partition: 3, timestamp: base_time)
+      end
+
+      it "expect to compare only the messages from the end of the partition" do
+        assert_equal([3, 30], found)
+      end
+    end
+
+    context "when the partition with the newest message ends with transaction markers" do
+      before do
+        produce(topic, "1", partition: 0, timestamp: base_time - 10)
+
+        # Each of the transactions leaves its own marker after the message
+        produce(topic, "1", partition: 29, type: :transactional, timestamp: base_time)
+
+        10.times do
+          PRODUCERS.transactional.transaction do
+            PRODUCERS.transactional.produce_sync(
+              topic: topic, payload: "1", partition: 29, timestamp: base_time + 5
+            )
+            raise(WaterDrop::AbortTransaction)
+          end
+        end
+      end
+
+      it "expect to look further back in this partition" do
+        assert_equal([29, 0], found)
+      end
+    end
+
+    context "when a partition has only transaction markers left" do
+      before do
+        produce(topic, "1", partition: 1, timestamp: base_time)
+        produce(topic, "1", partition: 29, type: :transactional, timestamp: base_time)
+        Karafka::Admin.delete_records(topic => [{ partition: 29, offset: 1 }])
+      end
+
+      it { assert_equal([1, 0], found) }
+
+      context "when we look only in this partition" do
+        let(:partitions_ids) { [29] }
+
+        it "expect to stop once the whole partition was checked" do
+          iterator = Karafka::Pro::Iterator.new({ topic => { 29 => 1 } })
+          Karafka::Pro::Iterator.expects(:new).once.returns(iterator)
+
+          assert_nil(result)
+        end
+      end
+    end
+
+    context "when a transaction is open in one of the partitions" do
+      let(:found_during_transaction) do
+        found_message = nil
+
+        PRODUCERS.transactional.transaction do
+          PRODUCERS.transactional.produce_many_sync(
+            Array.new(30) { { topic: topic, payload: "1", partition: 29, timestamp: base_time + 60 } }
+          )
+
+          # A read of the open transaction would not end before the transaction does
+          found_message = Thread.new { found }.join(15)&.value
+        end
+
+        found_message
+      end
+
+      before { produce(topic, "1", partition: 0, timestamp: base_time - 10) }
+
+      context "when this partition has the newest readable message" do
+        before { produce(topic, "1", partition: 29, timestamp: base_time) }
+
+        it { assert_equal([29, 0], found_during_transaction) }
+
+        context "when we look only in this partition" do
+          let(:partitions_ids) { [29] }
+
+          it { assert_equal([29, 0], found_during_transaction) }
+        end
+      end
+
+      context "when there are only transaction markers right before it" do
+        before do
+          produce(topic, "1", partition: 29, type: :transactional, timestamp: base_time)
+
+          3.times do
+            PRODUCERS.transactional.transaction do
+              PRODUCERS.transactional.produce_sync(
+                topic: topic, payload: "1", partition: 29, timestamp: base_time + 5
+              )
+              raise(WaterDrop::AbortTransaction)
+            end
+          end
+        end
+
+        it { assert_equal([29, 0], found_during_transaction) }
+      end
+
+      context "when this partition has no other messages" do
+        it { assert_equal([0, 0], found_during_transaction) }
+      end
+    end
+
+    context "when there is no message at the end of a long partition" do
+      before { produce_many(topic, Array.new(1_200, "1"), partition: 29) }
+
+      it "expect to look 4 times, each time 8 times further back, and stop" do
+        starts = []
+
+        Karafka::Pro::Iterator
+          .stubs(:new)
+          .with { |topics, **| starts << topics.fetch(topic) }
+          .returns([])
+
+        assert_nil(result)
+        assert_equal([1_198, 1_182, 1_054, 30].map { |offset| { 29 => offset } }, starts)
+      end
+    end
+
+    context "when reading from a partition" do
+      let(:partitions_ids) { [0] }
+
+      before { produce(topic, "1", partition: 0, timestamp: base_time) }
+
+      it "expect not to wait on the broker for new messages" do
+        settings = nil
+        iterator = Karafka::Pro::Iterator.new({ topic => { 0 => 0 } })
+
+        Karafka::Pro::Iterator
+          .expects(:new)
+          .with { |_, **options| settings = options.fetch(:settings) }
+          .returns(iterator)
+
+        assert_equal([0, 0], found)
+        assert_equal(10, settings.fetch(:"fetch.wait.max.ms"))
+        assert_equal("beginning", settings.fetch(:"auto.offset.reset"))
+      end
+    end
+
+    context "when messages are produced after the watermark offsets were read" do
+      let(:partitions_ids) { [0] }
+
+      before do
+        produce(topic, "1", partition: 0, timestamp: base_time)
+
+        iterator = Karafka::Pro::Iterator.new({ topic => { 0 => 0 } })
+        produced = nil
+
+        Karafka::Pro::Iterator
+          .stubs(:new)
+          .with { produced ||= produce_many(topic, %w[2 3], partition: 0, timestamp: base_time) }
+          .returns(iterator)
+      end
+
+      it "expect not to follow them" do
+        assert_equal([0, 0], found)
+      end
+    end
+  end
 end

@@ -28,7 +28,7 @@ module Karafka
                   # How many "chunks" of partitions we will have
                   slices_count = (partitions_count / per_page.to_f).ceil
                   # How many partitions in a single slice should we have
-                  in_slice = (partitions_count / slices_count.to_f).ceil
+                  in_slice = slice_size(partitions_count)
                   # Which "chunked" page do we want to get
                   materialized_page = (current_page / slices_count.to_f).ceil
                   # Which slice is the one we are operating on
@@ -41,6 +41,34 @@ module Karafka
                   limited = slices_count > 1
 
                   [active_partitions, materialized_page, limited]
+                end
+
+                # Checks if any page after the current one has data. A slice may run out of data
+                # before the others, so an empty page can be followed by pages with data.
+                #
+                # @param counts [Array<Integer>] elements counts of all the topic partitions
+                # @param current_page [Integer] current page
+                # @return [Boolean] true if there is data on any of the further pages
+                def next_page?(counts, current_page)
+                  slices = counts.each_slice(slice_size(counts.size)).map(&:sum)
+
+                  # A slice without data on its next page has none on its later pages either, so
+                  # it is enough to check one upcoming page of each slice
+                  (current_page...(current_page + slices.size)).any? do |page_index|
+                    materialized_index, slice_index = page_index.divmod(slices.size)
+
+                    slices[slice_index] > per_page * materialized_index
+                  end
+                end
+
+                private
+
+                # @param partition_count [Integer] number of partitions for a given topic
+                # @return [Integer] number of partitions in a single slice
+                def slice_size(partition_count)
+                  slices_count = (partition_count / per_page.to_f).ceil
+
+                  (partition_count / slices_count.to_f).ceil
                 end
               end
             end
