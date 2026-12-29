@@ -39,6 +39,16 @@ describe_current do
       states_migrator.expects(:call)
       execute
     end
+
+    it "expect to stop with the error and not report completion when a state write fails" do
+      states_migrator.stubs(:call).raises(WaterDrop::Errors::ProduceError, "write rejected")
+
+      out, = capture_io do
+        assert_raises(WaterDrop::Errors::ProduceError) { execute }
+      end
+
+      refute_includes(out, "completed")
+    end
   end
 
   describe "#reset" do

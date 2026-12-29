@@ -1,0 +1,192 @@
+# frozen_string_literal: true
+
+# Verifies that `karafka-web migrate` waits for the broker to acknowledge the migrated states.
+#
+# A write the broker rejects must stop the command with exit code 1 and leave the data at the old
+# schema, instead of printing that the migration completed and exiting 0. A successful run still
+# exits 0 and migrates the data.
+#
+# The compose broker has no authorizer, so we reject the metrics write with a topic-level
+# `max.message.bytes` below the migrated payload size. The broker rejects that write, and only a
+# producer that waits for the acknowledgement sees the failure: a fire-and-forget one drops it.
+#
+# Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092).
+
+require "bundler/setup"
+require "json"
+require "securerandom"
+require "tmpdir"
+require "zlib"
+require_relative "helper"
+
+include IntegrationHelper
+
+# Cap below the migrated metrics payload (~115 B compressed) but above the initial 0.0.0 record, so
+# the broker accepts the initial state and rejects the migrated one.
+METRICS_CAP = 160
+
+dir = Dir.mktmpdir
+boot_file = File.join(dir, "karafka.rb")
+runner = File.join(dir, "run_migrate.rb")
+
+# The subprocess loads this through the CLI, exactly like `bin/karafka-web migrate` does.
+File.write(
+  runner,
+  <<~RUBY
+    # frozen_string_literal: true
+
+    ENV["KARAFKA_CLI"] = "true"
+    ARGV.replace(["migrate"])
+
+    require "karafka"
+    require "karafka/web"
+
+    Karafka::Cli::Base.load
+    Karafka::Web::Cli.start
+  RUBY
+)
+
+# Boot file shared by both runs. Topic names come from IT_SUFFIX so each run uses its own topics.
+File.write(
+  boot_file,
+  <<~'RUBY'
+    # frozen_string_literal: true
+
+    require "karafka"
+    require "karafka/web"
+    require "securerandom"
+
+    SUFFIX = ENV.fetch("IT_SUFFIX")
+
+    class KarafkaApp < Karafka::App
+      setup do |config|
+        config.kafka = {
+          "bootstrap.servers": ENV.fetch("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:9092")
+        }
+        config.client_id = "it-migrate-#{SUFFIX}"
+      end
+
+      routes.draw do
+        # no business routes: migrate does not consume
+      end
+    end
+
+    Karafka::Web.setup do |config|
+      config.ui.sessions.secret = SecureRandom.hex(64)
+      config.group_id = "it-migrate-web-#{SUFFIX}"
+      config.topics.errors.name = "it-migrate-#{SUFFIX}-errors"
+      config.topics.consumers.reports.name = "it-migrate-#{SUFFIX}-reports"
+      config.topics.consumers.states.name = "it-migrate-#{SUFFIX}-states"
+      config.topics.consumers.metrics.name = "it-migrate-#{SUFFIX}-metrics"
+      config.topics.consumers.commands.name = "it-migrate-#{SUFFIX}-commands"
+    end
+
+    Karafka::Web.enable!
+  RUBY
+)
+
+require "karafka"
+require "karafka/web"
+
+class ParentApp < Karafka::App
+  setup do |config|
+    config.kafka = {
+      "bootstrap.servers": ENV.fetch("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:9092")
+    }
+    config.client_id = "it-migrate-parent-#{SecureRandom.hex(6)}"
+  end
+
+  routes.draw do
+    # no routes: the parent only reads and creates topics through the admin API
+  end
+end
+
+# Kafka may still be starting when this scenario runs in its own container
+ready = 30.times.any? do
+  Karafka::Admin.create_topic("it-migrate-probe", 1, 1)
+  true
+rescue Rdkafka::RdkafkaError => e
+  next true if e.code == :topic_already_exists
+
+  sleep(2)
+  false
+end
+
+assert(ready, "Kafka should be reachable")
+
+# Runs `karafka-web migrate` in a subprocess and returns its exit status and log path.
+run_migrate = lambda do |suffix|
+  log = File.join(dir, "migrate-#{suffix}.log")
+  pid = Process.spawn(
+    { "IT_SUFFIX" => suffix, "KARAFKA_BOOT_FILE" => boot_file },
+    "bundle", "exec", "ruby", runner,
+    out: log, err: log
+  )
+  Process.wait(pid)
+  [$?, log]
+end
+
+# Reads the schema_version of the last record of a topic, inflating the migrated payload or parsing
+# the raw initial one.
+schema_of = lambda do |topic|
+  message = Karafka::Admin.read_topic(topic, 0, 5).last
+  return nil unless message
+
+  raw = message.raw_payload
+  json = begin
+    Zlib::Inflate.inflate(raw)
+  rescue Zlib::Error
+    raw
+  end
+
+  JSON.parse(json, symbolize_names: true)[:schema_version]
+end
+
+states_version = Karafka::Web::Schemas::CONSUMERS_STATES_VERSION
+metrics_version = Karafka::Web::Schemas::CONSUMERS_METRICS_VERSION
+
+# Success: a normal migrate migrates the states and exits 0.
+ok_suffix = SecureRandom.hex(6)
+status, log = run_migrate.call(ok_suffix)
+
+assert_equal(0, status.exitstatus, "a successful migrate should exit 0 (see #{log})")
+assert_equal(
+  states_version,
+  schema_of.call("it-migrate-#{ok_suffix}-states"),
+  "a successful migrate should migrate the consumers states"
+)
+assert_equal(
+  metrics_version,
+  schema_of.call("it-migrate-#{ok_suffix}-metrics"),
+  "a successful migrate should migrate the metrics state"
+)
+
+# Failure: with the metrics topic rejecting the migrated write, migrate stops with exit 1 and the
+# metrics state stays at the old schema.
+#
+# We seed the 0.0.0 states from this process so the subprocess's CreateInitialStates skips its own
+# write. That keeps the migration write the first produce to the metrics topic in the subprocess,
+# so it is the broker that rejects it (not a locally cached size limit) and only a producer that
+# waits for the acknowledgement sees the failure.
+fail_suffix = SecureRandom.hex(6)
+fail_states_topic = "it-migrate-#{fail_suffix}-states"
+fail_metrics_topic = "it-migrate-#{fail_suffix}-metrics"
+Karafka::Admin.create_topic(fail_states_topic, 1, 1)
+Karafka::Admin.create_topic(fail_metrics_topic, 1, 1, { "max.message.bytes": METRICS_CAP })
+# Give the broker a moment to propagate the new topics before we write and the subprocess reads them
+sleep(3)
+
+initial = '{"schema_version":"0.0.0"}'
+Karafka.producer.produce_sync(topic: fail_states_topic, key: fail_states_topic, payload: initial)
+Karafka.producer.produce_sync(topic: fail_metrics_topic, key: fail_metrics_topic, payload: initial)
+
+status, log = run_migrate.call(fail_suffix)
+
+assert_equal(1, status.exitstatus, "a rejected write should stop migrate with exit 1 (see #{log})")
+assert_equal(
+  "0.0.0",
+  schema_of.call(fail_metrics_topic),
+  "a rejected write should leave the metrics state at the old schema"
+)
+
+puts "Migrate rejected write: OK"
