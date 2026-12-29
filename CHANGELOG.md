@@ -120,7 +120,7 @@
 - [Fix] Skip a commands topic request whose payload is a tombstone, does not deserialize or is not a hash instead of raising on it, so such a message no longer stalls command handling in the process (Pro).
 - [Fix] Keep the allocation counts in the Utilization section of the Explorer message page available when karafka-rdkafka does not load the `objspace` library (Pro).
 - [Fix] Make all the data of a topic with more than 25 partitions reachable by the Explorer topic view page links, stop reporting such a topic as empty when only some of its partitions are, and show the newest message of all the partitions in its recent view (Pro).
-- [Fix] Wait for the broker to acknowledge the migrated states in `karafka-web migrate`, so a write the broker rejects stops the command with an error and exit code 1 instead of printing that the migration completed.
+- [Fix] Wait for the broker to acknowledge the states that `karafka-web migrate` writes, so a write the broker rejects stops the command with an error and exit code 1 instead of printing that the migration completed.
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).

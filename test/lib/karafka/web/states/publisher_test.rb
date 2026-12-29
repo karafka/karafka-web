@@ -21,18 +21,18 @@ describe_current do
   end
 
   let(:producer) { stub }
-  let(:acked_producer) { stub }
+  let(:fully_acked_producer) { stub }
 
   before do
     Karafka::Web.stubs(:producer).returns(producer)
-    Karafka::Web::Producers.stubs(:acked).returns(acked_producer)
+    Karafka::Web::Producers.stubs(:fully_acked).returns(fully_acked_producer)
   end
 
   describe ".publish" do
     it "publishes data asynchronously" do
       producer.stubs(:produce_many_async)
 
-      Karafka::Web::Producers.expects(:acked).never
+      Karafka::Web::Producers.expects(:fully_acked).never
       producer.expects(:produce_many_async).with(instance_of(Array))
       described_class.publish(consumers_state, consumers_metrics)
     end
@@ -119,18 +119,18 @@ describe_current do
   end
 
   describe ".publish!" do
-    it "publishes data synchronously through the acknowledged producer" do
-      acked_producer.stubs(:produce_many_sync)
+    it "publishes data synchronously through the fully acknowledged producer" do
+      fully_acked_producer.stubs(:produce_many_sync)
 
       producer.expects(:produce_many_sync).never
-      acked_producer.expects(:produce_many_sync).with(instance_of(Array))
+      fully_acked_producer.expects(:produce_many_sync).with(instance_of(Array))
       described_class.publish!(consumers_state, consumers_metrics)
     end
 
     it "compresses the payloads with zlib" do
       expected_messages = nil
 
-      acked_producer.stubs(:produce_many_sync).with { |messages|
+      fully_acked_producer.stubs(:produce_many_sync).with { |messages|
         expected_messages = messages
         true
       }
@@ -147,7 +147,7 @@ describe_current do
     it "uses correct topics and keys" do
       expected_messages = nil
 
-      acked_producer.stubs(:produce_many_sync).with { |messages|
+      fully_acked_producer.stubs(:produce_many_sync).with { |messages|
         expected_messages = messages
         true
       }
@@ -163,7 +163,7 @@ describe_current do
     it "publishes to partition 0" do
       expected_messages = nil
 
-      acked_producer.stubs(:produce_many_sync).with { |messages|
+      fully_acked_producer.stubs(:produce_many_sync).with { |messages|
         expected_messages = messages
         true
       }

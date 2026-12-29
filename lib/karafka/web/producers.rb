@@ -18,6 +18,14 @@ module Karafka
         def acked
           default.respond_to?(:acked) ? default.acked : default
         end
+
+        # @return [WaterDrop::Producer] a variant that waits for every in-sync replica to
+        #   acknowledge (`acks: all`), so a write the broker rejects raises instead of being
+        #   dropped. Falls back to {.default} when it does not expose such a variant (for example
+        #   a custom user-provided producer).
+        def fully_acked
+          default.respond_to?(:fully_acked) ? default.fully_acked : default
+        end
       end
     end
   end

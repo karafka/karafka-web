@@ -60,13 +60,13 @@ describe_current do
   end
 
   context "when both states are missing" do
-    let(:acked_producer) { stub }
+    let(:fully_acked_producer) { stub }
 
-    before { Karafka::Web.producers.stubs(:acked).returns(acked_producer) }
+    before { Karafka::Web.producers.stubs(:fully_acked).returns(fully_acked_producer) }
 
-    it "expect to write them with the acked producer" do
-      acked_producer.expects(:produce_sync).with(has_entries(topic: consumers_states_topic))
-      acked_producer.expects(:produce_sync).with(has_entries(topic: consumers_metrics_topic))
+    it "expect to write them with the fully acknowledged producer" do
+      fully_acked_producer.expects(:produce_sync).with(has_entries(topic: consumers_states_topic))
+      fully_acked_producer.expects(:produce_sync).with(has_entries(topic: consumers_metrics_topic))
 
       described_class.new.call
     end

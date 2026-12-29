@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
-# Verifies that `karafka-web migrate` waits for the broker to acknowledge the migrated states.
+# Verifies that `karafka-web migrate` waits for the broker to acknowledge the states it writes.
 #
 # A write the broker rejects must stop the command with exit code 1 and leave the data at the old
 # schema, instead of printing that the migration completed and exiting 0. A successful run still
-# exits 0 and migrates the data.
+# exits 0 and migrates the data, and a rerun after a rejected write finishes the migration.
 #
-# The compose broker has no authorizer, so we reject the metrics write with a topic-level
-# `max.message.bytes` below the migrated payload size. The broker rejects that write, and only a
-# producer that waits for the acknowledgement sees the failure: a fire-and-forget one drops it.
+# We reject the metrics write with a topic-level `max.message.bytes` below the migrated payload
+# size. The broker rejects that write, and only a producer that waits for the acknowledgement sees
+# the failure: a fire-and-forget one drops it.
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092).
 
@@ -187,6 +187,23 @@ assert_equal(
   "0.0.0",
   schema_of.call(fail_metrics_topic),
   "a rejected write should leave the metrics state at the old schema"
+)
+
+# Rerun: once the broker accepts the write again, a rerun migrates the data the failed run left
+# behind and exits 0.
+resource = Karafka::Admin::Configs::Resource.new(type: :topic, name: fail_metrics_topic)
+resource.set("max.message.bytes", "1000000")
+Karafka::Admin::Configs.alter(resource)
+# Give the broker a moment to propagate the new limit before the subprocess writes again
+sleep(3)
+
+status, log = run_migrate.call(fail_suffix)
+
+assert_equal(0, status.exitstatus, "a rerun after a rejected write should exit 0 (see #{log})")
+assert_equal(
+  metrics_version,
+  schema_of.call(fail_metrics_topic),
+  "a rerun after a rejected write should migrate the metrics state"
 )
 
 puts "Migrate rejected write: OK"
