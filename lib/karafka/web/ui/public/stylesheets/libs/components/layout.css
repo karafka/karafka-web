@@ -2,6 +2,11 @@
 
 @utility grid-default {
   @apply grid grid-cols-12 grid-rows-[min-content] gap-y-6 p-4 lg:gap-x-12 lg:p-10;
+
+  /* Lets a wide table scroll in its wrapper instead of widening the page */
+  & > * {
+    min-width: 0;
+  }
 }
 
 @utility grid-sub-5 {

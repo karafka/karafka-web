@@ -35,8 +35,6 @@
     --text-base--line-height: calc(1.5 / 1);
     --text-lg: 1.125rem;
     --text-lg--line-height: calc(1.75 / 1.125);
-    --text-xl: 1.25rem;
-    --text-xl--line-height: calc(1.75 / 1.25);
     --text-2xl: 1.5rem;
     --text-2xl--line-height: calc(2 / 1.5);
     --text-3xl: 1.875rem;
@@ -45,7 +43,10 @@
     --text-8xl--line-height: 1;
     --font-weight-light: 300;
     --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
     --font-weight-bold: 700;
+    --tracking-tight: -0.025em;
     --radius-sm: 0.25rem;
     --radius-md: 0.375rem;
     --radius-lg: 0.5rem;
@@ -2076,12 +2077,15 @@
     margin-bottom: calc(var(--spacing) * 5);
     display: table;
     width: 100%;
-    border-radius: var(--radius-md);
-    border-radius: var(--radius-sm);
-    border-style: var(--tw-border-style);
-    border-width: 1px;
-    border-color: var(--color-base-300);
     background-color: var(--color-base-100);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
+    }
+    border: 1px solid var(--color-base-300);
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: var(--radius-box);
+    overflow: hidden;
     & .badge {
       margin-top: var(--spacing);
       @layer daisyui.l1.l2 {
@@ -2093,39 +2097,58 @@
       background-color: var(--color-base-200);
     }
     & thead th {
-      border-style: var(--tw-border-style);
-      border-width: 1px;
+      border-bottom-style: var(--tw-border-style);
+      border-bottom-width: 1px;
       border-color: var(--color-base-300);
-      padding: calc(var(--spacing) * 2);
+      padding-inline: calc(var(--spacing) * 3);
+      padding-block: calc(var(--spacing) * 2);
+      font-size: var(--text-xs);
+      line-height: var(--tw-leading, var(--text-xs--line-height));
+      --tw-font-weight: var(--font-weight-medium);
+      font-weight: var(--font-weight-medium);
       color: var(--color-base-content);
       @supports (color: color-mix(in lab, red, red)) {
         color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+      }
+      &:first-child {
+        padding-left: calc(var(--spacing) * 4);
+      }
+      &:last-child {
+        padding-right: calc(var(--spacing) * 4);
       }
     }
     & thead tr {
       vertical-align: middle;
     }
     & tbody tr:not([class*='bg-']) {
-      &:nth-child(even) {
-        background-color: var(--color-base-200);
-        @supports (color: color-mix(in lab, red, red)) {
-          background-color: color-mix(in oklab, var(--color-base-200) 60%, transparent);
-        }
-      }
       &:hover {
         @media (hover: hover) {
-          background-color: var(--color-base-300);
+          background-color: var(--color-base-200);
           @supports (color: color-mix(in lab, red, red)) {
-            background-color: color-mix(in oklab, var(--color-base-300) 40%, transparent);
+            background-color: color-mix(in oklab, var(--color-base-200) 60%, transparent);
           }
         }
       }
     }
     & tbody td {
-      border-style: var(--tw-border-style);
-      border-width: 1px;
+      border-bottom-style: var(--tw-border-style);
+      border-bottom-width: 1px;
       border-color: var(--color-base-300);
-      padding: calc(var(--spacing) * 2);
+      @supports (color: color-mix(in lab, red, red)) {
+        border-color: color-mix(in oklab, var(--color-base-300) 70%, transparent);
+      }
+      padding-inline: calc(var(--spacing) * 3);
+      padding-block: calc(var(--spacing) * 2);
+      &:first-child {
+        padding-left: calc(var(--spacing) * 4);
+      }
+      &:last-child {
+        padding-right: calc(var(--spacing) * 4);
+      }
+    }
+    & tbody tr:last-child td {
+      border-bottom-style: var(--tw-border-style);
+      border-bottom-width: 0px;
     }
     & td:has(.btn) {
       text-align: right;
@@ -2946,11 +2969,14 @@
     }
     width: 100%;
     max-width: var(--container-xs);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-box);
     border-style: var(--tw-border-style);
     border-width: 1px;
     border-color: var(--color-base-300);
     background-color: var(--color-base-100);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
+    }
     padding: var(--spacing);
   }
   @layer daisyui.l1.l2.l3 {
@@ -3010,11 +3036,14 @@
         justify-content: center;
       }
     }
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-box);
     border-style: var(--tw-border-style);
     border-width: 1px;
     border-color: var(--color-base-300);
     background-color: var(--color-base-100);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
+    }
   }
   @layer daisyui.l1.l2.l3 {
     .card {
@@ -3731,11 +3760,6 @@
   .z-50 {
     z-index: 50;
   }
-  .breadcrumbs-wrapper {
-    grid-column: span 12 / span 12;
-    margin-bottom: calc(var(--spacing) * 3);
-    min-width: 0;
-  }
   .data-table-wrapper {
     grid-column: span 12 / span 12;
     margin-bottom: calc(var(--spacing) * 3);
@@ -3743,7 +3767,7 @@
   }
   .tab-container-wrapper {
     grid-column: span 12 / span 12;
-    margin-bottom: calc(var(--spacing) * 9);
+    margin-bottom: calc(var(--spacing) * 6);
   }
   .col-span-4 {
     grid-column: span 4 / span 4;
@@ -3869,6 +3893,43 @@
   .m-5 {
     margin: calc(var(--spacing) * 5);
   }
+  .btn-toggle-nav-collapsed {
+    margin-inline: calc(var(--spacing) * 2);
+    display: none;
+    cursor: pointer;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    padding-inline: calc(var(--spacing) * 2.5);
+    padding-block: calc(var(--spacing) * 2);
+    font-size: 0.8125rem;
+    color: var(--color-base-content);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+    }
+    &:hover {
+      @media (hover: hover) {
+        color: var(--color-base-content);
+      }
+    }
+    @media (width >= 64rem) {
+      display: flex;
+    }
+    & svg {
+      width: calc(var(--spacing) * 5);
+      height: calc(var(--spacing) * 5);
+    }
+  }
+  .sidebar-nav-brand {
+    margin-inline: calc(var(--spacing) * 2);
+    display: flex;
+    height: calc(var(--spacing) * 12);
+    align-items: center;
+    gap: calc(var(--spacing) * 2.5);
+    padding-inline: calc(var(--spacing) * 2.5);
+  }
+  .mx-4\.5 {
+    margin-inline: calc(var(--spacing) * 4.5);
+  }
   .mx-auto {
     margin-inline: auto;
   }
@@ -3904,8 +3965,45 @@
       box-shadow: none;
     }
   }
-  .btn-toggle-nav-collapsed svg {
-    margin-block: calc(var(--spacing) * 2);
+  .drawer-content {
+    background-color: var(--color-base-100);
+    @media (width >= 64rem) {
+      margin-block: calc(var(--spacing) * 2.5);
+    }
+    @media (width >= 64rem) {
+      margin-right: calc(var(--spacing) * 2.5);
+    }
+    @media (width >= 64rem) {
+      min-height: calc(100dvh - 1.25rem);
+    }
+    @media (width >= 64rem) {
+      border-radius: var(--radius-lg);
+    }
+    @media (width >= 64rem) {
+      border-style: var(--tw-border-style);
+      border-width: 1px;
+    }
+    @media (width >= 64rem) {
+      border-color: var(--color-base-300);
+    }
+    & a:hover:not(.btn):not(.custom-tab) {
+      @layer daisyui.l1.l2.l3 {
+        cursor: pointer;
+        text-decoration-line: underline;
+        &:focus {
+          --tw-outline-style: none;
+          outline-style: none;
+          @media (forced-colors: active) {
+            outline: 2px solid transparent;
+            outline-offset: 2px;
+          }
+        }
+        &:focus-visible {
+          outline: 2px solid currentColor;
+          outline-offset: 2px;
+        }
+      }
+    }
   }
   .my-3 {
     margin-block: calc(var(--spacing) * 3);
@@ -4111,7 +4209,23 @@
   .badge {
     margin-bottom: var(--spacing);
     border-radius: var(--radius-md);
+    @layer daisyui.l1.l2 {
+      color: var(--badge-color, var(--color-base-content));
+      background-color: var(--badge-color, var(--color-base-content));
+      @supports (color: color-mix(in lab, red, red)) {
+        background-color: color-mix( in oklab, var(--badge-color, var(--color-base-content)) 8%, var(--color-base-100) );
+      }
+      border-color: var(--badge-color, var(--color-base-content));
+      @supports (color: color-mix(in lab, red, red)) {
+        border-color: color-mix( in oklab, var(--badge-color, var(--color-base-content)) 10%, var(--color-base-100) );
+      }
+      background-image: none;
+    }
     white-space: nowrap;
+    color: var(--badge-color, var(--color-base-content));
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--badge-color, var(--color-base-content)) 80%, var(--color-base-content));
+    }
     .data-table & {
       margin-top: var(--spacing);
       @layer daisyui.l1.l2 {
@@ -4157,18 +4271,23 @@
     margin-right: calc(var(--spacing) * 2);
   }
   .card-support {
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-box);
     border-style: var(--tw-border-style);
     border-width: 1px;
     border-color: var(--color-base-300);
     background-color: var(--color-base-100);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
+    }
     padding: calc(var(--spacing) * 6);
     & h3 {
       margin-bottom: calc(var(--spacing) * 4);
       display: flex;
       align-items: center;
-      font-size: var(--text-2xl);
-      line-height: var(--tw-leading, var(--text-2xl--line-height));
+      font-size: var(--text-base);
+      line-height: var(--tw-leading, var(--text-base--line-height));
+      --tw-font-weight: var(--font-weight-semibold);
+      font-weight: var(--font-weight-semibold);
     }
     & h3 span {
       margin-left: calc(var(--spacing) * 2);
@@ -4189,12 +4308,11 @@
     margin-bottom: calc(var(--spacing) * 3);
     display: flex;
     flex-wrap: wrap;
-    gap: calc(var(--spacing) * 5);
+    column-gap: calc(var(--spacing) * 8);
+    row-gap: calc(var(--spacing) * 2);
     border-bottom-style: var(--tw-border-style);
     border-bottom-width: 1px;
-    @media (width >= 40rem) {
-      gap: calc(var(--spacing) * 10);
-    }
+    border-color: var(--color-base-300);
     & span {
       &:hover {
         @media (hover: hover) {
@@ -4214,16 +4332,21 @@
     }
   }
   .card-metric {
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-box);
     border-style: var(--tw-border-style);
     border-width: 1px;
     border-color: var(--color-base-300);
     background-color: var(--color-base-100);
-    padding: calc(var(--spacing) * 3);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
+    }
+    padding: calc(var(--spacing) * 4);
     & h3 {
       margin-bottom: calc(var(--spacing) * 2);
-      font-size: var(--text-lg);
-      line-height: var(--tw-leading, var(--text-lg--line-height));
+      font-size: var(--text-base);
+      line-height: var(--tw-leading, var(--text-base--line-height));
+      --tw-font-weight: var(--font-weight-semibold);
+      font-weight: var(--font-weight-semibold);
     }
     & li {
       display: flex;
@@ -4238,32 +4361,64 @@
       }
     }
   }
+  .custom-tab {
+    margin-bottom: -1px;
+    border-bottom-style: var(--tw-border-style);
+    border-bottom-width: 2px;
+    border-color: transparent;
+    padding-top: var(--spacing);
+    padding-bottom: calc(var(--spacing) * 2.5);
+    font-size: var(--text-sm);
+    line-height: var(--tw-leading, var(--text-sm--line-height));
+    color: var(--color-base-content);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+    }
+    &:hover {
+      @media (hover: hover) {
+        color: var(--color-base-content);
+      }
+    }
+    @media (width >= 48rem) {
+      font-size: var(--text-base);
+      line-height: var(--tw-leading, var(--text-base--line-height));
+    }
+    &.active {
+      border-color: var(--color-primary);
+      color: var(--color-base-content);
+    }
+    &:hover {
+      text-decoration-line: none;
+    }
+    &.disabled {
+      color: var(--color-base-content);
+      @supports (color: color-mix(in lab, red, red)) {
+        color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
+      }
+    }
+  }
   .topic-tile-text {
     margin-bottom: 0px;
     padding: calc(var(--spacing) * 2);
     overflow-wrap: anywhere;
   }
   .h2 {
-    margin-bottom: calc(var(--spacing) * 4);
+    margin-bottom: calc(var(--spacing) * 3);
     text-align: left;
-    font-size: var(--text-xl);
-    line-height: var(--tw-leading, var(--text-xl--line-height));
+    font-size: var(--text-base);
+    line-height: var(--tw-leading, var(--text-base--line-height));
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
     color: var(--color-base-content);
-    @media (width >= 64rem) {
-      --tw-font-weight: var(--font-weight-light);
-      font-weight: var(--font-weight-light);
-    }
   }
   .h3 {
-    margin-bottom: calc(var(--spacing) * 4);
+    margin-bottom: calc(var(--spacing) * 3);
     text-align: left;
-    font-size: var(--text-lg);
-    line-height: var(--tw-leading, var(--text-lg--line-height));
+    font-size: var(--text-sm);
+    line-height: var(--tw-leading, var(--text-sm--line-height));
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
     color: var(--color-base-content);
-    @media (width >= 64rem) {
-      --tw-font-weight: var(--font-weight-light);
-      font-weight: var(--font-weight-light);
-    }
   }
   .table_metadata {
     margin-bottom: calc(var(--spacing) * 3);
@@ -4317,49 +4472,24 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: calc(var(--spacing) * 4);
+    padding-inline: calc(var(--spacing) * 4);
+    padding-block: calc(var(--spacing) * 3);
+    --tw-font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-medium);
+    color: var(--alert-box-color);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--alert-box-color) 80%, var(--color-base-content));
+    }
+    background-color: var(--alert-box-color);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--alert-box-color) 8%, var(--color-base-100));
+    }
     & span {
       margin-left: calc(var(--spacing) * 4);
     }
     & div {
       display: flex;
       align-items: center;
-    }
-    .alert-box-warning & {
-      background-color: var(--color-warning);
-    }
-    .alert-box-warning & {
-      color: var(--color-base-100);
-    }
-    .alert-box-success & {
-      background-color: var(--color-success);
-    }
-    .alert-box-info & {
-      background-color: var(--color-info);
-    }
-    .alert-box-error & {
-      background-color: var(--color-error);
-    }
-    .alert-box-primary & {
-      background-color: var(--color-primary);
-    }
-    .alert-box-secondary & {
-      background-color: var(--color-secondary);
-    }
-    .alert-box-info & {
-      color: var(--color-base-100);
-    }
-    .alert-box-primary & {
-      color: var(--color-primary-content);
-    }
-    .alert-box-error & {
-      color: var(--color-base-100);
-    }
-    .alert-box-success & {
-      color: var(--color-base-100);
-    }
-    .alert-box-secondary & {
-      color: var(--color-secondary-content);
     }
   }
   .actions-danger-zone {
@@ -4380,8 +4510,8 @@
   .ml-3 {
     margin-left: calc(var(--spacing) * 3);
   }
-  .ml-5 {
-    margin-left: calc(var(--spacing) * 5);
+  .ml-4 {
+    margin-left: calc(var(--spacing) * 4);
   }
   .ml-6 {
     margin-left: calc(var(--spacing) * 6);
@@ -4463,22 +4593,36 @@
   }
   .sidebar-nav {
     display: flex;
-    min-height: 100vh;
+    min-height: 100dvh;
     flex-direction: column;
-    gap: calc(var(--spacing) * 2);
+    gap: var(--spacing);
     overflow-y: auto;
     background-color: var(--color-base-200);
-    padding-inline: calc(var(--spacing) * 6);
-    padding-block: calc(var(--spacing) * 10);
+    padding-inline: calc(var(--spacing) * 3);
+    padding-top: calc(var(--spacing) * 2.5);
+    padding-bottom: calc(var(--spacing) * 5);
     color: var(--color-base-content);
-    width: calc(var(--spacing) * 72);
+    width: calc(var(--spacing) * 64);
     .drawer-side.collapsed:hover & {
-      width: calc(var(--spacing) * 72);
+      width: calc(var(--spacing) * 64);
     }
     .drawer-side.collapsed & {
       @media (width >= 64rem) {
         width: auto;
       }
+    }
+  }
+  .top-bar {
+    display: flex;
+    min-height: calc(var(--spacing) * 12);
+    align-items: center;
+    gap: calc(var(--spacing) * 3);
+    border-bottom-style: var(--tw-border-style);
+    border-bottom-width: 1px;
+    border-color: var(--color-base-300);
+    padding-inline: calc(var(--spacing) * 4);
+    @media (width >= 64rem) {
+      padding-inline: calc(var(--spacing) * 10);
     }
   }
   @layer daisyui.l1.l2.l3 {
@@ -4532,7 +4676,7 @@
     transition-duration: 0ms;
   }
   .drawer-side.collapsed:hover .sidebar-nav {
-    width: calc(var(--spacing) * 72);
+    width: calc(var(--spacing) * 64);
   }
   @media (width >= 64rem) {
     .drawer-side.collapsed .sidebar-nav {
@@ -4566,7 +4710,7 @@
     }
   }
   .collapsed .drawer-side:hover .sidebar-nav {
-    width: calc(var(--spacing) * 72);
+    width: calc(var(--spacing) * 64);
   }
   @media (width >= 64rem) {
     .collapsed.drawer-side .sidebar-nav {
@@ -4597,6 +4741,22 @@
     }
     .collapsed.drawer-side .sidebar-nav-item-label {
       display: none;
+    }
+  }
+  .grid-default {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: min-content;
+    row-gap: calc(var(--spacing) * 6);
+    padding: calc(var(--spacing) * 4);
+    @media (width >= 64rem) {
+      column-gap: calc(var(--spacing) * 12);
+    }
+    @media (width >= 64rem) {
+      padding: calc(var(--spacing) * 10);
+    }
+    & > * {
+      min-width: 0;
     }
   }
   .card-summary-body {
@@ -4687,19 +4847,6 @@
       column-gap: calc(0.25rem * 3);
       padding-block: 0.25rem;
       --mask-chat: url("data:image/svg+xml,%3csvg width='13' height='13' xmlns='http://www.w3.org/2000/svg'%3e%3cpath fill='black' d='M0 11.5004C0 13.0004 2 13.0004 2 13.0004H12H13V0.00036329L12.5 0C12.5 0 11.977 2.09572 11.8581 2.50033C11.6075 3.35237 10.9149 4.22374 9 5.50036C6 7.50036 0 10.0004 0 11.5004Z'/%3e%3c/svg%3e");
-    }
-  }
-  .grid-default {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-template-rows: min-content;
-    row-gap: calc(var(--spacing) * 6);
-    padding: calc(var(--spacing) * 4);
-    @media (width >= 64rem) {
-      column-gap: calc(var(--spacing) * 12);
-    }
-    @media (width >= 64rem) {
-      padding: calc(var(--spacing) * 10);
     }
   }
   .card-detail-container {
@@ -4984,6 +5131,60 @@
         width: 100%;
       }
     }
+  }
+  .sidebar-nav-item {
+    border-radius: var(--radius-md);
+    padding-inline: calc(var(--spacing) * 2.5);
+    padding-block: calc(var(--spacing) * 2);
+    font-size: 0.9375rem;
+    color: var(--color-base-content);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+    }
+    &:hover {
+      @media (hover: hover) {
+        background-color: var(--color-base-300);
+        @supports (color: color-mix(in lab, red, red)) {
+          background-color: color-mix(in oklab, var(--color-base-300) 60%, transparent);
+        }
+      }
+    }
+    &:hover {
+      @media (hover: hover) {
+        color: var(--color-base-content);
+      }
+    }
+    & svg {
+      width: calc(var(--spacing) * 5);
+      height: calc(var(--spacing) * 5);
+    }
+    &:active {
+      background-color: var(--color-base-300);
+      @supports (color: color-mix(in lab, red, red)) {
+        background-color: color-mix(in oklab, var(--color-base-300) 60%, transparent);
+      }
+      color: var(--color-base-content);
+    }
+    &.menu-active {
+      background-color: var(--color-base-300);
+      @supports (color: color-mix(in lab, red, red)) {
+        background-color: color-mix(in oklab, var(--color-base-300) 70%, transparent);
+      }
+      --tw-font-weight: var(--font-weight-medium);
+      font-weight: var(--font-weight-medium);
+      color: var(--color-base-content);
+      & svg {
+        color: var(--color-primary);
+      }
+    }
+    &.disabled {
+      color: var(--color-base-content);
+      @supports (color: color-mix(in lab, red, red)) {
+        color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
+      }
+    }
+  }
+  @layer daisyui.l1.l2 {
     .btn-circle {
       border-radius: calc(infinity * 1px);
       padding-inline: 0px;
@@ -5000,6 +5201,10 @@
     width: calc(var(--spacing) * 4);
     height: calc(var(--spacing) * 4);
   }
+  .size-5 {
+    width: calc(var(--spacing) * 5);
+    height: calc(var(--spacing) * 5);
+  }
   .size-6 {
     width: calc(var(--spacing) * 6);
     height: calc(var(--spacing) * 6);
@@ -5011,11 +5216,11 @@
   .h-4 {
     height: calc(var(--spacing) * 4);
   }
-  .h-6 {
-    height: calc(var(--spacing) * 6);
-  }
   .h-auto {
     height: auto;
+  }
+  .min-h-dvh {
+    min-height: 100dvh;
   }
   .min-h-fit {
     min-height: fit-content;
@@ -5028,9 +5233,6 @@
   }
   .w-3\/4 {
     width: calc(3 / 4 * 100%);
-  }
-  .w-6 {
-    width: calc(var(--spacing) * 6);
   }
   .w-11\/12 {
     width: calc(11 / 12 * 100%);
@@ -5059,15 +5261,43 @@
   .max-w-xs {
     max-width: var(--container-xs);
   }
+  .breadcrumbs-wrapper {
+    flex-grow: 1;
+    font-size: var(--text-sm);
+    line-height: var(--tw-leading, var(--text-sm--line-height));
+    color: var(--color-base-content);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+    }
+    min-width: 0;
+  }
   .alert {
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-box);
+    @layer daisyui.l1 {
+      color: var(--alert-color, var(--color-base-content));
+      background: var(--alert-color, var(--color-base-content));
+      @supports (color: color-mix(in lab, red, red)) {
+        background: color-mix( in oklab, var(--alert-color, var(--color-base-content)) 8%, var(--color-base-100) );
+      }
+      --alert-border-color: var(--alert-color, var(--color-base-content));
+      @supports (color: color-mix(in lab, red, red)) {
+        --alert-border-color: color-mix(
+      in oklab,
+      var(--alert-color, var(--color-base-content)) 10%,
+      var(--color-base-100)
+    );
+      }
+      box-shadow: none;
+      background-image: none;
+    }
+    color: var(--alert-color, var(--color-base-content));
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--alert-color, var(--color-base-content)) 80%, var(--color-base-content));
+    }
     & span {
       overflow-wrap: anywhere;
       min-width: 0;
     }
-  }
-  .min-w-0 {
-    min-width: 0px;
   }
   .flex-1 {
     flex: 1;
@@ -5114,9 +5344,6 @@
     }
   }
   .alert-box-content {
-    border-bottom-right-radius: var(--radius-lg);
-    border-bottom-left-radius: var(--radius-lg);
-    background-color: var(--color-base-100);
     padding: calc(var(--spacing) * 4);
     & a:not(.btn) {
       @layer daisyui.l1.l2.l3 {
@@ -5144,27 +5371,6 @@
               color: color-mix(in oklab, var(--color-info) 80%, #000);
             }
           }
-        }
-      }
-    }
-  }
-  .drawer-content {
-    background-color: var(--color-base-100);
-    & a:hover:not(.btn):not(.custom-tab) {
-      @layer daisyui.l1.l2.l3 {
-        cursor: pointer;
-        text-decoration-line: underline;
-        &:focus {
-          --tw-outline-style: none;
-          outline-style: none;
-          @media (forced-colors: active) {
-            outline: 2px solid transparent;
-            outline-offset: 2px;
-          }
-        }
-        &:focus-visible {
-          outline: 2px solid currentColor;
-          outline-offset: 2px;
         }
       }
     }
@@ -5205,9 +5411,6 @@
   .list-none {
     list-style-type: none;
   }
-  .grid-flow-col {
-    grid-auto-flow: column;
-  }
   .grid-cols-1 {
     grid-template-columns: repeat(1, minmax(0, 1fr));
   }
@@ -5221,7 +5424,7 @@
     flex-direction: column;
   }
   .breadcrumbs {
-    padding-top: 0px;
+    padding-block: calc(var(--spacing) * 2);
     font-size: var(--text-sm);
     line-height: var(--tw-leading, var(--text-sm--line-height));
     & > ul, & > ol, & > menu {
@@ -5230,6 +5433,9 @@
     }
     & a {
       overflow-wrap: anywhere;
+    }
+    & li:last-child {
+      color: var(--color-base-content);
     }
   }
   .flex-wrap {
@@ -5287,22 +5493,44 @@
     margin-inline-start: calc(calc(var(--spacing) * 2) * var(--tw-space-x-reverse));
     margin-inline-end: calc(calc(var(--spacing) * 2) * calc(1 - var(--tw-space-x-reverse)));
   }
+  .alert-box {
+    overflow: hidden;
+    border-radius: var(--radius-box);
+    border-style: var(--tw-border-style);
+    border-width: 1px;
+    background-color: var(--color-base-100);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
+    }
+    border-color: var(--alert-box-color);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--alert-box-color) 25%, var(--color-base-300));
+    }
+  }
   .truncate {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .topic-tile {
-    border-radius: var(--radius-md);
+  .card {
+    border-radius: var(--radius-box);
     border-style: var(--tw-border-style);
     border-width: 1px;
     border-color: var(--color-base-300);
     background-color: var(--color-base-100);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
+    }
   }
-  .alert-box {
-    border-radius: var(--radius-sm);
+  .topic-tile {
+    border-radius: var(--radius-box);
     border-style: var(--tw-border-style);
     border-width: 1px;
+    border-color: var(--color-base-300);
+    background-color: var(--color-base-100);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
+    }
   }
   @layer daisyui.l1.l2 {
     .menu-lg {
@@ -5387,36 +5615,6 @@
     border-style: var(--tw-border-style);
     border-width: 1px;
   }
-  .custom-tab {
-    border-bottom-style: var(--tw-border-style);
-    border-bottom-width: 2px;
-    padding-inline: calc(var(--spacing) * 2);
-    padding-block: calc(var(--spacing) * 4);
-    font-size: var(--text-sm);
-    line-height: var(--tw-leading, var(--text-sm--line-height));
-    &:hover {
-      @media (hover: hover) {
-        color: var(--color-base-content);
-      }
-    }
-    @media (width >= 48rem) {
-      font-size: var(--text-base);
-      line-height: var(--tw-leading, var(--text-base--line-height));
-    }
-    &.active {
-      border-color: var(--color-primary);
-      color: var(--color-base-content);
-    }
-    &:hover {
-      text-decoration-line: none;
-    }
-    &.disabled {
-      color: var(--color-base-content);
-      @supports (color: color-mix(in lab, red, red)) {
-        color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
-      }
-    }
-  }
   table .status-row-error td:first-child {
     border-left-style: var(--tw-border-style);
     border-left-width: 1px;
@@ -5499,69 +5697,66 @@
       box-shadow: none;
     }
   }
-  .alert-box-error {
-    border-color: var(--color-error);
-    & .alert-box-header {
-      background-color: var(--color-error);
-    }
-    & .alert-box-header {
-      color: var(--color-base-100);
-    }
-  }
-  .alert-box-info {
-    border-color: var(--color-info);
-    & .alert-box-header {
-      background-color: var(--color-info);
-    }
-    & .alert-box-header {
-      color: var(--color-base-100);
+  .btn-error {
+    --btn-fg: var(--color-base-100);
+    &:not(.btn-outline, .btn-active, .btn-disabled, :hover, :active, :disabled) {
+      color: var(--btn-color);
+      @supports (color: color-mix(in lab, red, red)) {
+        color: color-mix(in oklab, var(--btn-color) 80%, var(--color-base-content));
+      }
+      background-color: var(--btn-color);
+      @supports (color: color-mix(in lab, red, red)) {
+        background-color: color-mix(in oklab, var(--btn-color) 10%, var(--color-base-100));
+      }
+      border-color: transparent;
     }
   }
-  .alert-box-primary {
-    border-color: var(--color-primary);
-    & .alert-box-header {
-      background-color: var(--color-primary);
-    }
-    & .alert-box-header {
-      color: var(--color-primary-content);
-    }
-  }
-  .alert-box-secondary {
-    border-color: var(--color-base-300);
-    & .alert-box-header {
-      background-color: var(--color-secondary);
-    }
-    & .alert-box-header {
-      color: var(--color-secondary-content);
+  .btn-info {
+    --btn-fg: var(--color-base-100);
+    &:not(.btn-outline, .btn-active, .btn-disabled, :hover, :active, :disabled) {
+      color: var(--btn-color);
+      @supports (color: color-mix(in lab, red, red)) {
+        color: color-mix(in oklab, var(--btn-color) 80%, var(--color-base-content));
+      }
+      background-color: var(--btn-color);
+      @supports (color: color-mix(in lab, red, red)) {
+        background-color: color-mix(in oklab, var(--btn-color) 10%, var(--color-base-100));
+      }
+      border-color: transparent;
     }
   }
-  .alert-box-success {
-    border-color: var(--color-success);
-    & .alert-box-header {
-      background-color: var(--color-success);
-    }
-    & .alert-box-header {
-      color: var(--color-base-100);
-    }
-  }
-  .alert-box-warning {
-    border-color: var(--color-warning);
-    & .alert-box-header {
-      background-color: var(--color-warning);
-    }
-    & .alert-box-header {
-      color: var(--color-base-100);
+  .btn-success {
+    --btn-fg: var(--color-base-100);
+    &:not(.btn-outline, .btn-active, .btn-disabled, :hover, :active, :disabled) {
+      color: var(--btn-color);
+      @supports (color: color-mix(in lab, red, red)) {
+        color: color-mix(in oklab, var(--btn-color) 80%, var(--color-base-content));
+      }
+      background-color: var(--btn-color);
+      @supports (color: color-mix(in lab, red, red)) {
+        background-color: color-mix(in oklab, var(--btn-color) 10%, var(--color-base-100));
+      }
+      border-color: transparent;
     }
   }
-  .alert-primary {
-    border-color: var(--color-primary);
-    background-color: var(--color-primary);
-    color: var(--color-primary-content);
+  .btn-warning {
+    --btn-fg: var(--color-base-100);
+    &:not(.btn-outline, .btn-active, .btn-disabled, :hover, :active, :disabled) {
+      color: var(--btn-color);
+      @supports (color: color-mix(in lab, red, red)) {
+        color: color-mix(in oklab, var(--btn-color) 80%, var(--color-base-content));
+      }
+      background-color: var(--btn-color);
+      @supports (color: color-mix(in lab, red, red)) {
+        background-color: color-mix(in oklab, var(--btn-color) 10%, var(--color-base-100));
+      }
+      border-color: transparent;
+    }
   }
-  .alert-secondary {
-    border-color: var(--color-base-300);
+  .badge-secondary {
+    --badge-color: var(--color-secondary-content);
+    border-color: transparent;
     background-color: var(--color-secondary);
-    color: var(--color-secondary-content);
   }
   @layer daisyui.l1.l2 {
     .badge-outline {
@@ -5605,54 +5800,6 @@
       background-size: auto, calc(var(--noise) * 100%);
       background-image: none, var(--fx-noise);
     }
-  }
-  .sidebar-nav-item {
-    color: var(--color-base-content);
-    @supports (color: color-mix(in lab, red, red)) {
-      color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
-    }
-    &:hover {
-      @media (hover: hover) {
-        background-color: var(--color-base-300);
-        @supports (color: color-mix(in lab, red, red)) {
-          background-color: color-mix(in oklab, var(--color-base-300) 60%, transparent);
-        }
-      }
-    }
-    &:hover {
-      @media (hover: hover) {
-        color: var(--color-base-content);
-      }
-    }
-    padding-top: calc(var(--spacing) * 2);
-    padding-right: calc(var(--spacing) * 3);
-    padding-bottom: calc(var(--spacing) * 2);
-    padding-left: calc(var(--spacing) * 3);
-    &:active {
-      background-color: var(--color-base-300);
-      @supports (color: color-mix(in lab, red, red)) {
-        background-color: color-mix(in oklab, var(--color-base-300) 60%, transparent);
-      }
-      color: var(--color-base-content);
-    }
-    &.menu-active {
-      background-color: var(--color-base-300);
-      @supports (color: color-mix(in lab, red, red)) {
-        background-color: color-mix(in oklab, var(--color-base-300) 70%, transparent);
-      }
-      color: var(--color-base-content);
-      & svg {
-        color: var(--color-primary);
-      }
-    }
-    &.disabled {
-      color: var(--color-base-content);
-      @supports (color: color-mix(in lab, red, red)) {
-        color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
-      }
-    }
-  }
-  @layer daisyui.l1.l2 {
     .table-zebra tbody tr:where(:nth-child(even)) {
       background-color: var(--color-base-200);
       :where(.table-pin-cols tr th) {
@@ -5953,6 +6100,15 @@
   .font-mono {
     font-family: var(--font-mono);
   }
+  .page-title {
+    font-size: var(--text-2xl);
+    line-height: var(--tw-leading, var(--text-2xl--line-height));
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+    --tw-tracking: var(--tracking-tight);
+    letter-spacing: var(--tracking-tight);
+    overflow-wrap: anywhere;
+  }
   @layer daisyui.l1.l2 {
     .file-input-lg {
       --size: calc(var(--size-field, 0.25rem) * 12);
@@ -6032,9 +6188,6 @@
   .font-normal {
     --tw-font-weight: var(--font-weight-normal);
     font-weight: var(--font-weight-normal);
-  }
-  .page-title {
-    overflow-wrap: anywhere;
   }
   .topic-tile-link {
     color: var(--color-info);
@@ -6276,29 +6429,11 @@
       color: var(--color-warning-content);
     }
   }
-  .\!text-base-content\/70 {
+  .\!text-base-content\/60 {
     color: var(--color-base-content) !important;
     @supports (color: color-mix(in lab, red, red)) {
-      color: color-mix(in oklab, var(--color-base-content) 70%, transparent) !important;
+      color: color-mix(in oklab, var(--color-base-content) 60%, transparent) !important;
     }
-  }
-  .alert-error {
-    color: var(--color-base-100);
-  }
-  .alert-info {
-    color: var(--color-base-100);
-  }
-  .alert-success {
-    color: var(--color-base-100);
-  }
-  .badge-error {
-    color: var(--color-base-100);
-  }
-  .badge-info {
-    color: var(--color-base-100);
-  }
-  .badge-success {
-    color: var(--color-base-100);
   }
   .btn-active.btn-outline {
     color: var(--btn-fg);
@@ -6606,11 +6741,33 @@
       --badge-fg: var(--color-warning-content);
     }
   }
-  .btn-success {
-    --btn-fg: var(--color-base-100);
+  .data-table .btn-primary:not(.btn-outline, .btn-active, .btn-disabled, :disabled) {
+    --btn-color: var(--color-secondary);
+    --btn-fg: var(--color-secondary-content);
   }
-  .btn-warning {
-    --btn-fg: var(--color-base-100);
+  .alert-box-error {
+    --alert-box-color: var(--color-error);
+  }
+  .alert-box-info {
+    --alert-box-color: var(--color-info);
+  }
+  .alert-box-primary {
+    --alert-box-color: var(--color-primary);
+  }
+  .alert-box-secondary {
+    --alert-box-color: var(--color-base-content);
+  }
+  .alert-box-success {
+    --alert-box-color: var(--color-success);
+  }
+  .alert-box-warning {
+    --alert-box-color: var(--color-warning);
+  }
+  .alert-primary {
+    --alert-color: var(--color-primary);
+  }
+  .alert-secondary {
+    --alert-color: var(--color-base-content);
   }
   @layer daisyui.l1.l2 {
     :is(.input-accent), .input-accent:focus, .input-accent:focus-within {
@@ -6732,9 +6889,6 @@
     }
   }
   @media (hover: hover) {
-    .hover\:\!text-primary-content:hover {
-      color: var(--color-primary-content) !important;
-    }
     .hover\:text-primary:hover {
       color: var(--color-primary);
     }
@@ -6794,9 +6948,6 @@
         }
       }
     }
-    .lg\:visible {
-      visibility: visible;
-    }
     .lg\:hidden {
       display: none;
     }
@@ -6812,22 +6963,11 @@
     .lg\:grid-cols-9 {
       grid-template-columns: repeat(9, minmax(0, 1fr));
     }
-    .lg\:gap-4 {
-      gap: calc(var(--spacing) * 4);
-    }
     .lg\:px-10 {
       padding-inline: calc(var(--spacing) * 10);
     }
     .lg\:pb-0 {
       padding-bottom: 0px;
-    }
-    .lg\:text-2xl {
-      font-size: var(--text-2xl);
-      line-height: var(--tw-leading, var(--text-2xl--line-height));
-    }
-    .lg\:font-light {
-      --tw-font-weight: var(--font-weight-light);
-      font-weight: var(--font-weight-light);
     }
   }
   @media (width >= 80rem) {
@@ -6835,6 +6975,24 @@
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
+}
+:root, [data-theme="light"] {
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+  --chart-6: #008300;
+  --chart-7: #6250d6;
+}
+[data-theme="dark"] {
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-3: #199e70;
+  --chart-4: #c98500;
+  --chart-5: #d55181;
+  --chart-6: #008300;
+  --chart-7: #9085e9;
 }
 @layer base {
   *,
@@ -6883,212 +7041,12 @@ table:not(:has(td.options > :nth-child(2))) :is(th, td).options {
 .backtrace-short-paths .backtrace-ellipsis::before {
   content: "…/";
 }
-#controls button {
-  &:hover {
-    @layer daisyui.l1.l2 {
-      --btn-color: var(--color-primary);
-      --btn-fg: var(--color-primary-content);
-      --btn-soft-bg: initial;
-    }
-  }
-  :where(&) {
-    @layer daisyui.l1.l2.l3 {
-      width: unset;
-    }
-  }
-  .prose :where(a&:not(.btn-link)):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
-    text-decoration-line: none;
-  }
-  @layer daisyui.l1.l2.l3 {
-    --size: calc(var(--size-field, 0.25rem) * 10);
-    --btn-p: 1rem;
-    --btn-fg: var(--color-base-content);
-    display: inline-flex;
-    flex-shrink: 0;
-    cursor: pointer;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: center;
-    gap: calc(0.25rem * 1.5);
-    text-align: center;
-    vertical-align: middle;
-    outline-offset: 2px;
-    webkit-user-select: none;
-    user-select: none;
-    font-weight: 600;
-    border-start-start-radius: var(--join-ss, var(--radius-field));
-    border-start-end-radius: var(--join-se, var(--radius-field));
-    border-end-start-radius: var(--join-es, var(--radius-field));
-    border-end-end-radius: var(--join-ee, var(--radius-field));
-    border-width: var(--border);
-    touch-action: manipulation;
-    transition-property: color, background-color, border-color, box-shadow, transform;
-    transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
-    transition-duration: 0.2s;
-    --btn-bg: var(--btn-color, var(--color-base-200));
-    --btn-border: var(--btn-color, var(--color-base-200));
-    @supports (color: color-mix(in lab, red, red)) {
-      --btn-border: color-mix(
-      in oklab,
-      var(--btn-color, var(--color-base-200)),
-      #000 calc(var(--depth) * 5%)
-    );
-    }
-    --btn-soft-bg: initial;
-    --btn-shadow: 0 3px 2px -2px var(--btn-bg),
-      0 4px 3px -2px var(--btn-bg);
-    @supports (color: color-mix(in lab, red, red)) {
-      --btn-shadow: 0 3px 2px -2px color-mix(in oklab, var(--btn-bg) calc(var(--depth) * 30%), #0000),
-      0 4px 3px -2px color-mix(in oklab, var(--btn-bg) calc(var(--depth) * 30%), #0000);
-    }
-    --btn-inset: 0 0.5px 0 0.5px oklch(100% 0 0 / calc(var(--depth) * 6%));
-    height: var(--size);
-    padding-inline: var(--btn-p);
-    font-size: var(--fontsize, 0.875rem);
-    background-color: var(--btn-bg);
-    color: var(--btn-fg);
-    border-color: var(--btn-border);
-    border-style: var(--btn-border-style, solid);
-    outline-color: var(--btn-color, var(--color-base-content));
-    --tw-prose-links: var(--btn-fg);
-    background-image: none, var(--fx-noise);
-    background-size: auto, calc(var(--noise, 0) * 100%);
-    text-shadow: 0 0.5px oklch(100% 0 0 / calc(var(--depth) * 0.15));
-    box-shadow: var(--btn-inset) inset, var(--btn-shadow);
-    &:is([type="checkbox"], [type="radio"]) {
-      appearance: none;
-      &[aria-label]::after {
-        --tw-content: attr(aria-label);
-        content: var(--tw-content);
-      }
-    }
-    &:where(:checked:not(.filter [type="radio"].btn)) {
-      --btn-color: var(--color-primary);
-      --btn-fg: var(--color-primary-content);
-    }
-  }
-  @layer daisyui.l1 {
-    @media (hover: hover) {
-      &:hover {
-        --btn-bg: var(--btn-color, var(--color-base-200));
-        @supports (color: color-mix(in lab, red, red)) {
-          --btn-bg: color-mix(in oklab, var(--btn-color, var(--color-base-200)), #000 7%);
-        }
-        color: var(--btn-fg);
-        --btn-border: var(--btn-bg);
-        @supports (color: color-mix(in lab, red, red)) {
-          --btn-border: color-mix(in oklab, var(--btn-bg), #000 calc(var(--depth) * 5%));
-        }
-        --btn-border-style: solid;
-        --btn-inset: 0 0.5px 0 0.5px oklch(100% 0 0 / calc(var(--depth) * 6%));
-        --btn-shadow: 0 3px 2px -2px var(--btn-bg),
-          0 4px 3px -2px var(--btn-bg);
-        @supports (color: color-mix(in lab, red, red)) {
-          --btn-shadow: 0 3px 2px -2px color-mix(in oklab, var(--btn-bg) calc(var(--depth) * 30%), #0000),
-          0 4px 3px -2px color-mix(in oklab, var(--btn-bg) calc(var(--depth) * 30%), #0000);
-        }
-      }
-    }
-    &:active:not(.btn-active, [aria-pressed="true"], [aria-checked="true"], [aria-current]:not([aria-current="false"], [aria-current=""]) ) {
-      translate: 0 0.5px;
-      --btn-bg: var(--btn-color, var(--color-base-200));
-      @supports (color: color-mix(in lab, red, red)) {
-        --btn-bg: color-mix(in oklab, var(--btn-color, var(--color-base-200)), #000 5%);
-      }
-      color: var(--btn-fg, var(--color-base-content));
-      --btn-border: var(--btn-color, var(--color-base-200));
-      @supports (color: color-mix(in lab, red, red)) {
-        --btn-border: color-mix(in oklab, var(--btn-color, var(--color-base-200)), #000 7%);
-      }
-      --btn-border-style: solid;
-      --btn-inset: 0 0 0 0 oklch(0% 0 0/0);
-      --btn-shadow: 0 0 0 0 oklch(0% 0 0/0);
-    }
-    &:where(:checked:not(.filter [type="radio"].btn), :not([type="radio"], [type="checkbox"]):focus-visible ) {
-      --btn-bg: var(--btn-color, var(--color-base-200));
-      color: var(--btn-fg, var(--color-base-content));
-      --btn-border: var(--btn-bg);
-      @supports (color: color-mix(in lab, red, red)) {
-        --btn-border: color-mix(in oklab, var(--btn-bg), #000 calc(var(--depth) * 5%));
-      }
-      --btn-border-style: solid;
-      --btn-inset: 0 0.5px 0 0.5px oklch(100% 0 0 / calc(var(--depth) * 6%));
-      --btn-shadow: 0 3px 2px -2px var(--btn-bg),
-        0 4px 3px -2px var(--btn-bg);
-      @supports (color: color-mix(in lab, red, red)) {
-        --btn-shadow: 0 3px 2px -2px color-mix(in oklab, var(--btn-bg) calc(var(--depth) * 30%), #0000),
-        0 4px 3px -2px color-mix(in oklab, var(--btn-bg) calc(var(--depth) * 30%), #0000);
-      }
-      isolation: isolate;
-    }
-    &:focus-visible, &:has(:focus-visible) {
-      outline-width: 2px;
-      outline-style: solid;
-      isolation: isolate;
-    }
-  }
-  &:is([aria-pressed="true"], [aria-checked="true"], [aria-current]:not([aria-current="false"], [aria-current=""]) ) {
-    @layer daisyui.l1.l2 {
-      --btn-bg: var(--btn-color, var(--color-base-200));
-      @supports (color: color-mix(in lab, red, red)) {
-        --btn-bg: color-mix(in oklab, var(--btn-color, var(--color-base-200)), #000 5%);
-      }
-      color: var(--btn-fg, var(--color-base-content));
-      --btn-border: var(--btn-color, var(--color-base-200));
-      @supports (color: color-mix(in lab, red, red)) {
-        --btn-border: color-mix(in oklab, var(--btn-color, var(--color-base-200)), #000 7%);
-      }
-      --btn-border-style: solid;
-      --btn-inset: 0 0 0 0 oklch(0% 0 0/0);
-      --btn-shadow: 0 0 0 0 oklch(0% 0 0/0);
-      isolation: isolate;
-    }
-  }
-  &:is(.btn-disabled, :disabled, [disabled], [aria-disabled="true"]) {
-    @layer daisyui {
-      pointer-events: none;
-      color: var(--color-base-content);
-      @supports (color: color-mix(in lab, red, red)) {
-        color: color-mix(in oklch, var(--color-base-content) 20%, #0000);
-      }
-      --btn-bg: #0000;
-      --btn-border: #0000;
-      background-image: none;
-      --btn-inset: 0 0 0 0 oklch(0% 0 0/0);
-      --btn-shadow: 0 0 0 0 oklch(0% 0 0/0);
-      &:not(.btn-link, .btn-ghost) {
-        background-color: var(--color-base-content);
-        @supports (color: color-mix(in lab, red, red)) {
-          background-color: color-mix(in oklab, var(--color-base-content) 10%, transparent);
-        }
-      }
-      @media (forced-colors: active) {
-        color: GrayText;
-        border-color: GrayText;
-      }
-    }
-  }
-  cursor: pointer;
-  @layer daisyui.l1.l2.l3 {
-    --btn-bg: #0000;
-    color: var(--btn-rest-fg, var(--btn-color, var(--color-base-content, currentColor)));
-    --btn-border: #0000;
-    background-image: none;
-    --btn-inset: 0 0 0 0 oklch(0% 0 0/0);
-    --btn-shadow: 0 0 0 0 oklch(0% 0 0/0);
-  }
-  .data-table td:has(&) {
-    text-align: right;
-  }
-  .data-table th:has(&) {
-    text-align: right;
-  }
-  --tw-font-weight: var(--font-weight-normal);
-  font-weight: var(--font-weight-normal);
-  @layer daisyui.l1.l2 {
-    --fontsize: 0.75rem;
-    --btn-p: 0.75rem;
-    --size: calc(var(--size-field, 0.25rem) * 8);
+#controls {
+  display: flex;
+  flex-shrink: 0;
+  & svg {
+    width: calc(var(--spacing) * 5);
+    height: calc(var(--spacing) * 5);
   }
 }
 .close-alert {
@@ -7377,6 +7335,10 @@ table:not(:has(td.options > :nth-child(2))) :is(th, td).options {
   inherits: false;
   initial-value: 0;
 }
+@property --tw-tracking {
+  syntax: "*";
+  inherits: false;
+}
 @property --tw-shadow {
   syntax: "*";
   inherits: false;
@@ -7516,6 +7478,7 @@ table:not(:has(td.options > :nth-child(2))) :is(th, td).options {
       --tw-skew-y: initial;
       --tw-space-y-reverse: 0;
       --tw-space-x-reverse: 0;
+      --tw-tracking: initial;
       --tw-shadow: 0 0 #0000;
       --tw-shadow-color: initial;
       --tw-shadow-alpha: 100%;
@@ -7580,11 +7543,11 @@ canvas {
 }
 
 table td.commands {
-  width: 150px;
+  width: 160px;
 }
 
 table td.commands-inline-3 {
-  width: 180px
+  width: 200px
 }
 
 .drawer-side .btn-toggle-nav-collapsed svg {
@@ -7666,13 +7629,4 @@ table td.commands-inline-3 {
 
 .alert {
   box-shadow: none !important;
-}
-
-/*
-  daisyUI 5.7's `.table` sets `border-collapse: separate`, which makes the 1px borders we put on
-  our data-table cells sit next to each other and render as a 2px double border. This unlayered
-  rule wins over the layered daisyUI styles and collapses adjacent cell borders back to 1px.
-*/
-.data-table {
-  border-collapse: collapse !important;
 }

@@ -1,7 +1,7 @@
 /* Page tabs */
 
 @utility custom-tab {
-  @apply border-b-2 py-4 px-2 text-sm hover:text-base-content md:text-base;
+  @apply -mb-px border-b-2 border-transparent pt-1 pb-2.5 text-sm text-base-content/60 hover:text-base-content md:text-base;
 
   &.active {
     @apply text-base-content border-primary;
@@ -17,11 +17,11 @@
 }
 
 @utility tab-container-wrapper {
-  @apply col-span-12 mb-9;
+  @apply col-span-12 mb-6;
 }
 
 @utility tab-container {
-  @apply mb-3 flex flex-wrap gap-5 border-b sm:gap-10;
+  @apply mb-3 flex flex-wrap gap-x-8 gap-y-2 border-b border-base-300;
 
   & span {
     @apply hover:cursor-pointer;

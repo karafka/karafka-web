@@ -8,7 +8,7 @@
     </body>
   <% else %>
     <body
-      class="drawer min-h-screen lg:drawer-open bg-base-200 action-<%= @current_action_name %> controller-<%= @current_controller_name %>"
+      class="drawer min-h-dvh lg:drawer-open bg-base-200 action-<%= @current_action_name %> controller-<%= @current_controller_name %>"
     >
       <div class="turbo-progress-bar"></div>
 
@@ -21,21 +21,23 @@
       </aside>
 
       <main class="drawer-content">
+        <div class="top-bar">
+          <label for="main-drawer" class="btn btn-sm btn-square btn-ghost drawer-button lg:hidden">
+            <%== icon(:burger) %>
+          </label>
+
+          <%== partial 'shared/breadcrumbs' %>
+
+          <%== partial 'shared/controls' %>
+        </div>
+
         <div class="grid-default lg:pb-0">
           <% if Karafka.pro? %>
             <%== partial 'shared/branding/notice' %>
           <% end %>
 
-          <%== partial 'shared/breadcrumbs' %>
-
-          <header class="col-span-12 flex items-center gap-2 lg:gap-4 mb-3" id="content-header">
-            <label for="main-drawer" class="btn btn-square btn-ghost drawer-button lg:hidden">
-              <%== icon(:burger) %>
-            </label>
-
+          <header class="col-span-12" id="content-header">
             <%== partial 'shared/title' %>
-
-            <%== partial 'shared/controls' %>
           </header>
 
           <%== partial 'shared/flashes' %>

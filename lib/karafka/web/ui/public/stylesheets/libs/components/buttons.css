@@ -12,18 +12,45 @@
   @apply font-normal;
 }
 
+/* Only the main action of a page is filled, other colored buttons are tinted until hovered */
+@utility btn-quiet {
+  --btn-fg: var(--color-base-100);
+
+  &:not(.btn-outline, .btn-active, .btn-disabled, :hover, :active, :disabled) {
+    color: color-mix(in oklab, var(--btn-color) 80%, var(--color-base-content));
+    background-color: color-mix(in oklab, var(--btn-color) 10%, var(--color-base-100));
+    border-color: transparent;
+  }
+}
+
+/* Repeated in each row, the main action would shout */
+@utility btn-primary {
+  .data-table &:not(.btn-outline, .btn-active, .btn-disabled, :disabled) {
+    --btn-color: var(--color-secondary);
+    --btn-fg: var(--color-secondary-content);
+  }
+}
+
 @utility btn-active {
   &.btn-outline {
     color: var(--btn-fg);
   }
 }
 
+@utility btn-info {
+  @apply btn-quiet;
+}
+
 @utility btn-success {
-  --btn-fg: var(--color-base-100);
+  @apply btn-quiet;
 }
 
 @utility btn-warning {
-  --btn-fg: var(--color-base-100);
+  @apply btn-quiet;
+}
+
+@utility btn-error {
+  @apply btn-quiet;
 }
 
 /* The secondary color is a surface color, too close to the page background to be used for text */

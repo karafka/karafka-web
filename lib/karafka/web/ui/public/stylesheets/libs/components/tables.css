@@ -1,7 +1,15 @@
 /* Data tables, their Options column and status rows */
 
 @utility data-table {
-  @apply table w-full bg-base-100 border border-base-300 rounded-sm rounded-md mb-5;
+  @apply table w-full mb-5;
+
+  /* Plain declarations, as some of them get lost when applied together with the daisyUI table */
+  background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
+  border: 1px solid var(--color-base-300);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: var(--radius-box);
+  overflow: hidden;
 
   & .badge {
     @apply mt-1 badge-sm;
@@ -12,20 +20,24 @@
   }
 
   & thead th {
-    @apply border border-base-300 p-2 text-base-content/60;
+    @apply px-3 first:pl-4 last:pr-4 py-2 border-b border-base-300 text-xs font-medium text-base-content/60;
   }
 
   & thead tr {
     @apply align-middle;
   }
 
-  /* A row with a background of its own keeps it, as the stripe and hover selectors are more specific */
+  /* A row with a background of its own keeps it, as the hover selector is more specific */
   & tbody tr:not([class*='bg-']) {
-    @apply even:bg-base-200/60 hover:bg-base-300/40;
+    @apply hover:bg-base-200/60;
   }
 
   & tbody td {
-    @apply border border-base-300 p-2;
+    @apply px-3 first:pl-4 last:pr-4 py-2 border-b border-base-300/70;
+  }
+
+  & tbody tr:last-child td {
+    @apply border-b-0;
   }
 
   & td:has(.btn) {

@@ -1,12 +1,17 @@
 /* Sidebar, drawer, breadcrumbs and header controls */
 
+/* First row of the main panel: breadcrumbs on the left, controls on the right */
+@utility top-bar {
+  @apply flex items-center gap-3 min-h-12 px-4 lg:px-10 border-b border-base-300;
+}
+
 @utility breadcrumbs-wrapper {
-  @apply col-span-12 mb-3;
+  @apply grow text-sm text-base-content/60;
   min-width: 0;
 }
 
 @utility breadcrumbs {
-  @apply text-sm pt-0;
+  @apply text-sm py-2;
 
   & > ul,
   & > ol,
@@ -18,14 +23,18 @@
   & a {
     overflow-wrap: anywhere;
   }
+
+  & li:last-child {
+    @apply text-base-content;
+  }
 }
 
 @utility sidebar-nav {
-  @apply flex min-h-screen flex-col gap-2 overflow-y-auto bg-base-200 text-base-content px-6 py-10;
-  @apply w-72;
+  @apply flex min-h-dvh flex-col gap-1 overflow-y-auto bg-base-200 text-base-content px-3 pt-2.5 pb-5;
+  @apply w-64;
 
   .drawer-side.collapsed:hover & {
-    @apply w-72;
+    @apply w-64;
   }
 
   .drawer-side.collapsed & {
@@ -33,16 +42,24 @@
   }
 }
 
+/* As high as the top bar, in line with the menu items */
+@utility sidebar-nav-brand {
+  @apply flex items-center gap-2.5 h-12 px-2.5 mx-2;
+}
+
 @utility sidebar-nav-item {
-  @apply text-base-content/75 hover:bg-base-300/60 hover:text-base-content;
-  @apply pt-2 pb-2 pl-3 pr-3;
+  @apply rounded-md px-2.5 py-2 text-[0.9375rem] text-base-content/75 hover:bg-base-300/60 hover:text-base-content;
+
+  & svg {
+    @apply size-5;
+  }
 
   &:active {
     @apply bg-base-300/60 text-base-content;
   }
 
   &.menu-active {
-    @apply bg-base-300/70 text-base-content;
+    @apply bg-base-300/70 text-base-content font-medium;
 
     & svg {
       @apply text-primary;
@@ -58,8 +75,10 @@
   @apply text-primary border-primary;
 }
 
+/* The main panel */
 @utility drawer-content {
   @apply bg-base-100;
+  @apply lg:my-2.5 lg:mr-2.5 lg:min-h-[calc(100dvh-1.25rem)] lg:rounded-lg lg:border lg:border-base-300;
 
   & a:hover:not(.btn):not(.custom-tab) {
     @apply link;
@@ -75,7 +94,7 @@
   }
 
   &.collapsed:hover .sidebar-nav {
-    @apply w-72;
+    @apply w-64;
   }
 
   &.collapsed .sidebar-nav {
@@ -123,7 +142,7 @@
 
 @utility collapsed {
   & .drawer-side:hover .sidebar-nav {
-    @apply w-72;
+    @apply w-64;
   }
 
   &.drawer-side .sidebar-nav {
@@ -217,17 +236,17 @@
 }
 
 @utility btn-toggle-nav-collapsed {
+  @apply hidden lg:flex items-center gap-2 mx-2 px-2.5 py-2 text-[0.8125rem] text-base-content/60 hover:text-base-content cursor-pointer;
+
   & svg {
-    @apply my-2;
+    @apply size-5;
   }
 }
 
 #controls {
-  button {
-    &:hover {
-      @apply btn-primary;
-    }
+  @apply flex shrink-0;
 
-    @apply btn btn-sm cursor-pointer btn-ghost;
+  & svg {
+    @apply size-5;
   }
 }

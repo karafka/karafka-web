@@ -1,7 +1,8 @@
 /* Badges */
 
 @utility badge {
-  @apply rounded-md whitespace-nowrap mb-1;
+  @apply badge-soft rounded-md whitespace-nowrap mb-1;
+  color: color-mix(in oklab, var(--badge-color, var(--color-base-content)) 80%, var(--color-base-content));
 
   .data-table & {
     @apply mt-1 badge-sm;
@@ -16,14 +17,8 @@
   }
 }
 
-@utility badge-info {
-  @apply text-base-100;
-}
-
-@utility badge-error {
-  @apply text-base-100;
-}
-
-@utility badge-success {
-  @apply text-base-100;
+/* The secondary color is a surface color, so the badge is filled with it instead of tinted */
+@utility badge-secondary {
+  --badge-color: var(--color-secondary-content);
+  @apply bg-secondary border-transparent;
 }
