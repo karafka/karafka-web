@@ -48,6 +48,8 @@ module Karafka
                 # @note The comparison needs `current_partition_count` alongside the normalized
                 #   form fields; it is skipped when that is not supplied.
                 class Form < Web::Contracts::Base
+                  include Web::Contracts::BinaryValidation
+
                   # Digits only. The count arrives as a raw string so a malformed value ("5abc",
                   # "3.9", " 7") is reported as such instead of being silently truncated
                   COUNT_REGEXP = /\A\d+\z/

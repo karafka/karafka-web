@@ -108,4 +108,30 @@ describe_current do
       end
     end
   end
+
+  describe "#current_sort" do
+    context "when the sort is a valid value" do
+      let(:request_params) { { "sort" => "Name Desc" } }
+
+      it "downcases it" do
+        assert_equal("name desc", params.current_sort)
+      end
+    end
+
+    context "when the sort is not provided" do
+      let(:request_params) { {} }
+
+      it "returns an empty string" do
+        assert_equal("", params.current_sort)
+      end
+    end
+
+    context "when the sort holds invalid UTF-8 bytes" do
+      let(:request_params) { { "sort" => (+"name\xFF").force_encoding("UTF-8") } }
+
+      it "treats it as no sorting" do
+        assert_equal("", params.current_sort)
+      end
+    end
+  end
 end

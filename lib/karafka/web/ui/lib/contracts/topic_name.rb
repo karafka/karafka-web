@@ -9,6 +9,8 @@ module Karafka
           # Validates a topic name taken from a request against the Kafka topic naming rules, so
           # a name Kafka cannot have is rejected before any cluster call
           class TopicName < Web::Contracts::Base
+            include Web::Contracts::BinaryValidation
+
             # Characters Kafka allows in a topic name
             TOPIC_NAME_REGEXP = /\A[a-zA-Z0-9._-]+\z/
 

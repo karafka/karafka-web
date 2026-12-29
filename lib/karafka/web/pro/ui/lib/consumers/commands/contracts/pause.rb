@@ -41,6 +41,8 @@ module Karafka
                 # with `0` meaning an indefinite pause, so it only needs to be a non-negative int
                 # within range.
                 class Pause < Web::Contracts::Base
+                  include Web::Contracts::BinaryValidation
+
                   # Duration is given in seconds and multiplied by 1_000 to milliseconds downstream
                   # before it reaches the running consumer's pause timeout. Cap it so the resulting
                   # millisecond value stays within a signed 64-bit integer.

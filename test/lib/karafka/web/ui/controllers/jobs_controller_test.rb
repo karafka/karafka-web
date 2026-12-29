@@ -46,6 +46,15 @@ describe_current do
       end
     end
 
+    context "when sorting by a value with invalid UTF-8 bytes" do
+      before { get "jobs/running?sort=name%FF" }
+
+      it "renders the listing with its sort links instead of failing" do
+        assert_ok
+        assert_body('class="sort"')
+      end
+    end
+
     context "when we have only jobs different than running" do
       before do
         topics_config.consumers.states.name = states_topic

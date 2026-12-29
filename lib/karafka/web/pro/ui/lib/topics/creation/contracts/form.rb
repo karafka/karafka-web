@@ -41,6 +41,8 @@ module Karafka
                 # Kafka topic name and positive partition/replication counts) so a crafted request
                 # gets a friendly error instead of a raw broker rejection.
                 class Form < Web::Contracts::Base
+                  include Web::Contracts::BinaryValidation
+
                   # Characters Kafka allows in a topic name: letters, digits, dots, hyphens and
                   # underscores
                   TOPIC_NAME_REGEXP = /\A[a-zA-Z0-9._-]+\z/

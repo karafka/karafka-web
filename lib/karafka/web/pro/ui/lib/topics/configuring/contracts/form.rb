@@ -48,17 +48,13 @@ module Karafka
 
                   required(:property_value) { |val| val.is_a?(String) && !val.empty? }
 
-                  # The value goes to the broker as text. Form values arrive UTF-8-tagged and the
-                  # contract base re-tags the ones holding invalid byte sequences as binary for
-                  # validation (see Web::Contracts::Base), so a non-UTF-8 string here means the
-                  # submitted value contained invalid bytes. Refusing them here keeps them from
-                  # reaching the broker, whose binary-tagged rejection text would then mix with
-                  # the UTF-8 form values.
+                  # The value is sent to the broker as config text, so it must be valid UTF-8.
+                  # Invalid bytes are refused here with a field error rather than sent to the broker.
                   virtual do |data|
                     value = data[:property_value]
 
                     next unless value.is_a?(String)
-                    next if value.encoding == Encoding::UTF_8
+                    next if value.valid_encoding?
 
                     [[%i[property_value], :invalid_encoding]]
                   end

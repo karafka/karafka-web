@@ -2,7 +2,11 @@
 
 describe_current do
   let(:contract) do
-    Class.new(described_class) do
+    binary_validation = described_class
+
+    Class.new(Karafka::Web::Contracts::Base) do
+      include binary_validation
+
       configure do |config|
         config.error_messages = {
           "name_format" => "has an invalid format",

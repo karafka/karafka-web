@@ -71,8 +71,14 @@ module Karafka
             end
 
             # @return [String] sort query value
+            # @note An invalid UTF-8 value cannot match a sort attribute, so it is treated as no
+            #   sorting.
             def current_sort
-              @current_sort ||= @request_params["sort"].to_s.downcase
+              @current_sort ||= begin
+                sort = @request_params["sort"].to_s
+
+                sort.valid_encoding? ? sort.downcase : ""
+              end
             end
 
             # @return [Integer] current page for paginated views

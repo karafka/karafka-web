@@ -120,7 +120,7 @@
 - [Fix] Keep showing the processes that still report when the process materializing the Web UI state dies without a shutdown, instead of none until another process takes over.
 - [Fix] Skip a commands topic request whose payload is a tombstone, does not deserialize or is not a hash instead of raising on it, so such a message no longer stalls command handling in the process (Pro).
 - [Fix] Keep the allocation counts in the Utilization section of the Explorer message page available when karafka-rdkafka does not load the `objspace` library (Pro).
-- [Fix] Stop the topic configuration form from returning a 500 on non-ASCII or invalid UTF-8 input and the filter boxes (Pro) from doing so on invalid UTF-8 input.
+- [Fix] Stop the topic configuration form from returning a 500 on non-ASCII or invalid UTF-8 input, and the filter boxes (Pro) and sortable listings from doing so on invalid UTF-8 input.
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).
