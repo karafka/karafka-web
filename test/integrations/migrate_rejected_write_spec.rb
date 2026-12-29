@@ -6,9 +6,9 @@
 # schema, instead of printing that the migration completed and exiting 0. A successful run still
 # exits 0 and migrates the data, and a rerun after a rejected write finishes the migration.
 #
-# We reject the metrics write with a topic-level `max.message.bytes` below the migrated payload
-# size. The broker rejects that write, and only a producer that waits for the acknowledgement sees
-# the failure: a fire-and-forget one drops it.
+# We reject the metrics write with a topic-level `max.message.bytes` below the size of the
+# migrated record batch. The broker rejects that write, and only a producer that waits for the
+# acknowledgement sees the failure: a fire-and-forget one drops it.
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092).
 
@@ -21,8 +21,9 @@ require_relative "helper"
 
 include IntegrationHelper
 
-# Cap below the migrated metrics payload (~115 B compressed) but above the initial 0.0.0 record, so
-# the broker accepts the initial state and rejects the migrated one.
+# Cap below the migrated metrics record batch but above the initial 0.0.0 one, so the broker
+# accepts the initial state and rejects the migrated one. `max.message.bytes` bounds the whole
+# record batch (key, headers and batch overhead included), not the payload on its own.
 METRICS_CAP = 160
 
 dir = Dir.mktmpdir
@@ -114,16 +115,19 @@ end
 
 assert(ready, "Kafka should be reachable")
 
-# Runs `karafka-web migrate` in a subprocess and returns its exit status and log path.
+# Runs `karafka-web migrate` in a subprocess and returns its exit status plus the paths of its
+# stdout and stderr. The two streams go to separate files: one file opened twice lets the two
+# writers overwrite each other.
 run_migrate = lambda do |suffix|
-  log = File.join(dir, "migrate-#{suffix}.log")
+  out = File.join(dir, "migrate-#{suffix}.out")
+  err = File.join(dir, "migrate-#{suffix}.err")
   pid = Process.spawn(
     { "IT_SUFFIX" => suffix, "KARAFKA_BOOT_FILE" => boot_file },
     "bundle", "exec", "ruby", runner,
-    out: log, err: log
+    out: out, err: err
   )
   Process.wait(pid)
-  [$?, log]
+  [$?, out, err]
 end
 
 # Reads the schema_version of the last record of a topic, inflating the migrated payload or parsing
@@ -147,9 +151,9 @@ metrics_version = Karafka::Web::Schemas::CONSUMERS_METRICS_VERSION
 
 # Success: a normal migrate migrates the states and exits 0.
 ok_suffix = SecureRandom.hex(6)
-status, log = run_migrate.call(ok_suffix)
+status, out = run_migrate.call(ok_suffix)
 
-assert_equal(0, status.exitstatus, "a successful migrate should exit 0 (see #{log})")
+assert_equal(0, status.exitstatus, "a successful migrate should exit 0 (see #{out})")
 assert_equal(
   states_version,
   schema_of.call("it-migrate-#{ok_suffix}-states"),
@@ -180,9 +184,24 @@ initial = '{"schema_version":"0.0.0"}'
 Karafka.producer.produce_sync(topic: fail_states_topic, key: fail_states_topic, payload: initial)
 Karafka.producer.produce_sync(topic: fail_metrics_topic, key: fail_metrics_topic, payload: initial)
 
-status, log = run_migrate.call(fail_suffix)
+status, out, err = run_migrate.call(fail_suffix)
+# Read the logs before the rerun below, which overwrites them
+rejected_out = File.read(out)
+rejected_err = File.read(err)
 
-assert_equal(1, status.exitstatus, "a rejected write should stop migrate with exit 1 (see #{log})")
+assert_equal(1, status.exitstatus, "a rejected write should stop migrate with exit 1 (see #{err})")
+assert(
+  rejected_err.include?("WaterDrop::Errors::ProduceManyError"),
+  "a rejected write should report the produce error (see #{err})"
+)
+assert(
+  rejected_err.include?("\tfrom "),
+  "a rejected write should print the error with its backtrace (see #{err})"
+)
+assert(
+  !rejected_out.include?("completed") && !rejected_err.include?("completed"),
+  "a rejected write should not report completion (see #{out})"
+)
 assert_equal(
   "0.0.0",
   schema_of.call(fail_metrics_topic),
@@ -197,9 +216,9 @@ Karafka::Admin::Configs.alter(resource)
 # Give the broker a moment to propagate the new limit before the subprocess writes again
 sleep(3)
 
-status, log = run_migrate.call(fail_suffix)
+status, out = run_migrate.call(fail_suffix)
 
-assert_equal(0, status.exitstatus, "a rerun after a rejected write should exit 0 (see #{log})")
+assert_equal(0, status.exitstatus, "a rerun after a rejected write should exit 0 (see #{out})")
 assert_equal(
   metrics_version,
   schema_of.call(fail_metrics_topic),

@@ -48,3 +48,9 @@ Minitest/AssertPredicate:
 
 Minitest/RefutePredicate:
   Enabled: false
+
+# The integration specs are plain Ruby scripts that assert through the helpers of
+# test/integrations/helper.rb, which has no Minitest assertions.
+Minitest/AssertIncludes:
+  Exclude:
+    - test/integrations/**/*

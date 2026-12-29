@@ -21,10 +21,14 @@ module Karafka
 
         # @return [WaterDrop::Producer] a variant that waits for every in-sync replica to
         #   acknowledge (`acks: all`), so a write the broker rejects raises instead of being
-        #   dropped. Falls back to {.default} when it does not expose such a variant (for example
-        #   a custom user-provided producer).
+        #   dropped. A producer that is not our wrapper keeps its own acks when they already are
+        #   `all` (idempotent or transactional) and gets an `acks: all` variant of itself
+        #   otherwise, because its own `acks` would otherwise apply.
         def fully_acked
-          default.respond_to?(:fully_acked) ? default.fully_acked : default
+          return default.fully_acked if default.respond_to?(:fully_acked)
+          return default if default.idempotent? || default.transactional?
+
+          default.variant(topic_config: { acks: ::Karafka::Web::Producer::ALL_ACKS })
         end
       end
     end

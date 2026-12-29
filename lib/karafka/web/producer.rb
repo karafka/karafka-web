@@ -26,8 +26,6 @@ module Karafka
       # librdkafka's numeric form of `acks: all`: wait for every in-sync replica
       ALL_ACKS = -1
 
-      private_constant :ALL_ACKS
-
       def initialize
         @initialized = false
         @acked = nil

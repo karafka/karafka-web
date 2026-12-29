@@ -56,15 +56,54 @@ describe_current do
       end
     end
 
-    context "when the default producer has no fully acked variant" do
+    context "when the default producer is a custom producer that is not idempotent" do
+      let(:variant) { Object.new }
       let(:default_producer) { stub }
 
       before do
         default_producer.stubs(:respond_to?).with(:fully_acked).returns(false)
+        default_producer.stubs(:idempotent?).returns(false)
+        default_producer.stubs(:transactional?).returns(false)
+        default_producer.stubs(:variant)
+          .with(topic_config: { acks: -1 })
+          .returns(variant)
         Karafka::Web.stubs(:producer).returns(default_producer)
       end
 
-      it "falls back to the default producer" do
+      it "returns an acks: all variant of it" do
+        assert_equal(variant, described_class.fully_acked)
+      end
+    end
+
+    context "when the custom default producer is idempotent" do
+      let(:default_producer) { stub }
+
+      before do
+        default_producer.stubs(:respond_to?).with(:fully_acked).returns(false)
+        default_producer.stubs(:idempotent?).returns(true)
+        Karafka::Web.stubs(:producer).returns(default_producer)
+      end
+
+      it "returns it unchanged, because its acks already are all" do
+        default_producer.expects(:variant).never
+
+        assert_equal(default_producer, described_class.fully_acked)
+      end
+    end
+
+    context "when the custom default producer is transactional" do
+      let(:default_producer) { stub }
+
+      before do
+        default_producer.stubs(:respond_to?).with(:fully_acked).returns(false)
+        default_producer.stubs(:idempotent?).returns(false)
+        default_producer.stubs(:transactional?).returns(true)
+        Karafka::Web.stubs(:producer).returns(default_producer)
+      end
+
+      it "returns it unchanged, because its acks already are all" do
+        default_producer.expects(:variant).never
+
         assert_equal(default_producer, described_class.fully_acked)
       end
     end
