@@ -106,6 +106,28 @@ describe_current do
       end
     end
 
+    describe "the end of the search from a timestamp" do
+      before do
+        search_criteria[:offset_type] = "timestamp"
+
+        # Messages have offsets 0 and 2 in the partition 0 and offsets 1 and 3 in the partition 1
+        Karafka::Web::Ui::Lib::Admin
+          .stubs(:with_offsets_reader)
+          .with(topic)
+          .yields(->(specs) { { 0 => 2, 1 => 1 }.slice(*specs.keys) })
+          .returns({ 0 => 2, 1 => 1 })
+      end
+
+      it "expect not to check messages written after the search started" do
+        iterator_instance.expects(:stop_current_partition).times(3)
+
+        _results, metrics = runner.call
+
+        assert_equal(1, metrics[:totals][:checked])
+        assert_equal(0, metrics[:partitions][0][:last_message].offset)
+      end
+    end
+
     describe "#call" do
       it "returns the matched results and metrics" do
         results, metrics = runner.call
@@ -229,6 +251,12 @@ describe_current do
         assert_empty(details[:partitions])
         assert_equal(:eof, details[:stop_reason])
       end
+
+      context "when searching from an offset" do
+        before { search_criteria[:offset_type] = "offset" }
+
+        it { assert_equal([], runner.call.first) }
+      end
     end
 
     context "when we want to search in many partitions and all include some data" do
@@ -311,6 +339,122 @@ describe_current do
       end
 
       it { assert_equal(10, runner.call.first.size) }
+    end
+
+    context "when searching from an offset that not all the partitions have" do
+      let(:topic) { create_topic(partitions: 3) }
+      let(:partitions_count) { 3 }
+      let(:found) { runner.call.first.map { |message| [message.partition, message.offset] }.sort }
+      let(:details) { runner.call.last }
+
+      before do
+        produce_many(topic, Array.new(6, "12 test phrase 12"), partition: 0)
+        produce_many(topic, Array.new(2, "12 test phrase 12"), partition: 1)
+        produce_many(topic, Array.new(3, "12 test phrase 12"), partition: 2)
+
+        search_criteria[:limit] = 3
+        search_criteria[:offset_type] = "offset"
+        search_criteria[:offset] = 3
+        search_criteria[:partitions] = %w[all]
+      end
+
+      it "expect to search only in those that have it, with the whole limit" do
+        assert_equal([[0, 3], [0, 4], [0, 5]], found)
+      end
+
+      it { assert_equal([0], details[:partitions].keys) }
+
+      context "when it is the last offset of a partition" do
+        before { search_criteria[:offset] = 2 }
+
+        it { assert_equal([[0, 2], [2, 2]], found) }
+      end
+
+      context "when none of the partitions have it" do
+        before { search_criteria[:offset] = 6 }
+
+        it "expect to check nothing" do
+          assert_equal([], found)
+        end
+
+        it "expect to report an empty search" do
+          assert_equal(0, details[:totals][:checked])
+          assert_empty(details[:partitions])
+          assert_equal(:eof, details[:stop_reason])
+        end
+      end
+
+      context "when the requested offset was already removed" do
+        before do
+          Karafka::Admin.delete_records(topic => [{ partition: 0, offset: 4 }])
+          search_criteria[:partitions] = %w[0]
+        end
+
+        it { assert_equal([[0, 4], [0, 5]], found) }
+      end
+    end
+
+    # The clock is moved back, because the broker logs warnings about messages from the future and
+    # CI fails on them
+    context "when a message has a timestamp later than the search start" do
+      let(:topic) { create_topic }
+      let(:now) { Time.now }
+      let(:offsets) { runner.call.first.map(&:offset).sort }
+
+      before do
+        produce(topic, "12 test phrase 12", timestamp: now - 7_200)
+        produce(topic, "12 test phrase 12", timestamp: now - 60)
+        produce(topic, "12 test phrase 12", timestamp: now - 7_200)
+
+        Time.stubs(:now).returns(now - 3_600)
+      end
+
+      after { Time.unstub(:now) }
+
+      context "when searching from an offset" do
+        before { search_criteria[:offset_type] = "offset" }
+
+        it { assert_equal([0, 1, 2], offsets) }
+      end
+
+      context "when searching from a timestamp" do
+        before do
+          search_criteria[:offset_type] = "timestamp"
+          search_criteria[:timestamp] = ((now.to_f - 10_000) * 1_000).to_i
+        end
+
+        it { assert_equal([0, 1, 2], offsets) }
+      end
+
+      context "when searching from the latest" do
+        it { assert_equal([0], offsets) }
+      end
+    end
+
+    context "when new messages keep coming in during the search" do
+      let(:topic) { create_topic }
+
+      before do
+        produce_many(topic, %w[1 2 3])
+
+        matcher = stub
+        matcher.stubs(:call).with { produce_many(topic, %w[4 5]) }.returns(true)
+        Karafka::Web::Pro::Ui::Lib::Explorer::Search::Matchers::RawPayloadIncludes
+          .stubs(:new)
+          .returns(matcher)
+
+        search_criteria[:timestamp] = 0
+      end
+
+      %w[offset timestamp].each do |offset_type|
+        context "when searching from the #{offset_type}" do
+          before { search_criteria[:offset_type] = offset_type }
+
+          it "expect to end on the last message from before the search" do
+            assert_equal([0, 1, 2], runner.call.first.map(&:offset).sort)
+          end
+        end
+      end
     end
 
     context "when searching with offset ahead of searched limit" do

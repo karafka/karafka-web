@@ -86,6 +86,36 @@ describe_current do
       end
     end
 
+    context "when the last offset of a partition page is a transaction marker" do
+      let(:partitions_ids) { [0, 1] }
+      let(:rows) do
+        result[0].map { |row| row.is_a?(Array) ? row : [row.partition, row.offset] }
+      end
+
+      before do
+        produce_many(topic, Array.new(27, "1"), partition: 0)
+        # Message under 27 and its marker under 28
+        produce(topic, "1", partition: 0, type: :transactional)
+        produce_many(topic, Array.new(22, "1"), partition: 0)
+        produce_many(topic, Array.new(3, "1"), partition: 1)
+      end
+
+      it "expect the first page to end right after the marker" do
+        assert_equal((29..50).to_a.reverse.map { |i| [0, i] } + [[1, 2], [1, 1], [1, 0]], rows)
+        assert(result[1])
+      end
+
+      context "when on the page with the marker" do
+        let(:page) { 2 }
+
+        it "expect not to include the message from the previous page" do
+          assert_equal((4..28).to_a.reverse.map { |i| [0, i] }, rows)
+          assert_equal([0, 28], result[0].first)
+          assert(result[1])
+        end
+      end
+    end
+
     context "when all the records of a partition were deleted" do
       before do
         produce_many(topic, %w[0 1 2], partition: 0)

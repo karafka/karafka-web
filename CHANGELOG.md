@@ -120,6 +120,10 @@
 - [Fix] Skip a commands topic request whose payload is a tombstone, does not deserialize or is not a hash instead of raising on it, so such a message no longer stalls command handling in the process (Pro).
 - [Fix] Keep the allocation counts in the Utilization section of the Explorer message page available when karafka-rdkafka does not load the `objspace` library (Pro).
 - [Fix] Make all the data of a topic with more than 25 partitions reachable by the Explorer topic view page links, stop reporting such a topic as empty when only some of its partitions are, and show the newest message of all the partitions in its recent view (Pro).
+- [Fix] Do not show a message on two pages of the Explorer topic view when a page ends on a transaction marker or a compacted offset (Pro).
+- [Fix] Skip partitions that end before the requested offset in the Explorer search from an offset, instead of searching them from the beginning (Pro).
+- [Fix] Do not skip the rest of a partition in the Explorer search from an offset or a timestamp after a message with a timestamp from the future. Such a search covers messages written before it started (Pro).
+- [Fix] Show the nearest page instead of an empty one without navigation when the requested offset in the Explorer, Errors, commands or recurring tasks logs is older or newer than all the available ones.
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).

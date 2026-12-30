@@ -43,6 +43,11 @@ module Karafka
               #   then the time when lookup started. This prevents us from iterating on topics for
               #   an extended time period when there are less messages than the requested amount but
               #   new are coming in real time. It acts as a virtual "eof".
+              #
+              # @note When running a search from an offset or a timestamp, we stop at the high
+              #   watermark offsets from the time when lookup started for the same reason. We cannot
+              #   use the message timestamps there, because a producer can set them to any time and
+              #   we would skip the messages that follow.
               class Runner
                 include Karafka::Core::Helpers::Time
 
@@ -81,6 +86,7 @@ module Karafka
                   @timeout = Web.config.ui.search.timeout
                   @stop_reason = nil
                   @matched = []
+                  @high_offsets = {}
                 end
 
                 # Runs the search, collects search statistics and returns the results
@@ -171,11 +177,12 @@ module Karafka
                 def search_with_stats
                   started_at = monotonic_now
                   started_at_time = Time.now
+                  @high_offsets = read_high_offsets
 
-                  # None of the requested partitions exist in this topic, so there is nothing to
-                  # search. Returning empty is what keeps the reported scope honest and it also
-                  # guards the `limit / partitions_to_search.size` division in
-                  # `messages_per_partition` below.
+                  # None of the requested partitions exist in this topic or have the requested
+                  # offset, so there is nothing to search. Returning empty is what keeps the
+                  # reported scope honest and it also guards the
+                  # `limit / partitions_to_search.size` division in `messages_per_partition` below.
                   if partitions_to_search.empty?
                     @stop_reason = :eof
                     @totals_stats[:time_taken] = monotonic_now - started_at
@@ -203,12 +210,12 @@ module Karafka
                       next
                     end
 
-                    # If we checked enough per this partition or we reached the current time we
-                    # should stop. We do not go beyond the moment if time of the moment when
-                    # the lookup started to prevent endless lookups on partitions that have a lot
-                    # of messages being written to them in real time
+                    # If we checked enough per this partition or we reached the moment when the
+                    # lookup started we should stop. We do not go beyond it to prevent endless
+                    # lookups on partitions that have a lot of messages being written to them in
+                    # real time
                     if current_stats[:checked] >= per_partition ||
-                        message.timestamp > started_at_time
+                        written_after_start?(message, started_at_time)
                       iterator.stop_current_partition
                       next
                     end
@@ -252,20 +259,52 @@ module Karafka
                   [limit / partitions_to_search.size, 1].max
                 end
 
+                # @param message [Karafka::Messages::Message]
+                # @param started_at_time [Time] when the lookup started
+                # @return [Boolean] was this message written after the lookup started
+                def written_after_start?(message, started_at_time)
+                  return message.timestamp > started_at_time if offset_type == "latest"
+
+                  message.offset >= @high_offsets.fetch(message.partition)
+                end
+
+                # @return [Hash{Integer => Integer}] high watermark offsets of the requested
+                #   partitions. Empty for the search from latest, that does not need them
+                def read_high_offsets
+                  return {} if offset_type == "latest"
+
+                  Web::Ui::Lib::Admin.with_offsets_reader(@topic) do |reader|
+                    reader.call(requested_partitions.to_h { |id| [id, :latest] })
+                  end
+                end
+
                 # @return [Array<Integer>] partitions in which we're supposed to search
                 def partitions_to_search
                   return @partitions_to_search if @partitions_to_search
 
-                  # Lets start with assumption that we search in all the partitions
-                  @partitions_to_search = (0...@partitions_count).to_a
+                  @partitions_to_search = requested_partitions
 
-                  # If in the search query there is no "all", we pick only partitions that do exist
-                  # in the topic that were part of the requested search scope
-                  unless partitions.include?("all")
-                    @partitions_to_search &= partitions.map(&:to_i)
+                  # A partition that ends before the requested offset has nothing to search in and
+                  # the iterator would read it from the beginning
+                  if offset_type == "offset"
+                    @partitions_to_search = @partitions_to_search.select do |id|
+                      @high_offsets.fetch(id) > offset
+                    end
                   end
 
                   @partitions_to_search
+                end
+
+                # @return [Array<Integer>] existing partitions from the requested search scope
+                def requested_partitions
+                  # Lets start with assumption that we search in all the partitions
+                  existing = (0...@partitions_count).to_a
+
+                  return existing if partitions.include?("all")
+
+                  # If in the search query there is no "all", we pick only partitions that do exist
+                  # in the topic that were part of the requested search scope
+                  existing & partitions.map(&:to_i)
                 end
               end
             end

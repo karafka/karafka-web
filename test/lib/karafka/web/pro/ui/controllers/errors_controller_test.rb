@@ -434,8 +434,8 @@ describe_current do
       it do
         assert_ok
         refute_body(no_errors)
-        assert_equal(0, body.scan("StandardError:").size)
-        refute_body(pagination)
+        assert_equal(25, body.scan("StandardError:").size)
+        assert_body(pagination)
         assert_body("high: 30")
         assert_body("low: 0")
         assert_body(breadcrumbs)

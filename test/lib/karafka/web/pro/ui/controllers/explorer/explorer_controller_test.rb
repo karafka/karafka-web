@@ -666,13 +666,35 @@ describe_current do
         it do
           assert_ok
           assert_body(breadcrumbs)
-          assert_body("This page does not contain any data")
-          refute_body("Watermark offsets")
-          refute_body("high: 100")
-          refute_body("low: 0")
-          refute_body(pagination)
-          refute_body("/explorer/topics/#{topic}/0/99")
+          refute_body("This page does not contain any data")
+          assert_body("Watermark offsets")
+          assert_body("high: 100")
+          assert_body("low: 0")
+          assert_body(pagination)
+          assert_body("/explorer/topics/#{topic}/0/99")
+          assert_body("/explorer/topics/#{topic}/0/75")
+          assert_body("/explorer/topics/#{topic}/0?offset=50")
+          refute_body("/explorer/topics/#{topic}/0/74")
           refute_body("/explorer/topics/#{topic}/0/100")
+        end
+      end
+
+      context "when we go below the existing offsets" do
+        before do
+          Karafka::Admin.delete_records(topic => [{ partition: 0, offset: 60 }])
+          get "explorer/topics/#{topic}/0?offset=10"
+        end
+
+        it do
+          assert_ok
+          refute_body("This page does not contain any data")
+          assert_body("high: 100")
+          assert_body("low: 60")
+          assert_body(pagination)
+          assert_body("/explorer/topics/#{topic}/0/60")
+          assert_body("/explorer/topics/#{topic}/0/84")
+          assert_body("/explorer/topics/#{topic}/0?offset=75")
+          refute_body("/explorer/topics/#{topic}/0/85")
         end
       end
     end
