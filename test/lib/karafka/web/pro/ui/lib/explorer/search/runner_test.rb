@@ -409,8 +409,6 @@ describe_current do
         Time.stubs(:now).returns(now - 3_600)
       end
 
-      after { Time.unstub(:now) }
-
       context "when searching from an offset" do
         before { search_criteria[:offset_type] = "offset" }
 
