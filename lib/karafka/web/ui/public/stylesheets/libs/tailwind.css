@@ -9,14 +9,48 @@
 @config '../../../../../../../tailwind.config.js';
 
 /*
-  Classes with names built at runtime, that Tailwind cannot find by scanning the sources. Everything
-  else is picked up from the views, so list here only names that never appear there in full.
+  Classes with names built at runtime, that Tailwind cannot find by scanning the sources.
   Reference: https://tailwindcss.com/docs/detecting-classes-in-source-files#safelisting-specific-utilities
 */
-@source inline('{badge,btn}-{info,error,warning,success,primary,secondary}');
 @source inline('status-row-{quiet,quieting,stopping,stopped,warning,error}');
-@source inline('menu-active');
 @source inline('size-12');
+
+/*
+  daisyUI components available to users in the custom navigation (`config.ui.custom.nav_erb`) and
+  custom JS, whether or not the Web UI itself uses them. Removing one can break a user's setup.
+  Our helpers also build some of them at runtime (`badge-*`, `btn-*`, `menu-active`).
+*/
+@source inline('badge{,-xs,-sm,-lg,-outline,-ghost,-info,-error,-warning,-success,-primary,-secondary,-neutral,-accent}');
+@source inline('alert{,-info,-error,-warning,-success,-primary,-secondary}');
+@source inline('btn{,-xs,-sm,-md,-lg,-square,-circle,-ghost,-outline,-link,-active,-disabled,-info,-error,-warning,-success,-primary,-secondary,-neutral,-accent}');
+@source inline('bg-{base-100,base-200,base-300,info,error,warning,success,primary,secondary,neutral,accent}');
+@source inline('menu{,-xs,-sm,-md,-lg,-horizontal,-vertical,-active}');
+@source inline('card{,-body,-title,-actions,-side}');
+@source inline('toggle{,-xs,-sm,-md,-lg,-primary,-secondary,-accent,-success,-warning,-error,-info}');
+@source inline('input{,-xs,-sm,-md,-lg,-ghost,-primary,-secondary,-accent,-success,-warning,-error,-info}');
+@source inline('textarea{,-xs,-sm,-md,-lg,-ghost,-primary,-secondary,-accent,-success,-warning,-error,-info}');
+@source inline('select{,-xs,-sm,-md,-lg,-ghost,-primary,-secondary,-accent,-success,-warning,-error,-info}');
+@source inline('file-input{,-xs,-sm,-md,-lg,-ghost,-primary,-secondary,-accent,-success,-warning,-error,-info}');
+@source inline('checkbox{,-xs,-sm,-md,-lg,-primary,-secondary,-accent,-success,-warning,-error,-info}');
+@source inline('radio{,-xs,-sm,-md,-lg,-primary,-secondary,-accent,-success,-warning,-error,-info}');
+@source inline('link{,-primary,-secondary,-accent,-success,-warning,-error,-info,-hover}');
+@source inline('table{,-xs,-sm,-md,-lg,-zebra,-pin-rows,-pin-cols}');
+@source inline('tooltip{,-open,-top,-bottom,-left,-right,-primary,-secondary,-accent,-success,-warning,-error,-info}');
+@source inline('modal{,-open,-top,-bottom,-middle}');
+@source inline('dropdown{,-open,-top,-bottom,-left,-right,-end,-hover}');
+@source inline('tabs');
+@source inline('tab{,-active,-disabled}');
+@source inline('collapse{,-open,-close,-arrow,-plus}');
+@source inline('progress{,-primary,-secondary,-accent,-success,-warning,-error,-info}');
+@source inline('radial-progress');
+@source inline('loading{,-spinner,-dots,-ring,-ball,-bars,-infinity}');
+@source inline('divider{,-horizontal,-vertical,-start,-end,-neutral,-primary,-secondary,-accent,-success,-warning,-error,-info}');
+@source inline('drawer{,-open,-end,-side}');
+@source inline('navbar{,-start,-center,-end}');
+@source inline('breadcrumbs');
+@source inline('steps{,-horizontal,-vertical}');
+@source inline('step{,-primary,-secondary,-accent,-success,-warning,-error,-info,-neutral}');
+@source inline('label');
 
 /*
   The default border color has changed to `currentColor` in Tailwind CSS v4,
