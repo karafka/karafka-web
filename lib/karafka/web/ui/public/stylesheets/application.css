@@ -10,10 +10,6 @@ main {
   height: 225px;
 }
 
-.graph-tab-content {
-  min-height: 225px;
-}
-
 .wrap-text {
   word-wrap: break-word;
   word-break: break-word;
@@ -22,10 +18,6 @@ main {
 canvas {
   width: 100% !important;
   height: 100% !important;
-}
-
-.head-icon {
-  white-space: nowrap;
 }
 
 table td.commands {
