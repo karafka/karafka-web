@@ -394,6 +394,26 @@ describe_current do
         refute_body(no_logs)
       end
     end
+
+    context "when we go beyond available offsets" do
+      before do
+        logs = Array.new(20) { Fixtures.recurring_tasks_logs_msg("failed") }
+        logs += Array.new(30) { Fixtures.recurring_tasks_logs_msg("success") }
+        produce_many(logs_topic, logs)
+
+        get "recurring_tasks/logs?offset=1000"
+      end
+
+      it "expect to show the most recent page" do
+        assert_ok
+        assert_body(pagination)
+        assert_body("recurring_tasks/logs?offset=0")
+        # Only the messages with offsets from 25 are on this page and all of them are successful
+        assert_equal(25, body.scan('<span class="badge  badge-success">Success</span>').size)
+        refute_body('<span class="badge  badge-error">Error</span>')
+        refute_body(no_logs)
+      end
+    end
   end
 
   describe "#trigger_all" do

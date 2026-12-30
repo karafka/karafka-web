@@ -395,6 +395,27 @@ describe_current do
       end
     end
 
+    context "when searching from a timestamp with an offset that not all the partitions have" do
+      let(:topic) { create_topic(partitions: 2) }
+      let(:partitions_count) { 2 }
+
+      before do
+        produce_many(topic, Array.new(4, "12 test phrase 12"), partition: 0)
+        produce_many(topic, Array.new(2, "12 test phrase 12"), partition: 1)
+
+        search_criteria[:offset_type] = "timestamp"
+        search_criteria[:timestamp] = 0
+        search_criteria[:offset] = 3
+        search_criteria[:partitions] = %w[all]
+      end
+
+      it "expect to ignore the offset" do
+        found = runner.call.first.map { |message| [message.partition, message.offset] }
+
+        assert_equal([[0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1]], found.sort)
+      end
+    end
+
     # The clock is moved back, because the broker logs warnings about messages from the future and
     # CI fails on them
     context "when a message has a timestamp later than the search start" do
