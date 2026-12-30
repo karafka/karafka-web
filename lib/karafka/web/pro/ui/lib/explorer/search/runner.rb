@@ -273,8 +273,14 @@ module Karafka
                 def read_high_offsets
                   return {} if offset_type == "latest"
 
-                  Web::Ui::Lib::Admin.with_offsets_reader(@topic) do |reader|
-                    reader.call(requested_partitions.to_h { |id| [id, :latest] })
+                  specs = requested_partitions.map { |id| { partition: id, offset: :latest } }
+
+                  # Closing an admin client takes much longer than the read itself, so we use a
+                  # consumer
+                  Web::Ui::Lib::Admin.with_consumer do |consumer|
+                    consumer
+                      .read_partition_offsets({ @topic => specs })
+                      .to_h { |result| [result[:partition], result[:offset]] }
                   end
                 end
 

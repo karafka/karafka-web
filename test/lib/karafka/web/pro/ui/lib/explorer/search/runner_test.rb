@@ -107,15 +107,16 @@ describe_current do
     end
 
     describe "the end of the search from a timestamp" do
+      let(:topic) { create_topic(partitions: 2) }
+      let(:partitions_count) { 2 }
+
+      # Iterator gives offsets 0 and 2 of the partition 0 and offsets 1 and 3 of the partition 1, so
+      # only the first one is from before the search
       before do
         search_criteria[:offset_type] = "timestamp"
 
-        # Messages have offsets 0 and 2 in the partition 0 and offsets 1 and 3 in the partition 1
-        Karafka::Web::Ui::Lib::Admin
-          .stubs(:with_offsets_reader)
-          .with(topic)
-          .yields(->(specs) { { 0 => 2, 1 => 1 }.slice(*specs.keys) })
-          .returns({ 0 => 2, 1 => 1 })
+        produce_many(topic, %w[1 2], partition: 0)
+        produce(topic, "1", partition: 1)
       end
 
       it "expect not to check messages written after the search started" do

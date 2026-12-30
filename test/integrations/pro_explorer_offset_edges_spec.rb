@@ -121,6 +121,19 @@ Karafka.producer.produce_many_sync(Array.new(24) { { topic: pages_topic, partiti
 transactional.transaction do
   transactional.produce_sync(topic: pages_topic, partition: 0, payload: "1")
 end
+
+# The broker may write the marker after the transaction call ends, so without waiting the next
+# messages could get its offset
+marker_written = false
+deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30
+
+until marker_written || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+  marker_written = Karafka::Admin.read_watermark_offsets(pages_topic, 0).last == 26
+  sleep(0.1) unless marker_written
+end
+
+assert(marker_written, "Transaction marker should be written within 30 seconds")
+
 Karafka.producer.produce_many_sync(Array.new(25) { { topic: pages_topic, partition: 0, payload: "1" } })
 transactional.close
 
