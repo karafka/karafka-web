@@ -72,6 +72,7 @@ describe_current do
     context "when a process exists and is running" do
       it "expect to include relevant details" do
         assert_ok
+        assert_title("Edit Offset - #{consumer_group_id} - #{topic_name}-[#{partition_id}]")
         assert_body(consumer_group_id)
         assert_body(topic_name)
         assert_body(partition_id.to_s)
@@ -81,7 +82,6 @@ describe_current do
         assert_body("checkbox")
         assert_body("Adjust Offset")
         assert_body(form)
-        assert_body("Offset Edit")
         assert_body("High Offset:")
         assert_body("Low Offset:")
         assert_body("EOF Offset:")

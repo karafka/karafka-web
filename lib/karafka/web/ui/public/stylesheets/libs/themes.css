@@ -39,6 +39,12 @@
   --depth: 0;
 }
 
+/* Background of tables, cards and code, slightly off the background of the page */
+:root,
+[data-theme] {
+  --color-surface: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
+}
+
 /* Chart series, in the order they are used */
 :root,
 [data-theme="light"] {

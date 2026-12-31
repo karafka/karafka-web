@@ -133,6 +133,7 @@ describe_current do
 
       it "expect the topic and its by lag links to render the topic of that group" do
         assert_ok
+        assert_title("Topics Health")
 
         assert_body(%(title="Details"))
 
@@ -661,6 +662,7 @@ describe_current do
 
       it do
         assert_ok
+        assert_title("Cluster Lags")
         assert_body(breadcrumbs)
         refute_body(pagination)
         assert_body("No health data is available")

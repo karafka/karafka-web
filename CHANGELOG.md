@@ -42,6 +42,7 @@
 - [Enhancement] Show only the topics with the highest lag, longest LSO freezes and biggest growth on the Dashboard charts (Pro), so they stay readable with hundreds of topics.
 - [Enhancement] Add search and sorting to the consumer **Memberships** tab (Pro).
 - [Enhancement] Mark table rows that need attention in one way everywhere: with an amber or red line at their left edge. Cover also paused partitions on the consumer **Subscriptions** tab, consumer **Memberships**, the list of consumer groups, broker partitions, the replication tables and partitions without data.
+- [Enhancement] Use one style for the page titles: lists have the same name as in the navigation, such as "Consumer Groups", and forms start with the action, such as "Delete Topic" and not "Removal Confirmation".
 - [Enhancement] Name the thing on the page in the titles of the **Cluster** tabs, the recurring tasks and the errors, instead of only "Cluster", "Logs" or "Partition 0".
 - [Enhancement] Rename the recurring tasks **Schedules** tab to **Schedule** and title the scheduled messages page "Scheduled Messages", so the two are not mixed up (Pro).
 - [Enhancement] Move the **Resume All** and **Pause All** topic buttons of the Health **Overview** from the table header to above the table, like on the other pages (Pro).

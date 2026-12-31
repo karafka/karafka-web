@@ -64,6 +64,12 @@ module ControllerHelper
     refute_includes(body, expected)
   end
 
+  # Asserts that the title of the page is exactly the expected one
+  # @param expected [String] expected title
+  def assert_title(expected)
+    assert_equal(expected, body[%r{<h1 class="page-title[^"]*">(.*?)</h1>}m, 1].to_s.strip)
+  end
+
   # @param number [Integer] amount, such as a lag or a number of messages
   # @return [String] the amount as the pages show it, comparable with the response body
   def amount(number)

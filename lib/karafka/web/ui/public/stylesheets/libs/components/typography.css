@@ -23,6 +23,6 @@
 
 /* Matches the specificity of the highlight.js themes, which bring a background of their own */
 :root[data-theme] .hljs {
-  background: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
+  background: var(--color-surface);
   color: var(--color-base-content);
 }

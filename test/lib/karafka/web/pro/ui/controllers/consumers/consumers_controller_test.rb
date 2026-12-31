@@ -282,6 +282,7 @@ describe_current do
 
       it do
         assert_ok
+        assert_title("Consumers Performance")
         refute_body(pagination)
         assert_body(breadcrumbs)
         assert_body(no_processes)
@@ -1033,7 +1034,7 @@ describe_current do
         assert_ok
         assert_body("my-static-member-456")
         assert_body("Static Membership ID")
-        assert_body("tooltip")
+        assert_body('title="Static Membership ID (group.instance.id)"')
         assert_body("Consumer Group")
         assert_body("Subscription Group")
       end

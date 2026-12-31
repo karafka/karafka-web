@@ -2,7 +2,7 @@
 
 /* Barely different from the page, so boxes and tables read apart from it without a heavy frame */
 @utility surface {
-  background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
+  background-color: var(--color-surface);
 }
 
 @utility card {
