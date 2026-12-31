@@ -28,6 +28,7 @@ describe_current do
 
     it do
       assert_ok
+      assert_match(%r{<h1 class="page-title[^"]*">\s*Cluster Brokers\s*</h1>}, body)
       assert_body("ID")
       assert_body(breadcrumbs)
     end
@@ -39,7 +40,7 @@ describe_current do
     it do
       assert_ok
       assert_body(breadcrumbs)
-      assert_match(%r{<h1 class="page-title[^"]*">\s*Cluster\s*</h1>}, body)
+      assert_match(%r{<h1 class="page-title[^"]*">\s*Cluster Replication\s*</h1>}, body)
     end
 
     context "when the cluster has multiple brokers (simulated metadata)" do

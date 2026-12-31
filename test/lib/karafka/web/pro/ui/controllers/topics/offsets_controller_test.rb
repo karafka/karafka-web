@@ -49,6 +49,7 @@ describe_current do
 
       it do
         assert_ok
+        assert_title("Topic #{topic} Offsets")
         assert_body(breadcrumbs)
         refute_body(pagination)
         assert_body(topic)

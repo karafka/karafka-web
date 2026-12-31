@@ -97,7 +97,7 @@ describe LinksValidator do
     let(:response) { stub(content_type: "text/html", body: body) }
     let(:body) do
       %w[overview members topics offsets]
-        .map { |tab| %(<a href="/health/consumer_groups/#{group_id}/#{tab}">x</a>) }
+        .map { |tab| %(<a href="/consumer_groups/#{group_id}/#{tab}">x</a>) }
         .join
     end
 
@@ -114,7 +114,7 @@ describe LinksValidator do
     end
 
     context "when links point to pages of another consumer group" do
-      let(:path) { "/health/consumer_groups/stable-#{SecureRandom.uuid}/overview" }
+      let(:path) { "/consumer_groups/stable-#{SecureRandom.uuid}/overview" }
       let(:body) { %(<a href="#{path}">x</a>) }
 
       it "visits them" do

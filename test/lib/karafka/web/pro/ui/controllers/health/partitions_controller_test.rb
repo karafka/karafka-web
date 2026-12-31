@@ -72,6 +72,55 @@ describe_current do
     end
   end
 
+  describe "#trends" do
+    let(:trends_path) { "health/topics/example_app6_app/default/trends" }
+
+    it "expect to draw the charts of the topic" do
+      get trends_path
+
+      assert_ok
+      assert_body(breadcrumbs)
+      assert_body("Topic default in example_app6_app")
+      assert_body("Current lag")
+      assert_body("Time to catch up")
+      refute_body("Longest LSO freeze")
+
+      %w[topic-lag topic-rates topic-pace topic-max-lso].each do |chart_id|
+        assert_body(%(id="#{chart_id}-chart"))
+      end
+    end
+
+    it "expect to link all the time ranges of this page" do
+      get trends_path
+
+      %w[seconds minutes hours days].each do |range|
+        assert_body(%(href="/#{trends_path}?range=#{range}"))
+      end
+    end
+
+    it "expect not to find a topic that is neither in the metrics nor reported" do
+      get "health/topics/example_app6_app/not-existing/trends"
+
+      assert_equal(404, status)
+    end
+
+    it "expect not to find a topic of a consumer group that does not consume it" do
+      get "health/topics/not-existing/default/trends"
+
+      assert_equal(404, status)
+    end
+
+    context "when the topic has no data in the range" do
+      it "expect to say so instead of drawing empty charts" do
+        get "#{trends_path}?range=days"
+
+        assert_ok
+        assert_body("not enough data in this time range")
+        refute_body("topic-lag-chart")
+      end
+    end
+  end
+
   context "when the consumer group id needs encoding in the path" do
     let(:group_id) { "my group/a?b#c-zażółć" }
     let(:encoded_group_id) { URI.encode_uri_component(group_id) }
@@ -102,13 +151,15 @@ describe_current do
 
       assert_ok
 
-      %w[overview lags offsets changes].each do |lens|
+      %w[overview trends lags offsets changes].each do |lens|
         assert_body(%(href="#{topic_path}/#{lens}"))
 
         get "#{topic_path}/#{lens}"
 
         assert_ok
         assert_body("Topic default in #{group_id}")
+        # The group is already in the title
+        refute_body(%(<h2 class="h2">))
       end
 
       assert_body(%(href="#{topic_path}/cluster_lags"))
@@ -116,7 +167,7 @@ describe_current do
       get "#{topic_path}/cluster_lags"
 
       assert_ok
-      assert_body("4200")
+      assert_body(amount(4_200))
     end
 
     it "expect the topic and lens breadcrumbs to link to the topic of that group" do
@@ -257,7 +308,7 @@ describe_current do
       assert_body(breadcrumbs)
       refute_body(pagination)
       # The single partition of the default topic, with its lag and stored offset
-      assert_body("213731273")
+      assert_body(amount(213_731_273))
       assert_body("327355")
       # The per-topic lens sub-tabs are present, including the per-topic cluster lags lens
       assert_body("health/topics/example_app6_app/default/lags")
@@ -265,7 +316,14 @@ describe_current do
       assert_body("health/topics/example_app6_app/default/changes")
       assert_body("health/topics/example_app6_app/default/cluster_lags")
       assert_body("Pause all partitions of this topic within the")
+      assert_body('title="Show in the Explorer"')
+      assert_body("explorer/topics/default/0\"")
       refute_body("Commanding is disabled in the Web UI configuration")
+    end
+
+    it "expect to render the actions for the whole topic above the table" do
+      assert_operator(body.index("Pause All"), :<, body.index('<table class="data-table"'))
+      assert_operator(body.index("Resume All"), :<, body.index('<table class="data-table"'))
     end
 
     it "expect the resume actions to be disabled when nothing is paused" do
@@ -356,7 +414,7 @@ describe_current do
       # the default partition's lag (213_731_273) is well above the high-lag threshold
       assert_ok
       assert_body("status-row-error")
-      refute_body("status-row-running")
+      refute_body("status-row-warning")
     end
 
     context "when the partition lag is at the warning level (not yet an error)" do
@@ -495,8 +553,8 @@ describe_current do
 
       it "expect to render every partition row with no pagination" do
         assert_ok
-        assert_body("900001")
-        assert_body("900029")
+        assert_body(amount(900_001))
+        assert_body(amount(900_029))
         refute_body(pagination)
       end
     end
@@ -520,7 +578,7 @@ describe_current do
     it do
       assert_ok
       assert_body(breadcrumbs)
-      assert_body("213731273")
+      assert_body(amount(213_731_273))
     end
 
     context "when sorted" do
@@ -666,12 +724,28 @@ describe_current do
       it "expect to render the per-partition cluster lags for that topic" do
         assert_ok
         assert_body(breadcrumbs)
-        assert_body("4200")
+        assert_body(amount(4_200))
       end
 
       it "expect the consumer group to link to its cluster consumer group page" do
         assert_ok
-        assert_body("health/consumer_groups/example_app6_app")
+        assert_body('href="/consumer_groups/example_app6_app/overview"')
+      end
+
+      context "when the group never committed an offset of a partition" do
+        before do
+          Karafka::Admin.stubs(:read_lags_with_offsets).returns(
+            "example_app6_app" => { "default" => { 0 => { lag: -1, offset: -1 } } }
+          )
+
+          get "health/topics/example_app6_app/default/cluster_lags"
+        end
+
+        it "expect to render the lag and the offset as not available" do
+          assert_ok
+          assert_equal(2, body.scan(">N/A</span>").size)
+          refute_body("<td>-1</td>")
+        end
       end
 
       context "when deleting offsets is allowed" do
@@ -741,8 +815,8 @@ describe_current do
       it "expect to render every partition row with no pagination" do
         assert_ok
         # the first and last partitions' (distinctive) lags both render
-        assert_body("900000")
-        assert_body("900029")
+        assert_body(amount(900_000))
+        assert_body(amount(900_029))
         refute_body(pagination)
       end
     end

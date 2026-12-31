@@ -1,15 +1,26 @@
 /* Buttons, icon actions and actions bars */
 
 @utility btn {
-  .data-table td:has(&) {
-    @apply text-right;
-  }
-
-  .data-table th:has(&) {
-    @apply text-right;
-  }
-
   @apply font-normal;
+}
+
+/* Only the main action of a page is filled, other colored buttons are tinted until hovered */
+@utility btn-quiet {
+  --btn-fg: var(--color-base-100);
+
+  &:not(.btn-outline, .btn-active, .btn-disabled, :hover, :active, :disabled) {
+    color: color-mix(in oklab, var(--btn-color) 80%, var(--color-base-content));
+    background-color: color-mix(in oklab, var(--btn-color) 10%, var(--color-base-100));
+    border-color: transparent;
+  }
+}
+
+/* Repeated in each row, the main action would shout */
+@utility btn-primary {
+  .data-table &:not(.btn-outline, .btn-active, .btn-disabled, :disabled) {
+    --btn-color: var(--color-secondary);
+    --btn-fg: var(--color-secondary-content);
+  }
 }
 
 @utility btn-active {
@@ -18,17 +29,42 @@
   }
 }
 
+@utility btn-info {
+  @apply btn-quiet;
+}
+
+@utility btn-success {
+  @apply btn-quiet;
+}
+
+@utility btn-warning {
+  @apply btn-quiet;
+}
+
+@utility btn-error {
+  @apply btn-quiet;
+}
+
+/* The secondary color is a surface color, too close to the page background to be used for text */
+@utility btn-secondary {
+  &.btn-outline:not(.btn-active, :hover) {
+    @apply text-base-content border-base-300;
+  }
+}
+
 @utility actions {
-  @apply flex items-center text-end text-gray-700 mb-6;
+  @apply flex items-center text-end text-base-content/75 mb-6;
 }
 
 @utility btn-action {
-  @apply py-1 px-3 rounded-md text-sm hover:bg-gray-200 text-gray-500 hover:cursor-pointer;
+  @apply py-1 px-3 rounded-md text-sm text-base-content/60 hover:bg-base-300/60 hover:text-base-content hover:cursor-pointer;
 
-  /* The hover background is light in both themes, so the dark mode light content of an active
-     button would not show on it */
   &.active {
-    @apply text-base-content hover:text-gray-700;
+    @apply text-base-content;
+  }
+
+  &.disabled {
+    @apply opacity-40 pointer-events-none;
   }
 }
 

@@ -59,7 +59,7 @@ module Karafka
                 @aggregated, @params.current_range
               )
 
-              @topics_charts = Web::Ui::Models::Metrics::Charts::Topics.new(
+              @topics_charts = Pro::Ui::Models::Metrics::Charts::TopTopics.new(
                 @topics, @params.current_range
               )
 

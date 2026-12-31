@@ -50,12 +50,14 @@ describe_current do
 
     it do
       assert_ok
+      assert_match(%r{<h1 class="page-title[^"]*">\s*Cluster Brokers\s*</h1>}, body)
       assert_body("ID")
       assert_body(breadcrumbs)
       # The ACLs tab link is present on the Cluster page
       assert_body("cluster/acls\"")
       # The brokers filter selector exposes the columns actually displayed (node id + name)
       assert_body('value="id"')
+      assert_body(%(title="Details"))
       assert_body(">Node ID<")
       assert_body('value="name"')
     end
@@ -198,7 +200,7 @@ describe_current do
     it do
       assert_ok
       assert_body(breadcrumbs)
-      assert_match(%r{<h1 class="page-title[^"]*">\s*Cluster\s*</h1>}, body)
+      assert_match(%r{<h1 class="page-title[^"]*">\s*Cluster Replication\s*</h1>}, body)
     end
 
     it "links the replica/in-sync broker badges to the broker details page" do
@@ -346,6 +348,7 @@ describe_current do
 
     it "renders the per-broker partition distribution" do
       assert_ok
+      assert_match(%r{<h1 class="page-title[^"]*">\s*Cluster Distribution\s*</h1>}, body)
       assert_body(breadcrumbs)
       assert_body("Leader partitions")
       assert_body("Replica partitions")

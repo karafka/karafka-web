@@ -65,7 +65,7 @@ describe_current do
       assert_ok
       assert_body(no_meaningful)
       assert_body('id="refreshable"')
-      assert_body('<div id="refreshable" class="col-span-12 mb-10">')
+      assert_body('<div id="refreshable" class="col-span-12 mb-6">')
       refute_body(breadcrumbs)
     end
   end
@@ -88,7 +88,7 @@ describe_current do
       assert_body(no_meaningful)
       refute_body(breadcrumbs)
       assert_body('id="refreshable"')
-      assert_body('<div id="refreshable" class="col-span-12 mb-10">')
+      assert_body('<div id="refreshable" class="col-span-12 mb-6">')
     end
   end
 
@@ -106,8 +106,10 @@ describe_current do
       assert_body("RSS")
       assert_body("Concurrency")
       assert_body("Data transfers")
+      assert_body("Throughput")
+      assert_body("Resources")
       assert_body('id="refreshable"')
-      assert_body('<div id="refreshable" class="col-span-12 mb-10">')
+      assert_body('<div id="refreshable" class="col-span-12 mb-6">')
       refute_body(breadcrumbs)
       refute_body(only_pro_feature)
     end
@@ -144,7 +146,7 @@ describe_current do
       assert_body("Concurrency")
       assert_body("Data transfers")
       assert_body('id="refreshable"')
-      assert_body('<div id="refreshable" class="col-span-12 mb-10">')
+      assert_body('<div id="refreshable" class="col-span-12 mb-6">')
       refute_body(breadcrumbs)
       refute_body(only_pro_feature)
     end

@@ -51,7 +51,7 @@ describe_current do
         assert_ok
         assert_body(breadcrumbs)
         refute_body(pagination)
-        assert_body("#{topic} Configuration")
+        assert_title("Topic #{topic} Configuration")
         assert_body("max.message.bytes")
         assert_body("retention.ms")
         assert_body("min.insync.replicas")
@@ -201,7 +201,7 @@ describe_current do
         it "renders edit form with all required elements" do
           assert_ok
           assert_body(breadcrumbs)
-          assert_body("Topic #{topic_name} - Edit #{property_name}")
+          assert_title("Edit #{property_name} of Topic #{topic_name}")
           refute_body(pagination)
 
           # Form elements and structure

@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<tr class="<%= lso_risk_state_bg(details) %> <%= partition_status_row(details) %>">
+<tr class="<%= partition_row_state(details) %>">
   <td>
     <%= partition_id %>
   </td>
@@ -47,12 +47,13 @@
     </a>
     <% if details.instance_id %>
       <br>
-      <small class="tooltip text-xs opacity-70" data-tip="Static Membership ID (group.instance.id)">
+      <small class="text-xs opacity-70" title="Static Membership ID (group.instance.id)">
         <%= details.instance_id %>
       </small>
     <% end %>
   </td>
   <td class="options">
+    <%== details_button explorer_topics_path(topic_name, partition_id), title: 'Show in the Explorer' %>
     <%== partial(
       'consumers/consumers/consumer/partition_edit_options',
       locals: {

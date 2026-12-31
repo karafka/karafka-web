@@ -78,6 +78,7 @@ describe_current do
     context "when a process exists and is running" do
       it "expect to include relevant details" do
         assert_ok
+        assert_title("Pause Partition - #{consumer_group_id} - #{topic_name}-[#{partition_id}]")
         assert_body(consumer_group_id)
         assert_body(topic_name)
         assert_body(partition_id.to_s)
@@ -283,6 +284,7 @@ describe_current do
     context "when a process exists and is running and partition is not paused" do
       it "expect to include relevant details" do
         assert_ok
+        assert_title("Resume Partition - #{consumer_group_id} - #{topic_name}-[#{partition_id}]")
         assert_body(consumer_group_id)
         assert_body(topic_name)
         assert_body(partition_id.to_s)
