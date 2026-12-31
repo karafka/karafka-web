@@ -266,7 +266,7 @@ describe_current do
 
       it "renders the form with a validation error and does not create" do
         assert_ok
-        assert_body("Creating New Topic")
+        assert_body("Create Topic")
         assert_body("Please Correct the Following Errors Before Continuing")
         assert_body("only letters")
         assert_includes(response.body.b, invalid_name.b)
@@ -279,7 +279,7 @@ describe_current do
 
       it "renders the form with a validation error and does not create" do
         assert_ok
-        assert_body("Creating New Topic")
+        assert_body("Create Topic")
         assert_body("partitions_count: must be an integer that is 1 or greater")
         refute_includes(cluster_topics, topic_name)
       end
