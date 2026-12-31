@@ -52,13 +52,15 @@
       action="<%= explorer_path(@topic_id, 'search') %>"
     >
       <% if @errors.any? %>
-        <% alert_box_error('Please fix the following errors:') do %>
-          <ul class="list-disc list-inside">
-            <% @errors.each do |key, error| %>
-              <li><%= key %>: <%= error %></li>
-            <% end %>
-          </ul>
-        <% end %>
+        <div id="search-form-errors">
+          <% alert_box_error('Please fix the following errors:') do %>
+            <ul class="list-disc list-inside">
+              <% @errors.each do |key, error| %>
+                <li><%= key %>: <%= error %></li>
+              <% end %>
+            </ul>
+          <% end %>
+        </div>
       <% end %>
 
       <div class="flex items-center w-full">
