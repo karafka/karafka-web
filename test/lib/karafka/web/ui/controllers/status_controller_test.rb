@@ -439,7 +439,7 @@ describe_current do
         assert_body("Some consumers reports were rejected")
         assert_body("rejected-process:1:1")
         assert_body("<td>17</td>")
-        assert_body("<td>unknown</td>")
+        assert_body(%(title="The report has no readable process id">N/A</span>))
         assert_body("<td>18</td>")
         assert_body("process.status")
         assert_body("must be present")

@@ -18,7 +18,13 @@
     <tbody>
       <% details[:rejected].each do |rejection| %>
         <tr>
-          <td><%= rejection[:process_id] || 'unknown' %></td>
+          <td>
+            <% if rejection[:process_id] %>
+              <%= rejection[:process_id] %>
+            <% else %>
+              <span class="badge badge-secondary" title="The report has no readable process id">N/A</span>
+            <% end %>
+          </td>
           <td><%= rejection[:offset] %></td>
           <td>
             <% rejection[:errors].each do |key, message| %>
