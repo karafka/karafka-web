@@ -132,6 +132,8 @@
   "test/lib/karafka/web/pro/ui/models/recurring_tasks/log_test.rb": 0.002,
   "test/lib/karafka/web/pro/ui/models/health/topics_aggregation_test.rb": 3.0,
   "test/lib/karafka/web/pro/ui/models/health/cluster_lags_aggregation_test.rb": 1.0,
+  "test/lib/karafka/web/pro/ui/models/metrics/charts/top_topics_test.rb": 0.05,
+  "test/lib/karafka/web/pro/ui/models/metrics/charts/topic_test.rb": 0.01,
   "test/lib/karafka/web/pro/ui/models/cluster/lags_test.rb": 0.01,
   "test/lib/karafka/web/pro/ui/models/cluster/topic_test.rb": 1.0,
   "test/lib/karafka/web/pro/ui/helpers/partitions_helper_test.rb": 0.05,

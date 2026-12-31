@@ -19,6 +19,13 @@
     @apply px-3 first:pl-4 last:pr-4 py-2 border-b border-base-300 text-xs font-medium text-base-content/60;
   }
 
+  /* Lines between the columns. A cell that starts a row has one only when a cell from the row above
+     spans down next to it. */
+  & thead th:not(:first-child),
+  & thead tr:has(> th:first-child[rowspan='2']) + tr > th:first-child {
+    @apply border-l;
+  }
+
   & thead tr {
     @apply align-middle;
   }

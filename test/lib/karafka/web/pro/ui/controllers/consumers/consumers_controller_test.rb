@@ -1298,6 +1298,62 @@ describe_current do
       end
     end
 
+    context "when there are many subscription groups" do
+      let(:memberships_path) { "consumers/shinra:1:1/memberships" }
+
+      before do
+        first, second = subscription_groups
+        first.merge!("id" => "sg_first", "member_id" => "member-b", "instance_id" => "static-one")
+        second.merge!("id" => "sg_second", "member_id" => "member-a", "instance_id" => false)
+        produce(reports_topic, report.to_json)
+      end
+
+      it "expect to filter them by any of the fields" do
+        [
+          ["subscription_group", "FIRST", "member-b"],
+          ["subscription_group", "second", "member-a"],
+          ["member_id", "member-a", "member-a"],
+          ["instance_id", "static-one", "member-b"]
+        ].each do |field, value, visible|
+          hidden = (%w[member-a member-b] - [visible]).first
+
+          get "#{memberships_path}?filter[field]=#{field}&filter[value]=#{value}"
+
+          assert_ok
+          assert_body(">Static membership ID<")
+          # The keyword itself is also in the search box, hence links
+          assert_body("filter[value]=#{visible}\"")
+          refute_body("filter[value]=#{hidden}\"")
+          assert_body("Memberships (2)")
+        end
+      end
+
+      it "expect to filter them by the consumer group" do
+        get "#{memberships_path}?filter[field]=consumer_group&filter[value]=example_app6"
+
+        assert_ok
+        refute_body("No results match your filter")
+      end
+
+      it "expect to say when nothing matches and keep the search box" do
+        get "#{memberships_path}?filter[field]=member_id&filter[value]=nothing"
+
+        assert_ok
+        assert_body("No results match your filter")
+        assert_body("filter[value]")
+        refute_body("Static Membership ID")
+      end
+
+      it "expect to sort them" do
+        { "asc" => :<, "desc" => :> }.each do |order, operator|
+          get "#{memberships_path}?sort=member_id+#{order}"
+
+          assert_ok
+          assert_operator(body.index("member-a"), operator, body.index("member-b"))
+        end
+      end
+    end
+
     context "when a member id holds HTML" do
       before do
         subscription_groups.first["member_id"] = "karafka-<b>member</b>-123"
@@ -1354,7 +1410,8 @@ describe_current do
       it do
         assert_ok
         assert_body("Memberships (0)")
-        refute_body("<th>Member ID</th>")
+        refute_body("Static Membership ID")
+        refute_body("filter[value]")
       end
     end
   end

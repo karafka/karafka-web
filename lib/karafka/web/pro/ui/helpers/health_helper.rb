@@ -42,6 +42,7 @@ module Karafka
             # each lens ends the trail with its own name (e.g. ... > default > Changes).
             LENS_LABELS = {
               overview: "Overview",
+              trends: "Trends",
               lags: "Lags",
               offsets: "Offsets",
               changes: "Changes",
@@ -72,8 +73,8 @@ module Karafka
 
             # @param consumer_group_id [String] consumer group id
             # @param topic_name [String] name of the topic
-            # @param lens [String, Symbol] per-topic lens (`overview`, `lags`, `offsets`, `changes`
-            #   or `cluster_lags`)
+            # @param lens [String, Symbol] per-topic lens (`overview`, `trends`, `lags`, `offsets`,
+            #   `changes` or `cluster_lags`)
             # @return [String] path to the per-topic health lens
             def health_topic_path(consumer_group_id, topic_name, lens = "overview")
               health_path("topics", consumer_group_id, topic_name, lens)
@@ -82,6 +83,44 @@ module Karafka
             # @return [String] path to the aggregated topics list sorted by total lag, worst first
             def health_topics_by_lag_path
               "#{root_path("health", "topics")}?sort=lag_hybrid+desc"
+            end
+
+            # @param speed [Numeric, nil] messages per second or nil when not known
+            # @return [String] speed with its unit, whole numbers unless it is a slow topic
+            def speed_label(speed)
+              return "N/A" if speed.nil?
+
+              speed = speed.round if speed >= 10
+
+              "#{number_with_delimiter(speed, " ")} / s"
+            end
+
+            # @param catch_up [Integer, Symbol, nil] seconds, `:up_to_date`, `:never` or nil when
+            #   not known
+            # @return [String] estimated time needed to consume the whole lag
+            def catch_up_label(catch_up)
+              case catch_up
+              when nil then "N/A"
+              when :up_to_date then "Up to date"
+              when :never then "Not catching up"
+              when 0...60 then "under 1 min"
+              when 60...7_200 then "about #{(catch_up / 60.0).round} min"
+              when 7_200...172_800 then "about #{(catch_up / 3_600.0).round} h"
+              else "about #{(catch_up / 86_400.0).round} days"
+              end
+            end
+
+            # Explains that a chart shows only some of the topics and links to all of them
+            #
+            # @param criteria [String] what the topics are picked by
+            # @param limit [Integer] how many topics the chart shows at most
+            # @param count [Integer] how many topics there are
+            # @return [String, nil] note html or nil when the chart shows all the topics
+            def top_topics_note(criteria, limit, count)
+              return if count <= limit
+
+              "Top #{limit} of #{count} by #{criteria} &middot; " \
+                "<a href=\"#{health_topics_by_lag_path}\">Show all</a>"
             end
 
             # @param consumer_group_id [String] consumer group id

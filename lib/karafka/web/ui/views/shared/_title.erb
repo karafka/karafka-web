@@ -1,3 +1,7 @@
-<h1 class="page-title">
-  <%= content_for :title %>
-</h1>
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <h1 class="page-title">
+    <%= content_for :title %>
+  </h1>
+
+  <%== content_for :title_actions %>
+</div>

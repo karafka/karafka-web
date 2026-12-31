@@ -72,6 +72,10 @@ module Karafka
                     partitions_controller.cluster_lags(consumer_group_id, topic_name)
                   end
 
+                  r.get "trends" do
+                    partitions_controller.trends(consumer_group_id, topic_name)
+                  end
+
                   # A bare topic path defaults to the overview lens
                   r.get do
                     r.redirect health_topic_path(consumer_group_id, topic_name)

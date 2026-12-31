@@ -28,33 +28,36 @@
   <%== partial 'consumers/consumers/consumer/tabs' %>
 
   <% if @process.subscribed? %>
-    <div class="data-table-wrapper">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Consumer Group</th>
-            <th>Subscription Group</th>
-            <th>Member ID</th>
-            <th>Static Membership ID</th>
-            <th>State</th>
-            <th>Join state</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% @process.consumer_groups.each do |consumer_group| %>
-            <% consumer_group.subscription_groups.each do |subscription_group| %>
-              <%# Reports of processes running versions that do not track it have no member id %>
-              <% member_id = subscription_group[:member_id].to_s %>
+    <%==
+      filter_box(labels: { member_id: 'Member ID', instance_id: 'Static membership ID' })
+    %>
 
+    <% if @memberships.empty? %>
+      <%== partial 'shared/no_filter_results' %>
+    <% else %>
+      <div class="data-table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th><%== sort_link(:consumer_group) %></th>
+              <th><%== sort_link(:subscription_group) %></th>
+              <th><%== sort_link('Member ID', :member_id) %></th>
+              <th><%== sort_link('Static Membership ID', :instance_id) %></th>
+              <th><%== sort_link(:state) %></th>
+              <th><%== sort_link('Join state', :join_state) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @memberships.each do |membership| %>
               <tr>
-                <td><%= consumer_group.id %></td>
+                <td><%= membership.consumer_group %></td>
                 <td>
-                  <a href="<%= consumer_path(@process.id, 'subscriptions') %>#<%= subscription_group.id %>">
-                    <%= subscription_group.id %>
+                  <a href="<%= consumer_path(@process.id, 'subscriptions') %>#<%= membership.subscription_group %>">
+                    <%= membership.subscription_group %>
                   </a>
                 </td>
                 <td>
-                  <% if member_id.empty? %>
+                  <% if membership.member_id.empty? %>
                     <span
                       class="tooltip"
                       data-tip="Not known yet: the consumer did not join the group or runs an older Karafka Web version"
@@ -62,28 +65,28 @@
                       N/A
                     </span>
                   <% else %>
-                    <a href="<%= consumer_group_member_path(consumer_group.id, member_id) %>">
-                      <%= member_id %>
+                    <a href="<%= consumer_group_member_path(membership.consumer_group, membership.member_id) %>">
+                      <%= membership.member_id %>
                     </a>
                   <% end %>
                 </td>
-                <td><%= subscription_group.instance_id || '' %></td>
+                <td><%= membership.instance_id %></td>
                 <td>
-                  <span class="badge badge-sm <%= kafka_state_badge(subscription_group[:state][:state]) %>">
-                    <%= subscription_group[:state][:state] %>
+                  <span class="badge badge-sm <%= kafka_state_badge(membership.state) %>">
+                    <%= membership.state %>
                   </span>
                 </td>
                 <td>
-                  <span class="badge badge-sm <%= kafka_state_badge(subscription_group.join_state) %>">
-                    <%= subscription_group.join_state %>
+                  <span class="badge badge-sm <%= kafka_state_badge(membership.join_state) %>">
+                    <%= membership.join_state %>
                   </span>
                 </td>
               </tr>
             <% end %>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
   <% else %>
     <%== partial 'consumers/consumers/consumer/no_subscriptions' %>
   <% end %>

@@ -88,6 +88,7 @@
 @import './components/tabs.css';
 @import './components/cards.css';
 @import './components/layout.css';
+@import './components/charts.css';
 @import './components/tables.css';
 @import './components/backtrace.css';
 @import './components/navigation.css';

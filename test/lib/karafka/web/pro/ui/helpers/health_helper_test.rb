@@ -30,6 +30,7 @@
 
 describe_current do
   include described_class
+  include Karafka::Web::Ui::Helpers::FormattingHelper
   include Karafka::Web::Ui::Helpers::PathsHelper
   include Karafka::Web::Pro::Ui::Helpers::PathsHelper
 
@@ -336,6 +337,28 @@ describe_current do
         "status-row-quiet",
         partition_status_row(partition_stub(lag_hybrid: 0, process_status: "quiet"))
       )
+    end
+  end
+
+  describe "#speed_label" do
+    it "keeps the fraction only for slow topics" do
+      assert_equal("N/A", speed_label(nil))
+      assert_equal("0.4 / s", speed_label(0.4))
+      assert_equal("1 235 / s", speed_label(1_234.6))
+    end
+  end
+
+  describe "#catch_up_label" do
+    it "picks a unit that fits the estimate" do
+      {
+        nil => "N/A",
+        :up_to_date => "Up to date",
+        :never => "Not catching up",
+        30 => "under 1 min",
+        720 => "about 12 min",
+        10_800 => "about 3 h",
+        259_200 => "about 3 days"
+      }.each { |catch_up, label| assert_equal(label, catch_up_label(catch_up)) }
     end
   end
 end

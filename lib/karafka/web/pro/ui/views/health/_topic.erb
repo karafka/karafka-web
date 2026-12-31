@@ -36,7 +36,12 @@
     <% end %>
   </td>
   <td>
-    <%== lag_with_label topic_stats.lag_hybrid %>
+    <a
+      href="<%= health_topic_path(cg_name, topic_name, 'trends') %>"
+      title="Show the lag of this topic over time"
+    >
+      <%== lag_with_label topic_stats.lag_hybrid %>
+    </a>
   </td>
   <td>
     <% if topic_stats.measurable_count.zero? %>

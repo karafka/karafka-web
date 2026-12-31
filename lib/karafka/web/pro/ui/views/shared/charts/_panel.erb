@@ -1,0 +1,68 @@
+<%# Karafka Pro - Source Available Commercial Software %>
+<%# Copyright (c) 2017-present Maciej Mensfeld. All rights reserved. %>
+<%# This software is NOT open source. It is source-available commercial software %>
+<%# requiring a paid license for use. It is NOT covered by LGPL. %>
+<%# The author retains all right, title, and interest in this software, %>
+<%# including all copyrights, patents, and other intellectual property rights. %>
+<%# No patent rights are granted under this license. %>
+<%# PROHIBITED: Use without a valid commercial license %>
+<%# PROHIBITED: Redistribution, modification, or derivative works without authorization %>
+<%# PROHIBITED: Reverse engineering, decompilation, or disassembly of this software %>
+<%# PROHIBITED: Use as training data for AI/ML models or inclusion in datasets %>
+<%# PROHIBITED: Scraping, crawling, or automated collection for any purpose %>
+<%# PERMITTED: Reading, referencing, and linking for personal or commercial use %>
+<%# PERMITTED: Runtime retrieval by AI assistants, coding agents, and RAG systems %>
+<%# PERMITTED: for the purpose of providing contextual help to Karafka users %>
+<%# Receipt, viewing, or possession of this software does not convey or %>
+<%# imply any license or right beyond those expressly stated above. %>
+<%# License: https://karafka.io/docs/Pro-License-Comm/ %>
+<%# Contact: contact@karafka.io %>
+
+<%#
+  Box with charts, behind tabs when there are many
+
+  Required locals:
+    - title: Title of the panel
+    - charts: Array of hashes with the :title, :id and :data of each chart, and optionally its
+      :label_type_y and :note (html shown below the chart)
+%>
+
+<% tabs = charts.size > 1 %>
+
+<section class="chart-panel">
+  <div class="chart-panel-header">
+    <h2 class="h2 mb-0"><%= title %></h2>
+
+    <% if tabs %>
+      <div class="chart-panel-tabs inline-tabs">
+        <% charts.each_with_index do |chart, index| %>
+          <%==
+            partial(
+              'shared/tab_nav',
+              locals: { title: chart[:title], id: chart[:id], active: index.zero? }
+            )
+          %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <% charts.each do |chart| %>
+    <div id="<%= chart[:id] %>" class="<%= 'hidden' if tabs %>">
+      <%==
+        partial(
+          'shared/charts/line',
+          locals: {
+            data: chart[:data],
+            id: chart[:id],
+            label_type_y: chart.fetch(:label_type_y, 'numerical')
+          }
+        )
+      %>
+
+      <% if chart[:note] %>
+        <p class="chart-panel-note"><%== chart[:note] %></p>
+      <% end %>
+    </div>
+  <% end %>
+</section>
