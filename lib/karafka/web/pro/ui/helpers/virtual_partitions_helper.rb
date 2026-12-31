@@ -35,13 +35,15 @@ module Karafka
         module Helpers
           # Presentation helpers for the Virtual Partitions estimation views
           module VirtualPartitionsHelper
+            # Only a recommendation stands out. A topic that does not suit Virtual Partitions is not
+            # a problem, so the other verdicts do not use the warning and error colors.
+            #
             # @param verdict [Symbol, nil] estimator verdict
             # @return [String] badge class for the verdict
             def vp_verdict_badge(verdict)
               case verdict
               when :recommended then "badge-success"
-              when :maybe then "badge-warning"
-              when :not_recommended then "badge-error"
+              when :maybe then "badge-info"
               else "badge-secondary"
               end
             end
@@ -49,14 +51,27 @@ module Karafka
             # @param verdict [Symbol, nil] estimator verdict
             # @return [String] human readable verdict
             def vp_verdict_label(verdict)
-              verdict ? verdict.to_s.tr("_", " ").capitalize : "None"
+              verdict ? verdict.to_s.tr("_", " ").capitalize : "N/A"
             end
 
             # @param value [Numeric, nil] metric value
             # @param suffix [String] suffix to add to the value, e.g. a unit
-            # @return [String] value with the suffix or a dash when there is no value
+            # @return [String] value with the suffix or `N/A` when there is no value
             def vp_metric(value, suffix = "")
-              value.nil? ? "-" : "#{value}#{suffix}"
+              return "N/A" if value.nil?
+
+              "#{value.is_a?(Integer) ? number_with_delimiter(value) : value}#{suffix}"
+            end
+
+            # @param value [Numeric, nil] metric value
+            # @param suffix [String] suffix to add to the value, e.g. a unit
+            # @return [String] value with the suffix or an `N/A` badge that explains why there is
+            #   no value
+            def vp_metric_with_label(value, suffix = "")
+              return vp_metric(value, suffix) unless value.nil?
+
+              title = "Cannot be calculated from the sampled messages"
+              %(<span class="badge badge-secondary" title="#{title}">N/A</span>)
             end
           end
         end

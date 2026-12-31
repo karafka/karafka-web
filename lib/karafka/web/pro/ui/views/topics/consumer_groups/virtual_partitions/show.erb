@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<% view_title "#{@topic.topic_name} Virtual Partitions (Consumer Groups)" %>
+<% view_title "Topic #{@topic.topic_name} Virtual Partitions (Consumer Groups)" %>
 
 <%== partial 'topics/topics/tabs' %>
 
@@ -56,6 +56,7 @@
             <th><%== sort_link('Collapsed', :collapsed_batches) %></th>
             <th><%== sort_link('Poor', :poor_batches) %></th>
             <th><%== sort_link('Single VP', :single_vp_batches) %></th>
+            <th class="options">Options</th>
           </tr>
         </thead>
         <tbody>

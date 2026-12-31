@@ -33,11 +33,11 @@
 </p>
 
 <p class="text-end mb-5">
-  <%== badge_secondary("Messages: #{number_with_delimiter(summary[:messages], ' ')}") %>
-  <%== badge_secondary("Batches: #{summary[:batches]}") %>
-  <%== badge_secondary("Collapsed batches: #{summary[:collapsed_batches]}") %>
-  <%== badge_secondary("Poor batches: #{summary[:poor_batches]}") %>
-  <%== badge_secondary("Single VP batches: #{summary[:single_vp_batches]}") %>
+  <%== badge_secondary("Messages: #{number_with_delimiter(summary[:messages])}") %>
+  <%== badge_secondary("Batches: #{number_with_delimiter(summary[:batches])}") %>
+  <%== badge_secondary("Collapsed batches: #{number_with_delimiter(summary[:collapsed_batches])}") %>
+  <%== badge_secondary("Poor batches: #{vp_metric(summary[:poor_batches])}") %>
+  <%== badge_secondary("Single VP batches: #{vp_metric(summary[:single_vp_batches])}") %>
 
   <% partitions_range = [@active_partitions.first, @active_partitions.last].uniq.join(' to ') %>
   <%== badge_secondary("Partitions: #{partitions_range}") %>
@@ -46,7 +46,7 @@
 <p class="text-end text-sm text-base-content/70 mb-5">
   Concurrency: <%= settings[:concurrency] %>,
   distribution: <%= settings[:distribution] %>,
-  batch size: <%= settings[:batch_size] %>,
+  batch size: <%= number_with_delimiter(settings[:batch_size]) %>,
   sample size: <%= number_with_delimiter(settings[:sample_size]) %>,
   grouped by message key.
 </p>

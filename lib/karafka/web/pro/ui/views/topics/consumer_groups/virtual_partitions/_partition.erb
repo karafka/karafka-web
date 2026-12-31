@@ -24,19 +24,26 @@
       <%= partition[:partition_id] %>
     </a>
   </td>
-  <td><%= partition[:messages] %></td>
-  <td><%= partition[:batches] %></td>
-  <td><%= vp_metric(partition[:score]) %></td>
+  <td><%= number_with_delimiter(partition[:messages]) %></td>
+  <td><%= number_with_delimiter(partition[:batches]) %></td>
+  <td><%== vp_metric_with_label(partition[:score]) %></td>
   <td>
-    <span class="badge <%= vp_verdict_badge(partition[:verdict]) %>">
-      <%= vp_verdict_label(partition[:verdict]) %>
-    </span>
+    <% if partition[:verdict] %>
+      <span class="badge <%= vp_verdict_badge(partition[:verdict]) %>">
+        <%= vp_verdict_label(partition[:verdict]) %>
+      </span>
+    <% else %>
+      <%== vp_metric_with_label(nil) %>
+    <% end %>
   </td>
-  <td><%= vp_metric(partition[:avg_speedup], 'x') %></td>
-  <td><%= vp_metric(partition[:avg_active_vps]) %></td>
-  <td><%= vp_metric(partition[:avg_utilization], '%') %></td>
-  <td><%= vp_metric(partition[:avg_load_imbalance], '%') %></td>
-  <td><%= partition[:collapsed_batches] %></td>
-  <td><%= vp_metric(partition[:poor_batches]) %></td>
-  <td><%= vp_metric(partition[:single_vp_batches]) %></td>
+  <td><%== vp_metric_with_label(partition[:avg_speedup], 'x') %></td>
+  <td><%== vp_metric_with_label(partition[:avg_active_vps]) %></td>
+  <td><%== vp_metric_with_label(partition[:avg_utilization], '%') %></td>
+  <td><%== vp_metric_with_label(partition[:avg_load_imbalance], '%') %></td>
+  <td><%= number_with_delimiter(partition[:collapsed_batches]) %></td>
+  <td><%== vp_metric_with_label(partition[:poor_batches]) %></td>
+  <td><%== vp_metric_with_label(partition[:single_vp_batches]) %></td>
+  <td class="options">
+    <%== details_button explorer_topics_path(@topic.topic_name, partition[:partition_id]), title: 'Show in the Explorer' %>
+  </td>
 </tr>

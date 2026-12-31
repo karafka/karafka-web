@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<div class="card bg-base-100 mb-10">
+<div class="card mb-10">
   <div class="card-body">
     <form
       class="space-y-4"
@@ -34,7 +34,7 @@
         <label for="concurrency" class="w-1/4 text-base-content/70">Concurrency:</label>
         <input
           type="number"
-          class="w-3/4 block input input-bordered"
+          class="w-3/4 block input"
           id="concurrency"
           name="concurrency"
           value="<%= @form[:concurrency] %>"
@@ -48,7 +48,7 @@
       <div class="flex items-center w-full">
         <label for="distribution" class="w-1/4 text-base-content/70">Distribution:</label>
         <select
-          class="w-3/4 block select select-bordered"
+          class="w-3/4 select"
           id="distribution"
           name="distribution"
           required
@@ -65,7 +65,7 @@
         <label for="batch_size" class="w-1/4 text-base-content/70">Batch size:</label>
         <input
           type="number"
-          class="w-3/4 block input input-bordered"
+          class="w-3/4 block input"
           id="batch_size"
           name="batch_size"
           value="<%= @form[:batch_size] %>"
@@ -79,7 +79,7 @@
       <div class="flex items-center w-full">
         <label for="sample_size" class="w-1/4 text-base-content/70">Sample size:</label>
         <select
-          class="w-3/4 block select select-bordered"
+          class="w-3/4 select"
           id="sample_size"
           name="sample_size"
           required

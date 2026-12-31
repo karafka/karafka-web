@@ -76,7 +76,7 @@ describe_current do
       it do
         assert_ok
         assert_body(breadcrumbs)
-        assert_body(topic)
+        assert_title("Topic #{topic} Virtual Partitions (Consumer Groups)")
         assert_body('name="concurrency"')
         assert_body('name="sample_size"')
         assert_body('max="128"')
@@ -134,6 +134,7 @@ describe_current do
         assert_body("Messages: 200")
         assert_body("explorer/topics/#{topic}/0\"")
         assert_body("explorer/topics/#{topic}/1\"")
+        assert_body('title="Show in the Explorer"')
         assert_body("grouped by message key")
         assert_body(share_groups_msg)
         refute_body("key-1")
@@ -260,7 +261,7 @@ describe_current do
         assert_body("Concurrency: 7")
         assert_body("distribution: balanced")
         assert_body("batch size: 3")
-        assert_body("sample size: 10,000")
+        assert_body("sample size: #{amount(10_000)}")
       end
     end
 

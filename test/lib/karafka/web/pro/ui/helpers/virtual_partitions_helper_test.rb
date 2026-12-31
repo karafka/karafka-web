@@ -29,24 +29,32 @@
 # Contact: contact@karafka.io
 
 describe_current do
+  include Karafka::Web::Ui::Helpers::FormattingHelper
   include described_class
 
   describe "#vp_verdict_badge" do
     it { assert_equal("badge-success", vp_verdict_badge(:recommended)) }
-    it { assert_equal("badge-warning", vp_verdict_badge(:maybe)) }
-    it { assert_equal("badge-error", vp_verdict_badge(:not_recommended)) }
+    it { assert_equal("badge-info", vp_verdict_badge(:maybe)) }
+    it { assert_equal("badge-secondary", vp_verdict_badge(:not_recommended)) }
     it { assert_equal("badge-secondary", vp_verdict_badge(nil)) }
   end
 
   describe "#vp_verdict_label" do
     it { assert_equal("Recommended", vp_verdict_label(:recommended)) }
     it { assert_equal("Not recommended", vp_verdict_label(:not_recommended)) }
-    it { assert_equal("None", vp_verdict_label(nil)) }
+    it { assert_equal("N/A", vp_verdict_label(nil)) }
   end
 
   describe "#vp_metric" do
     it { assert_equal("2.5x", vp_metric(2.5, "x")) }
     it { assert_equal("0", vp_metric(0)) }
-    it { assert_equal("-", vp_metric(nil, "%")) }
+    it { assert_equal("12\u00A0345", vp_metric(12_345)) }
+    it { assert_equal("N/A", vp_metric(nil, "%")) }
+  end
+
+  describe "#vp_metric_with_label" do
+    it { assert_equal("2.5x", vp_metric_with_label(2.5, "x")) }
+    it { assert_includes(vp_metric_with_label(nil, "%"), %(title="Cannot be calculated)) }
+    it { assert_includes(vp_metric_with_label(nil, "%"), ">N/A</span>") }
   end
 end
