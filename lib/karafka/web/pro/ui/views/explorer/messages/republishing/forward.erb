@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<% view_title "Republishing of message with offset #{@message.offset} from partition #{@message.partition}" %>
+<% view_title "Republish Message with offset #{@message.offset} from partition #{@message.partition}" %>
 
 <% alert_box_info('Message Republishing Operation') do %>
   <p>
@@ -57,7 +57,7 @@
   )
 %>
 
-<div class="card bg-base-100 mt-4">
+<div class="card mt-4">
   <div class="card-body">
     <form class="space-y-4 w-full mt-6" method="post" action="<%= republish_path %>" id="message-republish-form">
       <div class="flex items-center w-full mb-4">
@@ -103,7 +103,7 @@
       <div class="flex items-center w-full mb-6">
         <label class="w-1/4 text-base-content/70">Target Topic:</label>
         <div class="w-3/4">
-          <select name="target_topic" class="select select-bordered w-full" required>
+          <select name="target_topic" class="select w-full" required>
             <option value="" data-partitions="1">Select Target Topic</option>
             <% @topics.each do |topic| %>
               <option
@@ -127,7 +127,7 @@
           <input
             type="number"
             name="target_partition"
-            class="block input input-bordered w-full"
+            class="block input w-full"
             placeholder="Leave empty for automatic partition assignment"
             min="0"
             max="10000"

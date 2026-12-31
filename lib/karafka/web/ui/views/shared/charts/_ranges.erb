@@ -1,0 +1,21 @@
+<%
+  # Required locals:
+  #   - path: path of the page with the charts
+  ranges = {
+    seconds: '5 minutes',
+    minutes: '1 hour',
+    hours: '24 hours',
+    days: '7 days'
+  }
+%>
+
+<div>
+  <% ranges.each do |range, label| %>
+    <a
+      href="<%= path %>?range=<%= range %>"
+      class="btn btn-outline btn-primary btn-sm <%= 'btn-active' if params.current_range == range %>"
+    >
+      <%= label %>
+    </a>
+  <% end %>
+</div>

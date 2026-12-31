@@ -38,7 +38,7 @@
           <% details[:daily].each do |date, for_dispatch| %>
             <tr>
               <td><%= date %></td>
-              <td><%= for_dispatch %></td>
+              <td><%= number_with_delimiter for_dispatch %></td>
             </tr>
           <% end %>
         </tbody>

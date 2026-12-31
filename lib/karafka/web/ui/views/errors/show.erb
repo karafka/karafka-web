@@ -5,7 +5,7 @@
   <%== partial 'errors/metadata', locals: { error: error } %>
   <%== partial 'errors/backtrace', locals: { error: error } %>
 <% else %>
-  <% view_title "Offset #{@offset}" %>
+  <% view_title "Error at offset #{@offset}" %>
 
   <%== partial 'errors/missing_message', locals: { message: @error_message } %>
 <% end %>

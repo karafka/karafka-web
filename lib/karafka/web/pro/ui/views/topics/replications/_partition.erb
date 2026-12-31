@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<tr>
+<tr class="<%= replication_row_state(partition) %>">
   <td>
     <a href="<%= explorer_topics_path(@topic[:topic_name], partition[:partition_id]) %>">
       <%= partition[:partition_id] %>
@@ -32,5 +32,8 @@
   </td>
   <td>
     <%== partition_in_sync_brokers(partition, link: true) %>
+  </td>
+  <td class="options">
+    <%== details_button explorer_topics_path(@topic[:topic_name], partition[:partition_id]), title: 'Show in the Explorer' %>
   </td>
 </tr>

@@ -130,7 +130,7 @@ describe_current do
       it "renders successfully" do
         assert_ok
         assert_body(breadcrumbs)
-        assert_body("Creating New Topic")
+        assert_title("Create Topic")
         assert_body("Topic Name:")
         assert_body("Number of Partitions:")
         assert_body("Replication Factor:")
@@ -220,7 +220,7 @@ describe_current do
 
       it "renders form with errors" do
         assert_ok
-        assert_body("Creating New Topic")
+        assert_title("Create Topic")
         assert_body("Please Correct the Following Errors Before Continuing")
         assert_body(error_message)
         assert_body("value=\"#{topic_name}\"")
@@ -242,7 +242,7 @@ describe_current do
 
       it "renders form with errors instead of failing" do
         assert_ok
-        assert_body("Creating New Topic")
+        assert_title("Create Topic")
         assert_body("Please Correct the Following Errors Before Continuing")
         assert_body(error_message)
       end
@@ -253,7 +253,7 @@ describe_current do
 
       it "renders the form with a validation error and does not create" do
         assert_ok
-        assert_body("Creating New Topic")
+        assert_title("Create Topic")
         assert_body("Please Correct the Following Errors Before Continuing")
         assert_body("only letters")
       end
@@ -280,7 +280,7 @@ describe_current do
 
           it "renders form" do
             assert_ok
-            assert_body("Creating New Topic")
+            assert_title("Create Topic")
             assert_body(expected_error)
           end
         end
@@ -297,7 +297,7 @@ describe_current do
 
       it "renders one field-named line per error" do
         assert_ok
-        assert_body("Creating New Topic")
+        assert_title("Create Topic")
         assert_body(
           "topic_name: must be present, at most 249 characters, contain only letters, " \
           "digits, dots, hyphens and underscores, and cannot be &quot;.&quot; or &quot;..&quot;"
@@ -330,7 +330,7 @@ describe_current do
               assert(response.location.end_with?("/topics"))
             else
               assert_ok
-              assert_body("Creating New Topic")
+              assert_title("Create Topic")
             end
           end
         end
@@ -351,7 +351,7 @@ describe_current do
       it "renders removal confirmation page with all required elements" do
         assert_ok
         assert_body(breadcrumbs)
-        assert_body("Topic #{topic_name} Removal Confirmation")
+        assert_title("Delete Topic #{topic_name}")
         refute_body(pagination)
 
         # Topic details
@@ -426,7 +426,7 @@ describe_current do
 
       it "renders the removal confirmation page" do
         assert_ok
-        assert_body("Topic #{topic_name} Removal Confirmation")
+        assert_title("Delete Topic #{topic_name}")
       end
     end
   end

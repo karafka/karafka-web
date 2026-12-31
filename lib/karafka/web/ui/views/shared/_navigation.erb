@@ -12,67 +12,77 @@
       </a>
     </li>
 
-    <li>
-      <a
-        class="sidebar-nav-item menu-<%= nav_class(match: /\A\/(consumers|commands)/) %>"
-        href="<%= consumers_path %>"
-      >
-        <%== icon(:cpu) %>
-        <span class="sidebar-nav-item-label">Consumers</span>
-      </a>
-    </li>
+    <% nav_group('Applications', icon_name: :gear) do %>
+      <li>
+        <a
+          class="sidebar-nav-item menu-<%= nav_class(match: /\A\/(consumers|commands)/) %>"
+          href="<%= consumers_path %>"
+        >
+          <%== icon(:cpu) %>
+          <span class="sidebar-nav-item-label">Consumers</span>
+        </a>
+      </li>
 
-    <li>
-      <a
-        class="sidebar-nav-item menu-<%= nav_class(start_with: '/jobs') %>"
-        href="<%= root_path('jobs/running') %>"
-      >
-        <%== icon(:arrow_on_squares) %>
-        <span class="sidebar-nav-item-label">Jobs</span>
-      </a>
-    </li>
+      <li>
+        <a
+          class="sidebar-nav-item menu-<%= nav_class(start_with: '/jobs') %>"
+          href="<%= root_path('jobs/running') %>"
+        >
+          <%== icon(:arrow_on_squares) %>
+          <span class="sidebar-nav-item-label">Jobs</span>
+        </a>
+      </li>
 
-    <%== partial 'shared/gated_nav_item', locals: { icon_name: :heart, label: 'Health' } %>
+      <li>
+        <a
+          class="sidebar-nav-item menu-<%= nav_class(start_with: '/routing') %>"
+          href="<%= root_path('routing') %>"
+        >
+          <%== icon(:queue_list) %>
+          <span class="sidebar-nav-item-label">Routing</span>
+        </a>
+      </li>
 
-    <li>
-      <a
-        class="sidebar-nav-item menu-<%= nav_class(start_with: '/routing') %>"
-        href="<%= root_path('routing') %>"
-      >
-        <%== icon(:queue_list) %>
-        <span class="sidebar-nav-item-label">Routing</span>
-      </a>
-    </li>
+      <%== partial 'shared/gated_nav_item', locals: { icon_name: :heart, label: 'Health' } %>
+    <% end %>
 
-    <%== partial 'shared/gated_nav_item', locals: { icon_name: :document_glass, label: 'Explorer' } %>
+    <% nav_group('Kafka', icon_name: :circle_stack) do %>
+      <li>
+        <a
+          class="sidebar-nav-item menu-<%= nav_class(start_with: '/cluster') %>"
+          href="<%= root_path('cluster') %>"
+        >
+          <%== icon(:blocks) %>
+          <span class="sidebar-nav-item-label">Cluster</span>
+        </a>
+      </li>
 
-    <%== partial 'shared/gated_nav_item', locals: { icon_name: :arrow_path_rounded, label: 'Cron' } %>
+      <%== partial 'shared/gated_nav_item', locals: { icon_name: :list_bullets, label: 'Topics' } %>
 
-    <%== partial 'shared/gated_nav_item', locals: { icon_name: :calendar, label: 'Schedules' } %>
+      <%== partial 'shared/gated_nav_item', locals: { icon_name: :user_group, label: 'Groups' } %>
+    <% end %>
 
-    <li>
-      <a
-        class="sidebar-nav-item menu-<%= nav_class(start_with: '/errors') %>"
-        href="<%= root_path('errors') %>"
-      >
-        <%== icon(:bug) %>
-        <span class="sidebar-nav-item-label">Errors</span>
-      </a>
-    </li>
+    <% nav_group('Messages', icon_name: :inbox) do %>
+      <%== partial 'shared/gated_nav_item', locals: { icon_name: :document_glass, label: 'Explorer' } %>
 
-    <%== partial 'shared/gated_nav_item', locals: { icon_name: :x_circle, label: 'DLQ' } %>
+      <li>
+        <a
+          class="sidebar-nav-item menu-<%= nav_class(start_with: '/errors') %>"
+          href="<%= root_path('errors') %>"
+        >
+          <%== icon(:bug) %>
+          <span class="sidebar-nav-item-label">Errors</span>
+        </a>
+      </li>
 
-    <li>
-      <a
-        class="sidebar-nav-item menu-<%= nav_class(start_with: '/cluster') %>"
-        href="<%= root_path('cluster') %>"
-      >
-        <%== icon(:blocks) %>
-        <span class="sidebar-nav-item-label">Cluster</span>
-      </a>
-    </li>
+      <%== partial 'shared/gated_nav_item', locals: { icon_name: :x_circle, label: 'DLQ' } %>
 
-    <%== partial 'shared/gated_nav_item', locals: { icon_name: :list_bullets, label: 'Topics' } %>
+      <%== partial 'shared/gated_nav_item', locals: { icon_name: :arrow_path_rounded, label: 'Recurring Tasks' } %>
+
+      <%== partial 'shared/gated_nav_item', locals: { icon_name: :calendar, label: 'Scheduled Messages' } %>
+    <% end %>
+
+    <li class="sidebar-nav-divider"></li>
 
     <li>
       <a
@@ -97,7 +107,5 @@
     <%== partial 'shared/custom_nav' %>
   </ul>
 
-  <button type="button" class="btn-toggle-nav-collapsed grid gap-2 grid-flow-col items-center justify-start ml-6 text-sm invisible lg:visible cursor-pointer" data-toggle-target="drawer-side">
-    <%== icon(:chevron) %>
-  </button>
+  <%== partial 'shared/nav_toggle' %>
 </nav>

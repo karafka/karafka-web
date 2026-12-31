@@ -66,13 +66,21 @@ module Karafka
                 standby
                 running_jobs_count
                 pending_jobs_count
+                consumer_group
+                subscription_group
+                member_id
+                instance_id
+                state
+                join_state
               ].freeze
 
               # The list filters processes by their id/topics/tags, while the per-process
               # subscriptions view filters (at the view level) by topic/consumer/subscription group
+              # and the memberships one by the groups and the ids
               self.filterable_attributes = {
                 default: %i[id subscribed_topics tags],
-                subscriptions: %i[topic consumer_group subscription_group]
+                subscriptions: %i[topic consumer_group subscription_group],
+                memberships: %i[consumer_group subscription_group member_id instance_id]
               }.freeze
 
               # Consumers list
@@ -112,6 +120,22 @@ module Karafka
               def memberships(process_id)
                 current_state = Web::Ui::Models::ConsumersState.current!
                 @process = Models::Processes.find(current_state, process_id)
+
+                @memberships = @process.consumer_groups.flat_map do |consumer_group|
+                  consumer_group.subscription_groups.map do |subscription_group|
+                    Web::Ui::Lib::HashProxy.new(
+                      consumer_group: consumer_group.id,
+                      subscription_group: subscription_group.id,
+                      # Reports of processes running versions that do not track it have no member id
+                      member_id: subscription_group[:member_id].to_s,
+                      instance_id: (subscription_group.instance_id || "").to_s,
+                      state: subscription_group[:state][:state],
+                      join_state: subscription_group.join_state
+                    )
+                  end
+                end
+
+                filter(sort(@memberships))
 
                 render
               end
