@@ -18,7 +18,7 @@ describe_current do
       let(:mem_kb) { 1023 }
 
       it "returns the memory in KB" do
-        assert_equal("1,023 KB", result)
+        assert_equal("1\u00A0023 KB", result)
       end
     end
 
@@ -65,6 +65,14 @@ describe_current do
 
       it "formats the number with commas and preserves decimal part" do
         assert_equal("1,000.75", result)
+      end
+    end
+
+    context "without a delimiter" do
+      it "separates the thousands with a non-breaking space" do
+        assert_equal("213\u00A0731\u00A0273", number_with_delimiter(213_731_273))
+        assert_equal("-12\u00A0345", number_with_delimiter(-12_345))
+        assert_equal("999", number_with_delimiter(999))
       end
     end
 

@@ -1,21 +1,28 @@
 /* Page titles, headings, muted text and code blocks */
 
 @utility page-title {
+  @apply text-2xl font-semibold tracking-tight;
   overflow-wrap: anywhere;
 }
 
 @utility h2 {
-  @apply text-xl text-left text-base-content mb-4 lg:font-light;
+  @apply text-xl font-normal text-left text-base-content mb-4;
 }
 
 @utility h3 {
-  @apply text-lg text-left text-base-content mb-4 lg:font-light;
+  @apply text-sm font-semibold text-left text-base-content mb-3;
 }
 
 @utility text-muted {
-  @apply text-gray-500;
+  @apply text-base-content/60;
 }
 
 @utility code {
-  @apply text-sm border border-gray-300;
+  @apply text-sm border border-base-300;
+}
+
+/* Matches the specificity of the highlight.js themes, which bring a background of their own */
+:root[data-theme] .hljs {
+  background: var(--color-surface);
+  color: var(--color-base-content);
 }

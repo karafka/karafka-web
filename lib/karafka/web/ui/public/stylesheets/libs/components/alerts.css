@@ -1,7 +1,9 @@
 /* Alerts and alert boxes */
 
+/* Text on a tint of its own color takes some of the text color to stay readable */
 @utility alert {
-  @apply rounded-sm;
+  @apply alert-soft rounded-box;
+  color: color-mix(in oklab, var(--alert-color, var(--color-base-content)) 80%, var(--color-base-content));
 
   & span {
     overflow-wrap: anywhere;
@@ -10,21 +12,23 @@
 }
 
 @utility alert-primary {
-  @apply bg-primary border-primary;
-  @apply text-base-100;
+  --alert-color: var(--color-primary);
 }
 
 @utility alert-secondary {
-  @apply bg-secondary border-secondary;
-  @apply text-base-100;
+  --alert-color: var(--color-base-content);
 }
 
+/* Boxes with a tinted header in the color of their type */
 @utility alert-box {
-  @apply border rounded-sm;
+  @apply surface border rounded-box overflow-hidden;
+  border-color: color-mix(in oklab, var(--alert-box-color) 25%, var(--color-base-300));
 }
 
 @utility alert-box-header {
-  @apply p-4 flex items-center justify-between;
+  @apply px-4 py-3 flex items-center justify-between font-medium;
+  color: color-mix(in oklab, var(--alert-box-color) 80%, var(--color-base-content));
+  background-color: color-mix(in oklab, var(--alert-box-color) 8%, var(--color-base-100));
 
   & span {
     @apply ml-4;
@@ -33,146 +37,38 @@
   & div {
     @apply flex items-center;
   }
-
-  .alert-box-warning & {
-    @apply bg-warning;
-  }
-
-  [data-theme='dark'] .alert-box-warning & {
-    @apply text-base-100;
-  }
-
-  .alert-box-success & {
-    @apply bg-success;
-  }
-
-  .alert-box-info & {
-    @apply bg-info;
-  }
-
-  .alert-box-error & {
-    @apply bg-error;
-  }
-
-  .alert-box-primary & {
-    @apply bg-primary;
-  }
-
-  .alert-box-secondary & {
-    @apply bg-secondary;
-  }
-
-  .alert-box-info & {
-    @apply text-base-100;
-  }
-
-  .alert-box-primary & {
-    @apply text-base-100;
-  }
-
-  .alert-box-error & {
-    @apply text-base-100;
-  }
-
-  .alert-box-success & {
-    @apply text-base-100;
-  }
-
-  .alert-box-secondary & {
-    @apply text-base-100;
-  }
 }
 
 @utility alert-box-content {
-  @apply p-4 rounded-b-lg bg-base-100;
+  @apply p-4;
 
   & a:not(.btn) {
-    @apply link link-primary;
+    @apply link link-info;
   }
 }
 
 @utility alert-box-warning {
-  @apply border-warning;
-
-  & .alert-box-header {
-    @apply bg-warning;
-  }
-
-  [data-theme='dark'] & .alert-box-header {
-    @apply text-base-100;
-  }
+  --alert-box-color: var(--color-warning);
 }
 
 @utility alert-box-success {
-  @apply border-success;
-
-  & .alert-box-header {
-    @apply bg-success;
-  }
-
-  & .alert-box-header {
-    @apply text-base-100;
-  }
+  --alert-box-color: var(--color-success);
 }
 
 @utility alert-box-info {
-  @apply border-info;
-
-  & .alert-box-header {
-    @apply bg-info;
-  }
-
-  & .alert-box-header {
-    @apply text-base-100;
-  }
+  --alert-box-color: var(--color-info);
 }
 
 @utility alert-box-error {
-  @apply border-error;
-
-  & .alert-box-header {
-    @apply bg-error;
-  }
-
-  & .alert-box-header {
-    @apply text-base-100;
-  }
+  --alert-box-color: var(--color-error);
 }
 
 @utility alert-box-primary {
-  @apply border-primary;
-
-  & .alert-box-header {
-    @apply bg-primary;
-  }
-
-  & .alert-box-header {
-    @apply text-base-100;
-  }
+  --alert-box-color: var(--color-primary);
 }
 
 @utility alert-box-secondary {
-  @apply border-secondary;
-
-  & .alert-box-header {
-    @apply bg-secondary;
-  }
-
-  & .alert-box-header {
-    @apply text-base-100;
-  }
-}
-
-@utility alert-info {
-  @apply text-base-100;
-}
-
-@utility alert-error {
-  @apply text-base-100;
-}
-
-@utility alert-success {
-  @apply text-base-100;
+  --alert-box-color: var(--color-base-content);
 }
 
 .close-alert {

@@ -17,9 +17,29 @@ module Karafka
               # @return [String] JSON with lags of each of the topics + total lag of all the topics
               #   from all the consumer groups.
               def lags_hybrid
+                Web::Json.generate(lags_hybrid_series)
+              end
+
+              # @return [String] JSON with per-topic, highest LSO freeze duration. Useful for
+              #   debugging of issues arising from hanging transactions
+              def max_lso
+                Web::Json.generate(max_lso_series)
+              end
+
+              # @return [String] JSON with producers pace that represents high-watermarks sum for
+              #   each topic.
+              def pace
+                Web::Json.generate(pace_series)
+              end
+
+              private
+
+              # @param data [Hash] topics metrics of a period
+              # @return [Hash{String => Array}] lags of each topic and their total
+              def lags_hybrid_series(data = @data)
                 total = Hash.new { |h, v| h[v] = 0 }
 
-                @data.to_h.each_value do |metrics|
+                data.to_h.each_value do |metrics|
                   metrics.each do |metric|
                     time = metric.first
                     lag_hybrid = metric.last[:lag_hybrid]
@@ -36,23 +56,24 @@ module Karafka
                 end
 
                 # Extract the lag stored only from all the data
-                per_topic = @data.to_h.to_h do |topic, metrics|
+                per_topic = data.to_h.to_h do |topic, metrics|
                   extracted = metrics.map { |metric| [metric.first, metric.last[:lag_hybrid]] }
 
                   [topic, extracted]
                 end
 
                 # We name it with a space because someone may have a topic called "total" and we
-                # want to avoid collisions
-                Web::Json.generate(per_topic.merge("total sum" => total.to_a))
+                # want to avoid collisions. It goes first, so with many topics it is not the one
+                # that does not fit in the legend.
+                { "total sum" => total.to_a }.merge(per_topic)
               end
 
-              # @return [String] JSON with per-topic, highest LSO freeze duration. Useful for
-              #   debugging of issues arising from hanging transactions
-              def max_lso
+              # @param data [Hash] topics metrics of a period
+              # @return [Hash{String => Array}] highest LSO freeze duration of each topic
+              def max_lso_series(data = @data)
                 topics = Hash.new { |h, k| h[k] = Hash.new { |h2, k2| h2[k2] = [] } }
 
-                @data.to_h.each do |topic, metrics|
+                data.to_h.each do |topic, metrics|
                   topic_without_cg = topic.split("[").first
 
                   metrics.each do |current|
@@ -69,11 +90,11 @@ module Karafka
                 topics.each_value(&:compact!)
                 topics.each_value { |metrics| metrics.transform_values!(&:max) }
                 topics.transform_values! { |values| values.to_a.sort_by!(&:first) }
-                Web::Json.generate(topics)
+                topics
               end
 
-              # @return [String] JSON with producers pace that represents high-watermarks sum for
-              #   each topic.
+              # @param data [Hash] topics metrics of a period
+              # @return [Hash{String => Array}] high-watermarks sum of each topic
               #
               # @note There is a case where data reported (sum on a topic) is lower then the
               #   previous value. This can happen around rebalances because consumer may not
@@ -82,10 +103,10 @@ module Karafka
               #   only move forward, we compensate this by assuming that a lower value than
               #   previous is an artefact of that type and we replace it with the max value we had
               #   effectively compensating for under-reporting
-              def pace
+              def pace_series(data = @data)
                 topics = {}
 
-                @data.to_h.each do |topic, metrics|
+                data.to_h.each do |topic, metrics|
                   topic_without_cg = topic.split("[").first
 
                   # If we've already seen this topic data, we can skip
@@ -105,7 +126,7 @@ module Karafka
                 end
 
                 topics.each_value(&:compact!)
-                Web::Json.generate(topics)
+                topics
               end
             end
           end

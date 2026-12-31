@@ -228,7 +228,7 @@ describe_current do
           assert_body("shinra:1:1")
           assert_body("shinra:11:11")
           assert_body("shinra:12:12")
-          assert_equal(50, body.scan("shinra:").size)
+          assert_equal(75, body.scan("shinra:").size)
         end
       end
 
@@ -242,7 +242,7 @@ describe_current do
           assert_body("shinra:34:34")
           assert_body("shinra:35:35")
           assert_body("shinra:35:35")
-          assert_equal(50, body.scan("shinra:").size)
+          assert_equal(75, body.scan("shinra:").size)
         end
       end
 
@@ -282,6 +282,7 @@ describe_current do
 
       it do
         assert_ok
+        assert_title("Consumers Performance")
         refute_body(pagination)
         assert_body(breadcrumbs)
         assert_body(no_processes)
@@ -389,7 +390,7 @@ describe_current do
           assert_body("shinra:1:1")
           assert_body("shinra:11:11")
           assert_body("shinra:12:12")
-          assert_equal(50, body.scan("shinra:").size)
+          assert_equal(75, body.scan("shinra:").size)
         end
       end
 
@@ -403,7 +404,7 @@ describe_current do
           assert_body("shinra:34:34")
           assert_body("shinra:35:35")
           assert_body("shinra:35:35")
-          assert_equal(50, body.scan("shinra:").size)
+          assert_equal(75, body.scan("shinra:").size)
         end
       end
 
@@ -618,7 +619,7 @@ describe_current do
           assert_body("shinra:1:1")
           assert_body("shinra:11:11")
           assert_body("shinra:12:12")
-          assert_equal(125, body.scan("shinra:").size)
+          assert_equal(150, body.scan("shinra:").size)
         end
       end
 
@@ -632,7 +633,7 @@ describe_current do
           assert_body("shinra:34:34")
           assert_body("shinra:35:35")
           assert_body("shinra:35:35")
-          assert_equal(125, body.scan("shinra:").size)
+          assert_equal(150, body.scan("shinra:").size)
         end
       end
 
@@ -758,6 +759,11 @@ describe_current do
         assert_ok
         assert_body("<th>LSO</th>")
         refute_body("sort=lso_risk_state")
+      end
+
+      it "expect each partition to link to the Explorer" do
+        assert_body('title="Show in the Explorer"')
+        assert_body("explorer/topics/default/0\"")
       end
 
       it "expect the other sortable columns to keep their sort links" do
@@ -973,6 +979,42 @@ describe_current do
       end
     end
 
+    context "when checking which partitions are marked" do
+      let(:report) { Fixtures.consumers_reports_json(symbolize_names: false) }
+      let(:partitions) do
+        report["consumer_groups"]
+          .values
+          .flat_map { |cg| cg["subscription_groups"].values }
+          .flat_map { |sg| sg["topics"].values }
+          .flat_map { |topic| topic["partitions"].values }
+      end
+
+      before do
+        topics_config.consumers.reports.name = reports_topic
+        partitions.each { |details| details.merge!("poll_state" => "active", "lag_stored" => 1) }
+      end
+
+      it "expect to mark a paused one" do
+        partitions.first["poll_state"] = "paused"
+        produce(reports_topic, report.to_json)
+
+        get "consumers/shinra:1:1/subscriptions"
+
+        assert_ok
+        assert_body("status-row-warning")
+      end
+
+      it "expect not to mark any when all is good" do
+        produce(reports_topic, report.to_json)
+
+        get "consumers/shinra:1:1/subscriptions"
+
+        assert_ok
+        refute_body("status-row-warning")
+        refute_body("status-row-error")
+      end
+    end
+
     context "when subscription group has a static membership instance_id" do
       before do
         topics_config.consumers.reports.name = reports_topic
@@ -992,7 +1034,7 @@ describe_current do
         assert_ok
         assert_body("my-static-member-456")
         assert_body("Static Membership ID")
-        assert_body("tooltip")
+        assert_body('title="Static Membership ID (group.instance.id)"')
         assert_body("Consumer Group")
         assert_body("Subscription Group")
       end
@@ -1205,7 +1247,7 @@ describe_current do
         it "paginates the filtered set and keeps the filter active" do
           assert_ok
           assert_body(pagination)
-          assert_equal(50, body.scan("match-me:").size)
+          assert_equal(75, body.scan("match-me:").size)
           assert_body('value="match-me"')
         end
       end
@@ -1216,7 +1258,7 @@ describe_current do
         it "shows the next filtered page with the filter still applied" do
           assert_ok
           assert_body(pagination)
-          assert_equal(50, body.scan("match-me:").size)
+          assert_equal(75, body.scan("match-me:").size)
           # The filter is preserved across pagination
           assert_body('value="match-me"')
           assert_body('value="id" selected')
@@ -1233,7 +1275,7 @@ describe_current do
             assert_ok
             assert_body(pagination)
             # filtered to the match-me set...
-            assert_equal(50, body.scan("match-me:").size)
+            assert_equal(75, body.scan("match-me:").size)
             assert_body('value="match-me"')
             # ...and actually sorted descending by id, so the lexicographically-largest id leads
             assert_operator(body.index("match-me:9:9"), :<, body.index("match-me:8:8"))
@@ -1248,7 +1290,7 @@ describe_current do
           it "carries the filter and sort onto the next page" do
             assert_ok
             assert_body(pagination)
-            assert_equal(50, body.scan("match-me:").size)
+            assert_equal(75, body.scan("match-me:").size)
             assert_body('value="match-me"')
             # the first page's leading (sorted) row is not repeated on page 2
             refute_body("match-me:9:9")
@@ -1288,13 +1330,85 @@ describe_current do
         assert_body("Memberships (2)")
         assert_body("karafka-1c5e2b3a-7d4f-4e8a-b6c9-0f2a3d4e5b6c")
         assert_body(
-          "/health/consumer_groups/example_app6_app/members" \
+          "/consumer_groups/example_app6_app/members" \
           "?filter[field]=member_id&amp;filter[value]=karafka-1c5e2b3a-7d4f-4e8a-b6c9-0f2a3d4e5b6c"
         )
         assert_body("my-static-instance-8b1f6c2e-3f2d-4a8e-9c1b-2d7e5f4a9b10")
         assert_body("my-static-instance")
         assert_body(%(href="/consumers/shinra:1:1/subscriptions#c4ca4238a0b9_0"))
         refute_body("Not known yet")
+      end
+    end
+
+    context "when there are many subscription groups" do
+      let(:memberships_path) { "consumers/shinra:1:1/memberships" }
+
+      before do
+        first, second = subscription_groups
+        first.merge!("id" => "sg_first", "member_id" => "member-b", "instance_id" => "static-one")
+        second.merge!("id" => "sg_second", "member_id" => "member-a", "instance_id" => false)
+        produce(reports_topic, report.to_json)
+      end
+
+      it "expect to filter them by any of the fields" do
+        [
+          ["subscription_group", "FIRST", "member-b"],
+          ["subscription_group", "second", "member-a"],
+          ["member_id", "member-a", "member-a"],
+          ["instance_id", "static-one", "member-b"]
+        ].each do |field, value, visible|
+          hidden = (%w[member-a member-b] - [visible]).first
+
+          get "#{memberships_path}?filter[field]=#{field}&filter[value]=#{value}"
+
+          assert_ok
+          assert_body(">Static membership ID<")
+          # The keyword itself is also in the search box, hence links
+          assert_body("filter[value]=#{visible}\"")
+          refute_body("filter[value]=#{hidden}\"")
+          assert_body("Memberships (2)")
+        end
+      end
+
+      it "expect to filter them by the consumer group" do
+        get "#{memberships_path}?filter[field]=consumer_group&filter[value]=example_app6"
+
+        assert_ok
+        refute_body("No results match your filter")
+      end
+
+      it "expect to say when nothing matches and keep the search box" do
+        get "#{memberships_path}?filter[field]=member_id&filter[value]=nothing"
+
+        assert_ok
+        assert_body("No results match your filter")
+        assert_body("filter[value]")
+        refute_body("Static Membership ID")
+      end
+
+      it "expect to mark only those that are not up and steady" do
+        subscription_groups.each { |sg| sg["state"].merge!("state" => "up", "join_state" => "steady") }
+        produce(reports_topic, report.to_json)
+        get memberships_path
+
+        assert_ok
+        refute_body("status-row-warning")
+
+        subscription_groups.first["state"]["join_state"] = "wait-join"
+        produce(reports_topic, report.to_json)
+        get memberships_path
+
+        assert_ok
+        assert_equal(1, body.scan("status-row-warning").size)
+      end
+
+      it "expect to sort them" do
+        { "asc" => :<, "desc" => :> }.each do |order, operator|
+          get "#{memberships_path}?sort=member_id+#{order}"
+
+          assert_ok
+          assert_operator(body.index("member-a"), operator, body.index("member-b"))
+        end
       end
     end
 
@@ -1354,7 +1468,8 @@ describe_current do
       it do
         assert_ok
         assert_body("Memberships (0)")
-        refute_body("<th>Member ID</th>")
+        refute_body("Static Membership ID")
+        refute_body("filter[value]")
       end
     end
   end

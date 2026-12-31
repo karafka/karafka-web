@@ -103,12 +103,12 @@ module Karafka
               # @param partitions [Array<Partition>] all partitions of the topic
               # @return [Symbol] the worst LSO risk state across the partitions, or `:active` when
               #   there are no partitions. Named `lso_risk_state` (via the stored hash) so the
-              #   `lso_risk_state_bg`/`lso_risk_state_badge` helpers work on it unchanged.
+              #   `lso_risk_state_badge` helper works on it unchanged.
               def worst_lso_risk_state(partitions)
                 partitions
                   .map(&:lso_risk_state)
                   # Ignore any unexpected state so we never crash and always return one of the known
-                  # states (the `lso_risk_state_bg`/`lso_risk_state_badge` helpers only accept
+                  # states (the `lso_risk_state_badge` helper only accepts
                   # those)
                   .select { |state| LSO_RISK_STATES_SEVERITY.key?(state) }
                   .max_by { |state| LSO_RISK_STATES_SEVERITY.fetch(state) } || :active

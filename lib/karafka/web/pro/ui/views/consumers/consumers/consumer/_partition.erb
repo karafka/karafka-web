@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<tr class="<%= lso_risk_state_bg(partition) %>">
+<tr class="<%= partition_row_state(partition, process: @process) %>">
   <td>
     <%= partition.id %>
   </td>
@@ -27,7 +27,7 @@
   </td>
   <td>
     <span class="badge <%= lag_trend_badge(partition.lag_hybrid_d) %>">
-      <%= partition.lag_hybrid_d %>
+      <%= number_with_delimiter partition.lag_hybrid_d %>
     </span>
   </td>
   <td>
@@ -55,6 +55,7 @@
   </td>
 
   <td class="options">
+    <%== details_button explorer_topics_path(topic.name, partition.id), title: 'Show in the Explorer' %>
     <%== partial(
       'consumers/consumers/consumer/partition_edit_options',
       locals: {

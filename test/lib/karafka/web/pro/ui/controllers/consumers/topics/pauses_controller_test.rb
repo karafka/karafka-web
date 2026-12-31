@@ -75,6 +75,7 @@ describe_current do
     context "when a process exists and is running" do
       it "expect to include relevant details" do
         assert_ok
+        assert_title("Pause Topic - #{consumer_group_id} - #{topic_name}")
         assert_body(consumer_group_id)
         assert_body(topic_name)
         assert_body("Pause Duration:")
@@ -266,6 +267,7 @@ describe_current do
     context "when a process exists and is running" do
       it "expect to include relevant details" do
         assert_ok
+        assert_title("Resume Topic - #{consumer_group_id} - #{topic_name}")
         assert_body(consumer_group_id)
         assert_body(topic_name)
         assert_body(card_detail)

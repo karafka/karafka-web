@@ -29,11 +29,11 @@
       <tbody>
         <tr>
           <td>Total Messages Checked</td>
-          <td><%= @search_details[:totals][:checked] %></td>
+          <td><%= number_with_delimiter @search_details[:totals][:checked] %></td>
         </tr>
         <tr>
           <td>Matches</td>
-          <td><%= @search_details[:totals][:matched] %></td>
+          <td><%= number_with_delimiter @search_details[:totals][:matched] %></td>
         </tr>
         <tr>
           <td>Search Time</td>
@@ -62,7 +62,7 @@
                 Partition <%= k %>
               </a>
             </td>
-            <td><%= v[:checked] %></td>
+            <td><%= number_with_delimiter v[:checked] %></td>
             <% if v[:first_message] %>
               <td>
                 <%== offset_with_label(@topic_id, k, v[:first_message].offset, explore: true) %>
@@ -81,7 +81,7 @@
                   %>
                 </span>
               </td>
-              <td><%= v[:matched] %></td>
+              <td><%= number_with_delimiter v[:matched] %></td>
             <% else %>
               <td>N/A</td>
               <td>N/A</td>

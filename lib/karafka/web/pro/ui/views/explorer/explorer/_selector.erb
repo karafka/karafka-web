@@ -20,7 +20,7 @@
 
 <p class="w-full">
   <label class="text-base-content/70">Partition:</label>
-  <select class="select select-bordered w-full max-w-xs select-sm ml-1" id="current-partition">
+  <select class="select w-full max-w-xs select-sm ml-1" id="current-partition">
     <%==
       each_partial(
         [nil] + @partitions_count.times.to_a,

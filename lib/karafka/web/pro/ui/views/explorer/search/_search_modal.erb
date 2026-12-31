@@ -52,20 +52,22 @@
       action="<%= explorer_path(@topic_id, 'search') %>"
     >
       <% if @errors.any? %>
-        <% alert_box_error('Please fix the following errors:') do %>
-          <ul class="list-disc list-inside">
-            <% @errors.each do |key, error| %>
-              <li><%= key %>: <%= error %></li>
-            <% end %>
-          </ul>
-        <% end %>
+        <div id="search-form-errors">
+          <% alert_box_error('Please fix the following errors:') do %>
+            <ul class="list-disc list-inside">
+              <% @errors.each do |key, error| %>
+                <li><%= key %>: <%= error %></li>
+              <% end %>
+            </ul>
+          <% end %>
+        </div>
       <% end %>
 
       <div class="flex items-center w-full">
         <label for="input-field" class="w-1/4 text-base-content/70">Matcher:</label>
 
         <select
-          class="w-3/4 block select select-bordered"
+          class="w-3/4 block select"
           id="matcher"
           name="search[matcher]"
           required
@@ -83,7 +85,7 @@
 
         <input
           type="text"
-          class="w-3/4 block input input-bordered"
+          class="w-3/4 block input"
           id="phrase"
           name="search[phrase]"
           value="<%= phrase %>"
@@ -97,7 +99,7 @@
         <label for="input-field" class="w-1/4 text-base-content/70">Partitions:</label>
 
         <select
-          class="w-3/4 h-auto min-h-fit block input input-bordered p-4"
+          class="w-3/4 h-auto min-h-fit block input p-4"
           id="partitions"
           name="search[partitions][]"
           multiple
@@ -128,19 +130,19 @@
             <input type="radio" class="radio" name="search[offset_type]" id="offset-value" value="offset" <%= 'checked' if offset_type == 'offset' %>>
             <span>Offset</span>
           </label>
-          <input type="number" value="<%= offset %>" class="input input-bordered mt-2" id="offset-input" name="search[offset]" min="0" disabled autocomplete="on">
+          <input type="number" value="<%= offset %>" class="input mt-2" id="offset-input" name="search[offset]" min="0" disabled autocomplete="on">
           <label class="flex items-center space-x-2">
             <input type="radio" class="radio" name="search[offset_type]" id="offset-timestamp" value="timestamp" <%= 'checked' if offset_type == 'timestamp' %>>
             <span>Timestamp (in ms)</span>
           </label>
-          <input type="number" value="<%= timestamp %>" class="input input-bordered mt-2" id="offset-timestamp-input" name="search[timestamp]" min="0" max="<%= ((Time.now.to_f + 60 * 60 * 24 * 31) * 1_000).to_i %>" disabled autocomplete="on">
+          <input type="number" value="<%= timestamp %>" class="input mt-2" id="offset-timestamp-input" name="search[timestamp]" min="0" max="<%= ((Time.now.to_f + 60 * 60 * 24 * 31) * 1_000).to_i %>" disabled autocomplete="on">
         </div>
       </div>
 
       <div class="flex items-center w-full">
         <label for="input-field" class="w-1/4 text-base-content/70">Messages:</label>
 
-        <select class="w-3/4 block select select-bordered" id="limit" name="search[limit]" required>
+        <select class="w-3/4 block select" id="limit" name="search[limit]" required>
           <% @limits.each do |available_limit| %>
             <option value="<%= available_limit %>" <%= 'selected' if limit == available_limit %>>
               <%= available_limit %>

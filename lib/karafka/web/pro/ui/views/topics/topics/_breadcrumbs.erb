@@ -27,7 +27,7 @@
 <% if action?(:new, :create) %>
   <li>
     <a href="<%= topics_path('new') %>">
-      Creating New Topic
+      Create Topic
     </a>
   </li>
 <% end %>
@@ -43,7 +43,7 @@
 <% if action?(:edit) %>
   <li>
     <a href="<%= topics_path(@topic.topic_name, 'delete') %>">
-      Removal Confirmation
+      Delete Topic
     </a>
   </li>
 <% end %>
