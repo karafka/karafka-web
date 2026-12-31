@@ -18,34 +18,26 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<div class="tab-container-wrapper">
-  <div class="tab-container">
-    <a
-      href="<%= health_consumer_group_path(@consumer_group.id, 'overview') %>"
-      class="custom-tab <%= nav_class(match: %r{/overview\z}) %>"
-    >
-      Overview
-    </a>
+<li>
+  <a href="<%= root_path('consumer_groups') %>">
+    Consumer Groups
+  </a>
+</li>
 
-    <a
-      href="<%= health_consumer_group_path(@consumer_group.id, 'members') %>"
-      class="custom-tab <%= nav_class(match: %r{/members\z}) %>"
-    >
-      Members (<%= @consumer_group.members.size %>)
-    </a>
+<li>
+  <a href="<%= consumer_group_path(@consumer_group_id) %>">
+    <%= @consumer_group_id %>
+  </a>
+</li>
 
-    <a
-      href="<%= health_consumer_group_path(@consumer_group.id, 'topics') %>"
-      class="custom-tab <%= nav_class(match: %r{/topics\z}) %>"
-    >
-      Topics
-    </a>
+<li>
+  <a href="<%= consumer_group_path(@consumer_group_id, 'topics') %>">
+    Topics
+  </a>
+</li>
 
-    <a
-      href="<%= health_consumer_group_path(@consumer_group.id, 'offsets') %>"
-      class="custom-tab <%= nav_class(match: %r{/offsets\z}) %>"
-    >
-      Committed Offsets
-    </a>
-  </div>
-</div>
+<li>
+  <a href="<%= consumer_group_offsets_deletion_path(@consumer_group_id, @topic_name) %>">
+    Delete Offsets
+  </a>
+</li>

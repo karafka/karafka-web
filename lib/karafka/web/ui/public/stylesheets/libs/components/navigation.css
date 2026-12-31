@@ -99,6 +99,35 @@
   @apply hidden;
 }
 
+/* A group of items (the nav_group helper), its title folds and unfolds them */
+@utility sidebar-nav-group-title {
+  @apply mt-4 px-2.5 py-1.5 text-sm font-medium text-base-content/50;
+}
+
+/* Keeps the look of a title instead of the hover and pressed fill of a menu item */
+.sidebar-nav-group > details > summary.sidebar-nav-group-title {
+  @apply cursor-pointer rounded-md hover:bg-transparent hover:text-base-content/80 active:bg-transparent active:text-base-content/80;
+}
+
+/* A folded group with the current page inside */
+.sidebar-nav-group > details.sidebar-nav-group-current:not([open]) > summary.sidebar-nav-group-title {
+  @apply text-base-content font-semibold;
+}
+
+/* Shown only for a folded group in the collapsed navigation, out of the flow to not affect the row */
+.sidebar-nav-group-icon {
+  @apply absolute left-2.5 top-1/2 hidden -translate-y-1/2 text-base-content/75 [&_svg]:size-5;
+}
+
+/* In line with the items outside of the groups */
+@utility sidebar-nav-group-items {
+  @apply ms-0 ps-0 before:hidden;
+}
+
+@utility sidebar-nav-divider {
+  @apply mx-2.5 mt-4 mb-2 h-px bg-base-300 opacity-100;
+}
+
 @utility btn-toggle-nav-collapsed {
   @apply hidden lg:flex items-center gap-2 mx-2 mt-3 px-2.5 py-2 rounded-md text-[0.8125rem] text-base-content/55 hover:bg-base-300/60 cursor-pointer;
 
@@ -135,7 +164,9 @@ html.nav-collapsed .nav-toggle-expand {
 
     /* The hidden labels must not widen the menu past the navigation */
     & .menu,
-    & .menu li {
+    & .menu li,
+    & .menu ul,
+    & .menu details {
       width: 100%;
       min-width: 0;
     }
@@ -154,6 +185,43 @@ html.nav-collapsed .nav-toggle-expand {
     & .sidebar-nav-logo,
     & .sidebar-nav-item-label {
       opacity: 0;
+    }
+
+    & .menu li.sidebar-nav-divider {
+      width: auto;
+    }
+
+    /* A title keeps its row and turns into a line, so the icons below it stay in place */
+    & .sidebar-nav-group-title {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    & .sidebar-nav-group-title::after {
+      display: none;
+    }
+
+    & details[open] > .sidebar-nav-group-title::before {
+      content: '';
+      position: absolute;
+      inset-inline: 0.625rem;
+      top: 50%;
+      border-top: 1px solid var(--color-base-300);
+    }
+
+    /* A folded group shows its icon instead, highlighted when the current page is inside */
+    & details:not([open]) > .sidebar-nav-group-title .sidebar-nav-group-icon {
+      display: flex;
+    }
+
+    & details.sidebar-nav-group-current:not([open]) > .sidebar-nav-group-title {
+      background-color: color-mix(in oklab, var(--color-base-300) 70%, transparent);
+    }
+
+    & details.sidebar-nav-group-current:not([open]) > .sidebar-nav-group-title .sidebar-nav-group-icon {
+      color: var(--color-primary);
     }
 
     & .branding-label {

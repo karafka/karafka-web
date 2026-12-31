@@ -33,7 +33,8 @@ module Karafka
     module Pro
       module Ui
         module Controllers
-          module Health
+          # Namespace for the controllers of the consumer groups views
+          module ConsumerGroups
             # Consumer groups of the whole cluster, including the ones the Web UI does not manage
             # or receive reports from. The list shows states only; details, members and committed
             # offsets with lags are loaded per group, each on its own page.

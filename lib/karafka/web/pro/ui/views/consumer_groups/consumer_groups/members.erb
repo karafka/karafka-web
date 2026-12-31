@@ -20,7 +20,7 @@
 
 <% view_title "Consumer group #{@consumer_group.id}" %>
 
-<%== partial 'health/consumer_groups/tabs' %>
+<%== partial 'consumer_groups/consumer_groups/tabs' %>
 
 <% if filtering? || !@members.empty? || params.current_page > 1 %>
   <div class="col-span-12 mb-3">
