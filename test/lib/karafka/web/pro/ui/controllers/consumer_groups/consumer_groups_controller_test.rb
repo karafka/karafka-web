@@ -426,6 +426,19 @@ describe_current do
       end
     end
 
+    context "when the group never committed an offset of a partition" do
+      it "expect to render the lag and the offset as not available" do
+        Karafka::Admin.stubs(:read_lags_with_offsets).returns(
+          group_id => { topic => { 0 => { lag: 8, offset: 2 }, 1 => { lag: -1, offset: -1 } } }
+        )
+        get "consumer_groups/#{group_id}/offsets"
+
+        assert_ok
+        assert_equal(2, body.scan(">N/A</span>").size)
+        refute_body("<td>-1</td>")
+      end
+    end
+
     context "when sorting the partitions by lag" do
       it "expect the rows in the lag order" do
         get "consumer_groups/#{group_id}/offsets?sort=lag+desc"

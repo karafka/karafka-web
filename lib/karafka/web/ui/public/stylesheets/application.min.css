@@ -7671,10 +7671,6 @@ table td.commands {
   width: 160px;
 }
 
-table td.commands-inline-3 {
-  width: 200px
-}
-
 .air-datepicker {
   --adp-font-family: var(--font-sans);
   --adp-background-color: var(--color-base-100);

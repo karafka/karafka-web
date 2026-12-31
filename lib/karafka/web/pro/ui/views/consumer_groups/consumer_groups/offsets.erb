@@ -60,8 +60,8 @@
                   <%= partition[:id] %>
                 </a>
               </td>
-              <td><%== partition[:lag] %></td>
-              <td><%== partition[:stored_offset] %></td>
+              <td><%== lag_with_label partition[:lag] %></td>
+              <td><%== offset_with_label partition[:topic_name], partition[:id], partition[:stored_offset] %></td>
               <td class="options">
                 <%==
                   details_button(

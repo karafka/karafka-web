@@ -33,12 +33,12 @@
 
   <td>
     <span class="badge <%= lag_trend_badge(details.lag_d) %>">
-      <%= details.lag_d %>
+      <%= number_with_delimiter details.lag_d %>
     </span>
   </td>
   <td>
     <span class="badge <%= lag_trend_badge(details.lag_stored_d) %>">
-      <%= details.lag_stored_d %>
+      <%= number_with_delimiter details.lag_stored_d %>
     </span>
   </td>
   <td>

@@ -48,7 +48,7 @@
       <span class="badge badge-secondary">N/A</span>
     <% else %>
       <span class="badge <%= lag_trend_badge(topic_stats.lag_hybrid_d) %>">
-        <%= topic_stats.lag_hybrid_d %>
+        <%= number_with_delimiter topic_stats.lag_hybrid_d %>
       </span>
     <% end %>
   </td>

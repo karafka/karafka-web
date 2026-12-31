@@ -66,6 +66,7 @@ describe_current do
 
       it do
         assert_ok
+        assert_match(%r{<h1 class="page-title[^"]*">\s*Recurring Tasks Schedule\s*</h1>}, body)
         assert_body(breadcrumbs)
         assert_body(not_operable)
         refute_body(pagination)
@@ -259,6 +260,8 @@ describe_current do
 
       it do
         assert_ok
+        assert_match(%r{<h1 class="page-title[^"]*">\s*Recurring Tasks Schedule \S+\s*</h1>}, body)
+        assert_match(%r{class="custom-tab[^"]*"\s*>\s*Schedule\s*</a>}, body)
         assert_body(breadcrumbs)
         assert_body("* * * * *")
         assert_body("*/2 * * *")
@@ -309,6 +312,7 @@ describe_current do
 
       it do
         assert_ok
+        assert_match(%r{<h1 class="page-title[^"]*">\s*Recurring Tasks Logs\s*</h1>}, body)
         assert_body(breadcrumbs)
         assert_body(no_logs)
         refute_body(pagination)

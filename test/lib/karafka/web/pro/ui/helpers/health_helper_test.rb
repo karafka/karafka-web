@@ -334,7 +334,7 @@ describe_current do
     it "keeps the fraction only for slow topics" do
       assert_equal("N/A", speed_label(nil))
       assert_equal("0.4 / s", speed_label(0.4))
-      assert_equal("1 235 / s", speed_label(1_234.6))
+      assert_equal("1\u00A0235 / s", speed_label(1_234.6))
     end
   end
 

@@ -42,9 +42,16 @@
 - [Enhancement] Show only the topics with the highest lag, longest LSO freezes and biggest growth on the Dashboard charts (Pro), so they stay readable with hundreds of topics.
 - [Enhancement] Add search and sorting to the consumer **Memberships** tab (Pro).
 - [Enhancement] Mark table rows that need attention in one way everywhere: with an amber or red line at their left edge. Cover also paused partitions on the consumer **Subscriptions** tab, consumer **Memberships**, the list of consumer groups, broker partitions, the replication tables and partitions without data.
+- [Enhancement] Name the thing on the page in the titles of the **Cluster** tabs, the recurring tasks and the errors, instead of only "Cluster", "Logs" or "Partition 0".
+- [Enhancement] Rename the recurring tasks **Schedules** tab to **Schedule** and title the scheduled messages page "Scheduled Messages", so the two are not mixed up (Pro).
+- [Enhancement] Move the **Resume All** and **Pause All** topic buttons of the Health **Overview** from the table header to above the table, like on the other pages (Pro).
+- [Enhancement] Add a button that opens the partition in the Explorer to the Health **Overview** and the consumer **Subscriptions** tab (Pro).
+- [Enhancement] Use the same colors for the same actions: resuming a partition is green like resuming a topic, and the seek command badge is blue like its button (Pro).
+- [Enhancement] Separate the thousands of lags, message counts and memory with a space everywhere. Offsets and ids stay as they are, so they can be copied.
 - [Enhancement] Keep the **Options** column of tables visible when a table is wider than the page.
 - [Enhancement] Show the same details icon button in all the tables with rows that lead to another page. Many of them, such as consumers, jobs, brokers, partitions, consumer groups and Health topics (Pro), had only a link on a name or a number.
 - [Change] Use the row line instead of a background for the LSO risk and do not mark disabled recurring tasks as a problem.
+- [Fix] Show the lag and the stored offset of partitions without a committed offset as N/A and not as `-1` in the per-topic **Cluster Lags** and the consumer group **Committed Offsets** (Pro).
 - [Fix] Do not list the same line twice in the charts tooltips.
 - [Enhancement] Add a **Trends** tab to the Health topic pages (Pro) with the lag, messages produced and consumed per second, pace and LSO freezes of the topic over time and an estimate of when it catches up.
 - [Change] Rename the light theme from `corporate` to `light`, as it now builds on the daisyUI `light` theme. A stored theme choice keeps working. Custom CSS that targets `[data-theme="corporate"]` needs to target `[data-theme="light"]`.

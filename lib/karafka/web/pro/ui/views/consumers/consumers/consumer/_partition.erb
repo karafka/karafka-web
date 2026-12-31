@@ -27,7 +27,7 @@
   </td>
   <td>
     <span class="badge <%= lag_trend_badge(partition.lag_hybrid_d) %>">
-      <%= partition.lag_hybrid_d %>
+      <%= number_with_delimiter partition.lag_hybrid_d %>
     </span>
   </td>
   <td>
@@ -55,6 +55,7 @@
   </td>
 
   <td class="options">
+    <%== details_button explorer_topics_path(topic.name, partition.id), title: 'Show in the Explorer' %>
     <%== partial(
       'consumers/consumers/consumer/partition_edit_options',
       locals: {
