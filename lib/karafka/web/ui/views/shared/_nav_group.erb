@@ -1,0 +1,16 @@
+<li class="sidebar-nav-group">
+  <details
+    data-nav-group="<%= title %>"
+    <% if current %>class="sidebar-nav-group-current"<% end %>
+    <% unless folded %>open<% end %>
+  >
+    <summary class="sidebar-nav-group-title">
+      <span class="sidebar-nav-group-icon"><%== icon(icon_name) %></span>
+      <span class="sidebar-nav-item-label"><%= title %></span>
+    </summary>
+
+    <ul class="sidebar-nav-group-items">
+      <%== items %>
+    </ul>
+  </details>
+</li>

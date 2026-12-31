@@ -56,6 +56,7 @@ describe_current do
       assert_body("cluster/acls\"")
       # The brokers filter selector exposes the columns actually displayed (node id + name)
       assert_body('value="id"')
+      assert_body(%(title="Details"))
       assert_body(">Node ID<")
       assert_body('value="name"')
     end

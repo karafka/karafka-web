@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<div class="card bg-base-100">
+<div class="card">
   <div class="card-body">
     <% form_path = topics_path(@topic.topic_name, 'distribution') %>
     <form class="space-y-4" method="post" action="<%= form_path %>" data-turbo="false">
@@ -37,7 +37,7 @@
           <input
             type="number"
             name="partition_count"
-            class="block input input-bordered w-full"
+            class="block input w-full"
             placeholder="Enter new partition count"
             value="<%= params.fetch(:partition_count, nil) %>"
             min="<%= @topic.partition_count + 1 %>"

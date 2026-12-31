@@ -20,7 +20,7 @@
 
 <% branding_cfg = Karafka::Web.config.ui.branding %>
 <% if branding_cfg.label %>
-  <div class="branding-label text-left mt-4 ml-6">
+  <div class="branding-label mx-4.5 mb-2">
     <%==
       public_send(
         :"badge_#{branding_cfg.type}",
@@ -29,7 +29,7 @@
     %>
   </div>
 
-  <div class="branding-mark text-left mt-4 ml-6">
+  <div class="branding-mark mb-2">
     <%==
       public_send(
         :"badge_#{branding_cfg.type}",

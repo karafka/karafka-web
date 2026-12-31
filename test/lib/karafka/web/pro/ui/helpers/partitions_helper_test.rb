@@ -59,14 +59,4 @@ describe_current do
     it { assert_equal("N/A", normalized_metric(-1)) }
     it { assert_equal("10", normalized_metric(10)) }
   end
-
-  describe "#lso_risk_state_bg" do
-    def details(state)
-      Struct.new(:lso_risk_state).new(state)
-    end
-
-    it { assert_equal("", lso_risk_state_bg(details(:active))) }
-    it { assert_equal("bg-warning bg-opacity-25", lso_risk_state_bg(details(:at_risk))) }
-    it { assert_equal("bg-error bg-opacity-25", lso_risk_state_bg(details(:stopped))) }
-  end
 end

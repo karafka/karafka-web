@@ -27,4 +27,7 @@
   <td><%= partition[:low] %></td>
   <td><%= partition[:high] %></td>
   <td><%= partition[:diff] %></td>
+  <td class="options">
+    <%== details_button explorer_topics_path(@topic[:topic_name], partition[:partition_id]), title: 'Show in the Explorer' %>
+  </td>
 </tr>

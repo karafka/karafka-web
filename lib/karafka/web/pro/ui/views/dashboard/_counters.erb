@@ -18,26 +18,26 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<div id="refreshable" class="col-span-12 mb-10">
-  <div class="card bg-base-100 border border-base-300 rounded-md">
+<div id="refreshable" class="col-span-12 mb-6">
+  <div class="card">
     <div class="card-body p-2 text-sm">
       <div class="w-full">
         <ul class="list-none grid grid-cols-2 md:grid-cols-3 lg:grid-cols-9 text-center gap-4 mb-0 mt-0">
           <li class="p-1">
-            <div class="count mb-1 text-md">
+            <div class="count mb-1">
               <%= number_with_delimiter @counters.messages, ' ' %>
             </div>
             <div class="desc text-base-content/70">Messages</div>
           </li>
           <li class="p-1">
-            <div class="count mb-1 text-md">
+            <div class="count mb-1">
               <%= number_with_delimiter @counters.batches, ' ' %>
             </div>
             <div class="desc text-base-content/70">Batches</div>
           </li>
           <li class="p-1">
             <a href="<%= root_path('jobs/running') %>" class="hover:text-primary">
-              <div class="count mb-1 text-md">
+              <div class="count mb-1">
                 <%= number_with_delimiter @counters.jobs, ' ' %>
               </div>
               <div class="desc text-base-content/70">Jobs</div>
@@ -45,7 +45,7 @@
           </li>
           <li class="p-1">
             <a href="<%= health_topics_by_lag_path %>" class="hover:text-primary">
-              <div class="count mb-1 text-md">
+              <div class="count mb-1">
                 <%= number_with_delimiter @counters.lag_hybrid, ' ' %>
               </div>
               <div class="desc text-base-content/70">Total lag</div>
@@ -53,7 +53,7 @@
           </li>
           <li class="p-1">
             <a href="<%= root_path('jobs/running') %>" class="hover:text-primary">
-              <div class="count mb-1 text-md">
+              <div class="count mb-1">
                 <%= number_with_delimiter @counters.busy, ' ' %>
               </div>
               <div class="desc text-base-content/70">Running</div>
@@ -61,7 +61,7 @@
           </li>
           <li class="p-1">
             <a href="<%= root_path('jobs/pending') %>" class="hover:text-primary">
-              <div class="count mb-1 text-md">
+              <div class="count mb-1">
                 <%= number_with_delimiter @counters.pending, ' ' %>
               </div>
               <div class="desc text-base-content/70">Pending</div>
@@ -69,21 +69,21 @@
           </li>
           <li class="p-1">
             <a href="<%= root_path('errors') %>" class="hover:text-primary">
-              <div class="count mb-1 text-md">
+              <div class="count mb-1">
                 <%= number_with_delimiter @counters.errors, ' ' %>
               </div>
               <div class="desc text-base-content/70">Errors</div>
             </a>
           </li>
           <li class="p-1">
-            <div class="count mb-1 text-md">
+            <div class="count mb-1">
               <%= number_with_delimiter @counters.retries, ' ' %>
             </div>
             <div class="desc text-base-content/70">Retries</div>
           </li>
           <li class="p-1">
             <a href="<%= root_path('dead_letter_queues') %>" class="hover:text-primary">
-              <div class="count mb-1 text-md">
+              <div class="count mb-1">
                 <%= number_with_delimiter @counters.dead, ' ' %>
               </div>
               <div class="desc text-base-content/70">Dead</div>

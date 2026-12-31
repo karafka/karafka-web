@@ -134,6 +134,8 @@ describe_current do
       it "expect the topic and its by lag links to render the topic of that group" do
         assert_ok
 
+        assert_body(%(title="Details"))
+
         ["#{topic_path}/overview", "#{topic_path}/overview?sort=lag_hybrid+desc"].each do |path|
           assert_body(%(href="#{path}"))
 
@@ -186,6 +188,7 @@ describe_current do
         # The top-level tabs are limited to Topics and Cluster Lags
         assert_body("health/topics")
         assert_body("health/cluster_lags")
+        refute_body(%(href="/health/consumer_groups"))
       end
     end
 
@@ -690,7 +693,6 @@ describe_current do
 
         it "expect the deletion to be on the consumer group topics page, not here" do
           assert_ok
-          refute_body('<th class="options">Options</th>')
           refute_body("/delete")
         end
       end
@@ -702,7 +704,7 @@ describe_current do
 
       it "expect each consumer group to link to its cluster consumer group page" do
         assert_ok
-        assert_body("health/consumer_groups/example_app6_app")
+        assert_body('href="/consumer_groups/example_app6_app/overview"')
       end
 
       it "expect the max lag to name the hot partition and link to partitions sorted by lag" do

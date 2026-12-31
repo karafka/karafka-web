@@ -28,6 +28,13 @@
     </a>
 
     <a
+      href="<%= health_topic_path(@consumer_group_id, @topic_name, 'trends') %>"
+      class="custom-tab <%= nav_class(match: %r{/trends\z}) %>"
+    >
+      <%= health_lens_label(:trends) %>
+    </a>
+
+    <a
       href="<%= health_topic_path(@consumer_group_id, @topic_name, 'lags') %>"
       class="custom-tab <%= nav_class(match: %r{/lags\z}) %>"
     >

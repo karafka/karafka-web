@@ -70,7 +70,7 @@ describe_current do
     it do
       assert_ok
       refute_body(breadcrumbs)
-      assert_body(only_pro_feature)
+      assert_body("Available in Karafka Pro")
       assert_body("Pace")
       assert_body("Batches")
       assert_body("Jobs")
@@ -80,6 +80,10 @@ describe_current do
       assert_body("RSS")
       assert_body("Concurrency")
       assert_body("Data transfers")
+      # The total goes first, so it is always in the legend
+      assert_body("{&quot;total sum&quot;:")
+      assert_body("Throughput")
+      assert_body("Resources")
       assert_body('id="refreshable"')
       assert_body('<div id="refreshable" class="col-span-12 mb-10">')
     end
@@ -101,7 +105,7 @@ describe_current do
     it do
       assert_ok
       refute_body(breadcrumbs)
-      assert_body(only_pro_feature)
+      assert_body("Available in Karafka Pro")
       assert_body("Pace")
       assert_body("Batches")
       assert_body("Jobs")

@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<tr class="<%= task.enabled? ? '' : 'status-row-warning text-muted' %>">
+<tr class="<%= 'text-muted' unless task.enabled? %>">
   <td>
       <%= task.id %>
   </td>
@@ -27,7 +27,7 @@
     <% if task.enabled? %>
       <%== badge_success('Enabled') %>
     <% else %>
-      <%== badge_warning('Disabled') %>
+      <%== badge_secondary('Disabled') %>
     <% end %>
   </td>
 

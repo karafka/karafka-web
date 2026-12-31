@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<tr class="<%= lso_risk_state_bg(partition) %>">
+<tr class="<%= partition_row_state(partition, process: @process) %>">
   <td>
     <%= partition.id %>
   </td>
