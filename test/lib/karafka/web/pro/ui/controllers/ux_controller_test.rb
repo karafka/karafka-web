@@ -37,6 +37,8 @@ describe_current do
     it do
       assert_ok
       assert_body(breadcrumbs)
+      assert_equal(2, body.scan('<section class="chart-panel">').size)
+      refute_body("commands-inline-3")
     end
   end
 

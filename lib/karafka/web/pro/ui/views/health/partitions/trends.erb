@@ -37,11 +37,11 @@
   <div id="refreshable" class="card mb-6">
     <ul class="grid grid-cols-2 gap-4 lg:grid-cols-5 p-3 text-center text-sm">
       <li>
-        <div class="mb-1"><%= number_with_delimiter @charts.current_lag, ' ' %></div>
+        <div class="mb-1"><%= number_with_delimiter @charts.current_lag %></div>
         <div class="text-base-content/70">Current lag</div>
       </li>
       <li>
-        <div class="mb-1"><%= number_with_delimiter @charts.highest_lag, ' ' %></div>
+        <div class="mb-1"><%= number_with_delimiter @charts.highest_lag %></div>
         <div class="text-base-content/70">Highest lag</div>
       </li>
       <li>

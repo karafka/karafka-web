@@ -35,8 +35,8 @@
     <% partitions.each do |partition| %>
       <tr class="<%= row_state(lag_severity(partition[:lag])) %>">
         <td><%= partition[:id] %></td>
-        <td><%== partition[:lag] %></td>
-        <td><%== partition[:stored_offset] %></td>
+        <td><%== lag_with_label partition[:lag] %></td>
+        <td><%== offset_with_label topic_name, partition[:id], partition[:stored_offset] %></td>
       </tr>
     <% end %>
   </tbody>

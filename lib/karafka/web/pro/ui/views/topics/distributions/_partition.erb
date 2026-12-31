@@ -24,7 +24,7 @@
       <%= partition.partition_id %>
     </a>
   </td>
-  <td><%= partition.count %></td>
+  <td><%= number_with_delimiter partition.count %></td>
   <td><%= partition.share %>%</td>
   <td><%= partition.diff.round(2) %>%</td>
   <td class="options">

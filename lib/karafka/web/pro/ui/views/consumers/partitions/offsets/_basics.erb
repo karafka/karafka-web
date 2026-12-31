@@ -65,7 +65,7 @@
       <li>
         Lag:
 
-        <%== badge_secondary(normalized_metric(@partition_stats.lag_hybrid)) %>
+        <%== badge_secondary(number_with_delimiter(normalized_metric(@partition_stats.lag_hybrid))) %>
       </li>
     </ul>
   </div>

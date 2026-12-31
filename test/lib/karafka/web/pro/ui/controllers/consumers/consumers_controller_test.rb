@@ -760,6 +760,11 @@ describe_current do
         refute_body("sort=lso_risk_state")
       end
 
+      it "expect each partition to link to the Explorer" do
+        assert_body('title="Show in the Explorer"')
+        assert_body("explorer/topics/default/0\"")
+      end
+
       it "expect the other sortable columns to keep their sort links" do
         assert_body("sort=id+desc")
         assert_body("sort=lag_hybrid+desc")

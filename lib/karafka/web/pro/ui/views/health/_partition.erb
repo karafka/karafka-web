@@ -53,6 +53,7 @@
     <% end %>
   </td>
   <td class="options">
+    <%== details_button explorer_topics_path(topic_name, partition_id), title: 'Show in the Explorer' %>
     <%== partial(
       'consumers/consumers/consumer/partition_edit_options',
       locals: {

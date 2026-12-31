@@ -92,7 +92,7 @@ module Karafka
 
               speed = speed.round if speed >= 10
 
-              "#{number_with_delimiter(speed, " ")} / s"
+              "#{number_with_delimiter(speed)} / s"
             end
 
             # @param catch_up [Integer, Symbol, nil] seconds, `:up_to_date`, `:never` or nil when

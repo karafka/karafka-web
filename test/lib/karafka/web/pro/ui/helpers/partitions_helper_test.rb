@@ -32,6 +32,7 @@ describe_current do
   include Karafka::Web::Ui::Helpers::PartitionsHelper
   include Karafka::Web::Pro::Ui::Helpers::PathsHelper
   include described_class
+  include Karafka::Web::Ui::Helpers::FormattingHelper
 
   # PathsHelper#root_path is mixed into the app at runtime; stub it here
   def root_path(*args)
