@@ -113,7 +113,7 @@
 - [Fix] Accept partition and topic commands only in processes that own the partition or topic in the command's consumer group, so other processes no longer show them as accepted and later as `rebalance_rejected` or with no result (Pro).
 - [Fix] Stop the Status page and the Health, pause and offset pages (Pro) from failing with a 500 when a consumer group starts or stops reporting while the page loads.
 - [Fix] Remove the non-functional sort link from the LSO column on the consumer subscriptions page (Pro).
-- [Fix] Skip a commands topic request whose payload is a tombstone, does not deserialize or is not a hash, or whose matchers is not a hash, instead of raising on it, so such a message no longer stalls command handling in the process (Pro).
+- [Fix] Skip a commands topic request whose payload is a tombstone, does not deserialize or is not a hash, or whose `matchers` is not a hash, instead of raising on it, so such a message no longer stalls command handling in the process (Pro).
 - [Fix] Report a validation error instead of raising `NoMethodError` when an Explorer search matcher is not a class (Pro).
 - [Fix] Show the lag trend of a partition as `0` instead of a jump by about its whole lag when its lag was not known in the previous report, also in the Health topic trend (Pro).
 - [Fix] Keep showing the processes that still report when the process materializing the Web UI state dies without a shutdown, instead of none until another process takes over.
