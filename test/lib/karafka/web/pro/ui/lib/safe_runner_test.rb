@@ -44,6 +44,14 @@ describe_current do
 
         assert(safe_runner.success?)
       end
+
+      it "counts the allocations" do
+        skip if RUBY_ENGINE == "jruby"
+
+        safe_runner.call
+
+        assert_kind_of(Integer, safe_runner.allocations)
+      end
     end
 
     context "when the block raises an error" do

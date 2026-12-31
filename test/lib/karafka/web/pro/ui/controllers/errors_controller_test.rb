@@ -334,6 +334,7 @@ describe_current do
 
       it do
         assert_ok
+        assert_match(%r{<h1 class="page-title[^"]*">\s*Errors in partition 1\s*</h1>}, body)
         assert_body(no_errors)
         assert_body(breadcrumbs)
         refute_body(pagination)
@@ -462,6 +463,7 @@ describe_current do
 
       it "renders the empty-offset placeholder instead of 500-ing" do
         assert_ok
+        assert_match(%r{<h1 class="page-title[^"]*">\s*Error at offset 0\s*</h1>}, body)
         assert_body("not a valid Karafka error report")
       end
     end

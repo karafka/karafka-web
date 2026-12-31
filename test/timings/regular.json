@@ -1,4 +1,5 @@
 {
+  "test/lib/karafka/web/ui/conventions_test.rb": 0.05,
   "test/lib/karafka/web/ui/models/metrics/aggregated_test.rb": 3.0,
   "test/lib/karafka/web/ui/models/status_test.rb": 135.926,
   "test/lib/karafka/web/ui/controllers/cluster_controller_test.rb": 125.172,
@@ -60,6 +61,7 @@
   "test/lib/karafka/web/ui/helpers/tailwind_helper_test.rb": 0.02,
   "test/lib/karafka/web/ui/helpers/formatting_helper_test.rb": 0.042,
   "test/lib/karafka/web/ui/helpers/partitions_helper_test.rb": 0.042,
+  "test/lib/karafka/web/ui/helpers/row_states_helper_test.rb": 0.01,
   "test/lib/karafka/web/processing/consumers/schema_manager_test.rb": 0.039,
   "test/lib/karafka/web/ui/lib/paginations/base_test.rb": 0.038,
   "test/lib/karafka/web/tracking/contracts/error_test.rb": 0.037,

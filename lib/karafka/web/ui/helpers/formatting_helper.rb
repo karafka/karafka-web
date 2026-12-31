@@ -30,11 +30,18 @@ module Karafka
             end
           end
 
-          # Converts number to a more friendly delimiter based version
+          # Space between the thousands. A non-breaking one, so numbers do not wrap in narrow cells
+          NUMBER_DELIMITER = "\u00A0"
+
+          private_constant :NUMBER_DELIMITER
+
+          # Converts number to a more friendly delimiter based version. Meant for amounts, such as
+          # a lag or a number of messages. Offsets and ids stay as they are, so they can be copied.
+          #
           # @param number [Numeric]
-          # @param delimiter [String] delimiter (comma by default)
+          # @param delimiter [String] delimiter (non-breaking space by default)
           # @return [String] number with delimiter
-          def number_with_delimiter(number, delimiter = ",")
+          def number_with_delimiter(number, delimiter = NUMBER_DELIMITER)
             return "" unless number
 
             parts = number.to_s.to_str.split(".")

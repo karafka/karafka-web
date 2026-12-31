@@ -69,6 +69,7 @@ describe_current do
         assert_ok
         assert_body("2023-08-01T09:47:51")
         assert_body("ActiveJob::Consumer")
+        assert_body(%(title="Process details"))
         assert_body(breadcrumbs)
         refute_body(pagination)
       end
@@ -163,7 +164,7 @@ describe_current do
           assert_body("shinra:1:1")
           assert_body("shinra:11:11")
           assert_body("shinra:12:12")
-          assert_equal(50, body.scan("shinra:").size)
+          assert_equal(75, body.scan("shinra:").size)
         end
 
         context "when sorted" do
@@ -194,7 +195,7 @@ describe_current do
           assert_body("shinra:1:1")
           assert_body("shinra:11:11")
           assert_body("shinra:12:12")
-          assert_equal(50, body.scan("shinra:").size)
+          assert_equal(75, body.scan("shinra:").size)
         end
       end
 
@@ -208,7 +209,7 @@ describe_current do
           assert_body("shinra:34:34")
           assert_body("shinra:35:35")
           assert_body("shinra:35:35")
-          assert_equal(50, body.scan("shinra:").size)
+          assert_equal(75, body.scan("shinra:").size)
         end
       end
 
@@ -382,7 +383,7 @@ describe_current do
           assert_body("shinra:1:1")
           assert_body("shinra:11:11")
           assert_body("shinra:12:12")
-          assert_equal(50, body.scan("shinra:").size)
+          assert_equal(75, body.scan("shinra:").size)
         end
       end
 
@@ -407,7 +408,7 @@ describe_current do
           assert_body("shinra:1:1")
           assert_body("shinra:11:11")
           assert_body("shinra:12:12")
-          assert_equal(50, body.scan("shinra:").size)
+          assert_equal(75, body.scan("shinra:").size)
         end
       end
 
@@ -421,7 +422,7 @@ describe_current do
           assert_body("shinra:34:34")
           assert_body("shinra:35:35")
           assert_body("shinra:35:35")
-          assert_equal(50, body.scan("shinra:").size)
+          assert_equal(75, body.scan("shinra:").size)
         end
       end
 

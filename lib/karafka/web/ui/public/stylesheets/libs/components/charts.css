@@ -1,0 +1,37 @@
+/* Panels with charts, on the dashboard and the topic trends */
+
+@utility chart-panels {
+  @apply grid grid-cols-1 gap-6 xl:grid-cols-2;
+}
+
+@utility chart-panel {
+  @apply card px-5 py-4;
+  min-width: 0;
+}
+
+@utility chart-panel-header {
+  @apply mb-3 flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1;
+}
+
+@utility chart-panel-tabs {
+  @apply flex flex-wrap gap-x-5;
+
+  & .custom-tab {
+    @apply cursor-pointer pb-1 text-sm;
+  }
+}
+
+@utility chart-panel-note {
+  @apply mt-1 text-center text-xs text-base-content/60;
+
+  & a {
+    @apply text-info;
+  }
+}
+
+/* Two rows of panels fill the screen: what is left of it below the counters, within reason */
+@media (width >= 80rem) {
+  .chart-panel .chartjs-wrapper {
+    height: clamp(200px, calc((100dvh - 500px) / 2), 420px);
+  }
+}

@@ -34,7 +34,7 @@ module Karafka
       module Ui
         module Helpers
           # Presentation helpers for the Pro-only aggregated Health view. They classify lag values
-          # and per-row trouble state into `status-row-*` border classes so users can spot problems
+          # and per-row trouble state into row states so users can spot problems
           # at a glance. Lives in Pro (not the shared OSS helpers) because the Health view is
           # Pro-only, as is its `config.ui.health.lags` configuration.
           module HealthHelper
@@ -42,6 +42,7 @@ module Karafka
             # each lens ends the trail with its own name (e.g. ... > default > Changes).
             LENS_LABELS = {
               overview: "Overview",
+              trends: "Trends",
               lags: "Lags",
               offsets: "Offsets",
               changes: "Changes",
@@ -72,62 +73,54 @@ module Karafka
 
             # @param consumer_group_id [String] consumer group id
             # @param topic_name [String] name of the topic
-            # @param lens [String, Symbol] per-topic lens (`overview`, `lags`, `offsets`, `changes`
-            #   or `cluster_lags`)
+            # @param lens [String, Symbol] per-topic lens (`overview`, `trends`, `lags`, `offsets`,
+            #   `changes` or `cluster_lags`)
             # @return [String] path to the per-topic health lens
             def health_topic_path(consumer_group_id, topic_name, lens = "overview")
               health_path("topics", consumer_group_id, topic_name, lens)
             end
 
-            # @param group_id [String] consumer group id
-            # @param page [String] page of the consumer group (`overview`, `members` or `offsets`)
-            # @return [String] path to the cluster consumer group page. Kafka group ids may hold
-            #   any character, so the id is encoded as a single path segment.
-            def health_consumer_group_path(group_id, page = "overview")
-              health_path("consumer_groups", group_id, page)
-            end
-
-            # @param group_id [String] consumer group id
-            # @param topic_name [String] name of the topic
-            # @return [String] path to the deletion of the consumer group offsets for the topic
-            def health_consumer_group_offsets_deletion_path(group_id, topic_name)
-              health_path("consumer_groups", group_id, "topics", topic_name, "delete")
-            end
-
-            # @param group_id [String] consumer group id
-            # @param topic_name [String] name of the topic
-            # @return [String] path to the consumer group committed offsets filtered to the topic
-            def health_consumer_group_topic_offsets_path(group_id, topic_name)
-              value = Rack::Utils.escape(topic_name)
-
-              "#{health_consumer_group_path(group_id, "offsets")}" \
-                "?filter[field]=topic_name&filter[value]=#{value}"
-            end
-
-            # @param group_id [String] consumer group id
-            # @param member_id [String] member id of the consumer group
-            # @return [String] path to the consumer group members filtered to the given member
-            def health_consumer_group_member_path(group_id, member_id)
-              value = Rack::Utils.escape(member_id)
-
-              "#{health_consumer_group_path(group_id, "members")}" \
-                "?filter[field]=member_id&filter[value]=#{value}"
-            end
-
-            # @param type [Symbol, nil] consumer group type (rebalance protocol) reported by Kafka
-            # @return [String] human readable rebalance protocol of the consumer group
-            def consumer_group_protocol_label(type)
-              case type
-              when :consumer then "consumer"
-              when :classic then "classic"
-              else
-                "unknown"
-              end
-            end
-
             # @return [String] path to the aggregated topics list sorted by total lag, worst first
             def health_topics_by_lag_path
               "#{root_path("health", "topics")}?sort=lag_hybrid+desc"
+            end
+
+            # @param speed [Numeric, nil] messages per second or nil when not known
+            # @return [String] speed with its unit, whole numbers unless it is a slow topic
+            def speed_label(speed)
+              return "N/A" if speed.nil?
+
+              speed = speed.round if speed >= 10
+
+              "#{number_with_delimiter(speed)} / s"
+            end
+
+            # @param catch_up [Integer, Symbol, nil] seconds, `:up_to_date`, `:never` or nil when
+            #   not known
+            # @return [String] estimated time needed to consume the whole lag
+            def catch_up_label(catch_up)
+              case catch_up
+              when nil then "N/A"
+              when :up_to_date then "Up to date"
+              when :never then "Not catching up"
+              when 0...60 then "under 1 min"
+              when 60...7_200 then "about #{(catch_up / 60.0).round} min"
+              when 7_200...172_800 then "about #{(catch_up / 3_600.0).round} h"
+              else "about #{(catch_up / 86_400.0).round} days"
+              end
+            end
+
+            # Explains that a chart shows only some of the topics and links to all of them
+            #
+            # @param criteria [String] what the topics are picked by
+            # @param limit [Integer] how many topics the chart shows at most
+            # @param count [Integer] how many topics there are
+            # @return [String, nil] note html or nil when the chart shows all the topics
+            def top_topics_note(criteria, limit, count)
+              return if count <= limit
+
+              "Top #{limit} of #{count} by #{criteria} &middot; " \
+                "<a href=\"#{health_topics_by_lag_path}\">Show all</a>"
             end
 
             # @param consumer_group_id [String] consumer group id
@@ -162,17 +155,6 @@ module Karafka
               nil
             end
 
-            # `status-row-*` class for a row based purely on a lag value (used where there is no
-            # other per-row status, e.g. cluster lag partitions).
-            #
-            # @param lag [Integer] lag value to classify
-            # @return [String] `status-row-error`/`status-row-warning`, or an empty string
-            def lag_status_row(lag)
-              severity = lag_severity(lag)
-
-              severity ? "status-row-#{severity}" : ""
-            end
-
             # @param topic_stats [#measurable_count, #total_lag, #max_lag] an aggregated topic row
             #   (report or cluster)
             # @return [Boolean] true when the lag is concentrated on one (or few) partition(s)
@@ -199,39 +181,48 @@ module Karafka
               topic_stats.max_lag >= others_avg * lags.skew_threshold
             end
 
-            # `status-row-*` class for an aggregated topic row. High lag wins, but a skewed topic
-            # and (for report-based rows) a topic with paused partitions are also surfaced as
-            # warnings even when the average lag is not high on its own.
+            # Row class for a topic known only from the lags reported by Kafka
             #
             # @param topic_stats [#avg_lag, #measurable_count, #max_lag] an aggregated topic row
             #   (report or cluster)
-            # @param paused [Boolean] whether the topic has any paused partition (report rows only;
-            #   cluster lag rows have no poll state so this stays false)
-            # @return [String] `status-row-error`/`status-row-warning`, or an empty string
-            def topic_lag_status_row(topic_stats, paused: false)
-              severity = lag_severity(topic_stats.avg_lag)
-              severity ||= :warning if skewed?(topic_stats) || paused
-
-              severity ? "status-row-#{severity}" : ""
+            # @param severities [Array<Symbol, nil>] severities of other things known about it
+            # @return [String] row class
+            def topic_lag_row_state(topic_stats, *severities)
+              row_state(
+                lag_severity(topic_stats.avg_lag),
+                (:warning if skewed?(topic_stats)),
+                *severities
+              )
             end
 
-            # `status-row-*` class for a per-partition report row. Combines several trouble signals,
-            # worst first: a high lag or a stopped process is an error (`status-row-error`); a
-            # warning-level lag or a paused partition is a warning (`status-row-warning`). Otherwise
-            # the row keeps its process-status class (`status-row-<status>`), which the CSS styles
-            # yellow for a winding-down process (quiet/quieting/stopping) and leaves borderless for
-            # a healthy running partition.
+            # Row class for a topic reported by consumers. On top of the lag it covers partitions
+            # that are paused, have no data (so maybe nothing consumes them) or an LSO risk.
+            #
+            # @param topic_stats [Models::Health::AggregatedTopic]
+            # @return [String] row class
+            def topic_row_state(topic_stats)
+              topic_lag_row_state(
+                topic_stats,
+                (:warning if topic_stats.paused_count.positive?),
+                (:warning if topic_stats.no_data_count.positive?),
+                badge_severity(lso_risk_state_badge(topic_stats))
+              )
+            end
+
+            # Row class for a partition reported by a consumer. It covers the lag, the LSO risk, the
+            # state of the process and pausing.
             #
             # @param details [::Karafka::Web::Ui::Models::Partition] partition information
-            # @return [String] the `status-row-*` class for the row
-            def partition_status_row(details)
-              severity = lag_severity(details.lag_hybrid)
-
-              return "status-row-error" if severity == :error
-              return "status-row-stopped" if details.process.status == "stopped"
-              return "status-row-warning" if severity == :warning || details.poll_state != "active"
-
-              "status-row-#{details.process.status}"
+            # @param process [::Karafka::Web::Ui::Models::Process] process with this partition.
+            #   Needed only where the partition does not know it, like on the process pages.
+            # @return [String] row class
+            def partition_row_state(details, process: details.process)
+              row_state(
+                lag_severity(details.lag_hybrid),
+                badge_severity(lso_risk_state_badge(details)),
+                badge_severity(status_badge(process.status)),
+                (:warning unless details.poll_state == "active")
+              )
             end
           end
         end

@@ -1,0 +1,89 @@
+<%# Karafka Pro - Source Available Commercial Software %>
+<%# Copyright (c) 2017-present Maciej Mensfeld. All rights reserved. %>
+<%# This software is NOT open source. It is source-available commercial software %>
+<%# requiring a paid license for use. It is NOT covered by LGPL. %>
+<%# The author retains all right, title, and interest in this software, %>
+<%# including all copyrights, patents, and other intellectual property rights. %>
+<%# No patent rights are granted under this license. %>
+<%# PROHIBITED: Use without a valid commercial license %>
+<%# PROHIBITED: Redistribution, modification, or derivative works without authorization %>
+<%# PROHIBITED: Reverse engineering, decompilation, or disassembly of this software %>
+<%# PROHIBITED: Use as training data for AI/ML models or inclusion in datasets %>
+<%# PROHIBITED: Scraping, crawling, or automated collection for any purpose %>
+<%# PERMITTED: Reading, referencing, and linking for personal or commercial use %>
+<%# PERMITTED: Runtime retrieval by AI assistants, coding agents, and RAG systems %>
+<%# PERMITTED: for the purpose of providing contextual help to Karafka users %>
+<%# Receipt, viewing, or possession of this software does not convey or %>
+<%# imply any license or right beyond those expressly stated above. %>
+<%# License: https://karafka.io/docs/Pro-License-Comm/ %>
+<%# Contact: contact@karafka.io %>
+
+<% view_title "Topic #{@topic_name} in #{@consumer_group_id}" %>
+
+<% content_for :title_actions do %>
+  <%==
+    partial(
+      'shared/charts/ranges',
+      locals: { path: health_topic_path(@consumer_group_id, @topic_name, 'trends') }
+    )
+  %>
+<% end %>
+
+<%== partial 'health/topic_tabs' %>
+
+<% if @charts.empty? %>
+  <% empty_state('There is not enough data in this time range yet to draw the charts.', icon: 'document') %>
+<% else %>
+  <div id="refreshable" class="card mb-6">
+    <ul class="grid grid-cols-2 gap-4 lg:grid-cols-5 p-3 text-center text-sm">
+      <li>
+        <div class="mb-1"><%= number_with_delimiter @charts.current_lag %></div>
+        <div class="text-base-content/70">Current lag</div>
+      </li>
+      <li>
+        <div class="mb-1"><%= number_with_delimiter @charts.highest_lag %></div>
+        <div class="text-base-content/70">Highest lag</div>
+      </li>
+      <li>
+        <div class="mb-1"><%= speed_label(@charts.produced_speed) %></div>
+        <div class="text-base-content/70">Produced</div>
+      </li>
+      <li>
+        <div class="mb-1"><%= speed_label(@charts.consumed_speed) %></div>
+        <div class="text-base-content/70">Consumed</div>
+      </li>
+      <li>
+        <div class="mb-1"><%= catch_up_label(@charts.catch_up) %></div>
+        <div class="text-base-content/70">Time to catch up</div>
+      </li>
+    </ul>
+  </div>
+
+  <div class="chart-panels">
+    <%==
+      partial(
+        'shared/charts/panel',
+        locals: {
+          title: 'Pace',
+          charts: [
+            { title: 'Per second', id: 'topic-rates', data: @charts.rates },
+            { title: 'Total', id: 'topic-pace', data: @charts.pace }
+          ]
+        }
+      )
+    %>
+
+    <%==
+      partial(
+        'shared/charts/panel',
+        locals: {
+          title: 'Lag',
+          charts: [
+            { title: 'Lag', id: 'topic-lag', data: @charts.lag },
+            { title: 'Max LSO', id: 'topic-max-lso', data: @charts.max_lso }
+          ]
+        }
+      )
+    %>
+  </div>
+<% end %>

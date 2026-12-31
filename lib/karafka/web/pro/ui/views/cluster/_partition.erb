@@ -20,7 +20,7 @@
 
 <% topic = partition[:topic] %>
 
-<tr>
+<tr class="<%= replication_row_state(partition) %>">
   <td>
     <a href="<%= explorer_topics_path(topic[:topic_name]) %>">
       <%= topic[:topic_name] %>
@@ -39,5 +39,8 @@
   </td>
   <td>
     <%== partition_in_sync_brokers(partition, link: true) %>
+  </td>
+  <td class="options">
+    <%== details_button explorer_topics_path(topic[:topic_name], partition[:partition_id]), title: 'Show in the Explorer' %>
   </td>
 </tr>

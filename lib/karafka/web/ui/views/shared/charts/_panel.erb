@@ -1,0 +1,54 @@
+<%#
+  Box with charts, behind tabs when there are many
+
+  Required locals:
+    - title: Title of the panel
+    - charts: Array of hashes with the :title, :id and :data of each chart, and optionally its
+      :label_type_y, :note (html shown below the chart) and :disabled (only a tab, for features
+      available in Pro)
+%>
+
+<% tabs = charts.size > 1 %>
+
+<section class="chart-panel">
+  <div class="chart-panel-header">
+    <h2 class="h2 mb-0"><%= title %></h2>
+
+    <% if tabs %>
+      <div class="chart-panel-tabs inline-tabs">
+        <% charts.each_with_index do |chart, index| %>
+          <%==
+            partial(
+              'shared/tab_nav',
+              locals: {
+                title: chart[:title],
+                id: chart[:id],
+                active: index.zero?,
+                disabled: chart[:disabled]
+              }
+            )
+          %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <% charts.reject { |chart| chart[:disabled] }.each do |chart| %>
+    <div id="<%= chart[:id] %>" class="<%= 'hidden' if tabs %>">
+      <%==
+        partial(
+          'shared/charts/line',
+          locals: {
+            data: chart[:data],
+            id: chart[:id],
+            label_type_y: chart.fetch(:label_type_y, 'numerical')
+          }
+        )
+      %>
+
+      <% if chart[:note] %>
+        <p class="chart-panel-note"><%== chart[:note] %></p>
+      <% end %>
+    </div>
+  <% end %>
+</section>

@@ -72,6 +72,10 @@ module Karafka
                     partitions_controller.cluster_lags(consumer_group_id, topic_name)
                   end
 
+                  r.get "trends" do
+                    partitions_controller.trends(consumer_group_id, topic_name)
+                  end
+
                   # A bare topic path defaults to the overview lens
                   r.get do
                     r.redirect health_topic_path(consumer_group_id, topic_name)
@@ -88,86 +92,6 @@ module Karafka
 
                 r.get "topics" do
                   topics_controller.index
-                end
-
-                # Consumer groups as the cluster sees them, including the ones the Web UI does not
-                # manage or receive reports from. Group ids may hold any character, so they are
-                # encoded as one path segment.
-                consumer_groups_controller = build(Controllers::Health::ConsumerGroupsController)
-
-                r.get "consumer_groups" do
-                  consumer_groups_controller.index
-                end
-
-                r.on "consumer_groups", :consumer_group_id do |group_id|
-                  r.get "overview" do
-                    consumer_groups_controller.overview(group_id)
-                  end
-
-                  r.get "members" do
-                    consumer_groups_controller.members(group_id)
-                  end
-
-                  r.get "topics" do
-                    consumer_groups_controller.topics(group_id)
-                  end
-
-                  r.on "topics", String do |topic_name|
-                    offsets_controller = build(Controllers::Health::OffsetsController)
-
-                    r.get "delete" do
-                      offsets_controller.edit(group_id, topic_name)
-                    end
-
-                    r.delete "delete" do
-                      offsets_controller.delete(group_id, topic_name)
-                    end
-                  end
-
-                  r.get "offsets" do
-                    consumer_groups_controller.offsets(group_id)
-                  end
-
-                  r.get "delete" do
-                    consumer_groups_controller.edit(group_id)
-                  end
-
-                  r.delete "delete" do
-                    consumer_groups_controller.delete(group_id)
-                  end
-
-                  resets_controller = build(Controllers::Health::ResetsController)
-
-                  r.get "reset" do
-                    resets_controller.edit(group_id)
-                  end
-
-                  r.post "reset" do
-                    resets_controller.update(group_id)
-                  end
-
-                  copies_controller = build(Controllers::Health::CopiesController)
-
-                  r.get "copy" do
-                    copies_controller.new(group_id, false)
-                  end
-
-                  r.post "copy" do
-                    copies_controller.create(group_id, false)
-                  end
-
-                  r.get "rename" do
-                    copies_controller.new(group_id, true)
-                  end
-
-                  r.post "rename" do
-                    copies_controller.create(group_id, true)
-                  end
-
-                  # A bare consumer group path defaults to its overview. Unknown pages are 404s.
-                  r.is do
-                    r.redirect health_consumer_group_path(group_id)
-                  end
                 end
 
                 r.get do

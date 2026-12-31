@@ -8,6 +8,7 @@ require "zlib"
 require "securerandom"
 require "uri"
 require "time"
+require "objspace"
 
 # Karafka framework main namespace
 module Karafka

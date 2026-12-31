@@ -100,27 +100,27 @@ post_env = { "HTTP_SEC_FETCH_SITE" => "same-origin" }
 committed = ->(id) { Karafka::Admin.read_committed_offsets(id).fetch(id) }
 gone = ->(id) { Karafka::Admin.list_consumer_groups.none? { |g| g[:group_id] == id } }
 
-preview = app.get("/health/consumer_groups/#{group}/reset?topic=#{topic}&offset_type=latest")
+preview = app.get("/consumer_groups/#{group}/reset?topic=#{topic}&offset_type=latest")
 
 assert_equal(200, preview.status, "Reset preview status")
 assert_equal(1, preview.body.scan("New offset").size, "Reset preview shows the new offsets")
 assert_equal({ topic => { 0 => 1, 1 => 2 } }, committed.call(group), "Offsets after the preview")
 
 reset = app.post(
-  "/health/consumer_groups/#{group}/reset",
+  "/consumer_groups/#{group}/reset",
   post_env.merge(params: { topic: topic, offset_type: "latest" })
 )
 
 assert_equal(302, reset.status, "Reset status")
 assert_equal({ topic => { 0 => 5, 1 => 5 } }, committed.call(group), "Offsets after the reset")
 
-copied = app.post("/health/consumer_groups/#{group}/copy", post_env.merge(params: { target: copy }))
+copied = app.post("/consumer_groups/#{group}/copy", post_env.merge(params: { target: copy }))
 
 assert_equal(302, copied.status, "Copy status")
 assert_equal({ topic => { 0 => 5, 1 => 5 } }, committed.call(copy), "Offsets of the copy")
 
 renamed_response = app.post(
-  "/health/consumer_groups/#{copy}/rename",
+  "/consumer_groups/#{copy}/rename",
   post_env.merge(params: { target: renamed })
 )
 
@@ -129,7 +129,7 @@ assert_equal({ topic => { 0 => 5, 1 => 5 } }, committed.call(renamed), "Offsets 
 assert(gone.call(copy), "The renamed group source is deleted")
 
 [group, renamed].each do |id|
-  deleted = app.delete("/health/consumer_groups/#{id}/delete", post_env)
+  deleted = app.delete("/consumer_groups/#{id}/delete", post_env)
 
   assert_equal(302, deleted.status, "Delete status of #{id}")
   assert(gone.call(id), "Consumer group #{id} is deleted")

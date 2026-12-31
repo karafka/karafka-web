@@ -13,6 +13,7 @@ describe_current do
 
       it do
         assert_ok
+        assert_title("Status")
         assert_body(breadcrumbs)
         refute_body("The initial state of the consumers appears to")
 
