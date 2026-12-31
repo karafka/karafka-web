@@ -36,6 +36,8 @@
 - [Enhancement] Cache the errors topic partition count used for the errors count estimate, instead of fetching topic metadata on every Dashboard and consumers page view (#1458).
 - [Enhancement] Name `bundle exec karafka-web migrate` as the fix on the Status page when Web UI topics or the Pro commands topic are missing, so the page tells how to create them.
 - [Enhancement] Refresh the look of the Web UI: a neutral light and dark palette, a bordered main panel with the breadcrumbs and controls in a top bar, a slimmer navigation, lighter tables, tinted badges, alerts and buttons, and more readable text. Charts, code blocks and the date picker follow the theme.
+- [Enhancement] Use the Ubuntu Sans font, shipped with the gem, so the Web UI looks the same on every system.
+- [Enhancement] Keep the navigation icons in place when it collapses, expands or is hovered, collapse it right on the click and keep its scroll position between pages.
 - [Change] Rename the light theme from `corporate` to `light`, as it now builds on the daisyUI `light` theme. A stored theme choice keeps working. Custom CSS that targets `[data-theme="corporate"]` needs to target `[data-theme="light"]`.
 - [Change] Move the Pro Dead Letter Queue Topics view from `/dlq` to `/dead_letter_queues`. Old `/dlq` links redirect to the new path. Label its navigation item `DLQ`.
 - [Change] Rename the `config.ui.dlq_patterns` setting to `config.ui.dead_letter_queue_patterns`. `config.ui.dlq_patterns` stays as an alias.

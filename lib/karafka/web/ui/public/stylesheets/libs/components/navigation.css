@@ -36,13 +36,22 @@
 /* As high as the top bar, in line with the menu items */
 @utility sidebar-nav-brand {
   @apply flex items-center gap-2.5 h-12 px-2.5 mx-2;
+
+  & > img {
+    @apply shrink-0;
+  }
+
+  /* A branding label in between already sets the menu apart */
+  & + .menu {
+    @apply mt-2;
+  }
 }
 
 @utility sidebar-nav-item {
   @apply rounded-md px-2.5 py-2 text-[0.9375rem] text-base-content/75 hover:bg-base-300/60 hover:text-base-content;
 
   & svg {
-    @apply size-5;
+    @apply size-5 shrink-0;
   }
 
   &:active {
@@ -77,23 +86,6 @@
   & > *:not(.drawer-overlay) {
     transition-duration: 0ms;
   }
-
-  /* Collapsed to the icons on wide screens, hovering shows it whole again */
-  &.collapsed:not(:hover) {
-    & .sidebar-nav {
-      @apply lg:w-auto;
-    }
-
-    & .sidebar-nav-logo,
-    & .sidebar-nav-item-label,
-    & .branding-label {
-      @apply lg:hidden;
-    }
-
-    & .branding-mark {
-      @apply lg:block;
-    }
-  }
 }
 
 /* The logo image is white, made for a dark background */
@@ -108,10 +100,74 @@
 }
 
 @utility btn-toggle-nav-collapsed {
-  @apply hidden lg:flex items-center gap-2 mx-2 px-2.5 py-2 text-[0.8125rem] text-base-content/60 hover:text-base-content cursor-pointer;
+  @apply hidden lg:flex items-center gap-2 mx-2 mt-3 px-2.5 py-2 rounded-md text-[0.8125rem] text-base-content/55 hover:bg-base-300/60 cursor-pointer;
 
   & svg {
-    @apply size-5;
+    @apply size-4 mx-0.5 shrink-0;
+    transition: transform 0.2s;
+  }
+}
+
+/* The toggle says what a click does */
+.nav-toggle-expand,
+html.nav-collapsed .nav-toggle-collapse {
+  display: none;
+}
+
+html.nav-collapsed .nav-toggle-expand {
+  display: inline;
+}
+
+/*
+  Collapsed to the icons on wide screens (see nav_manager.js), hovering shows it whole again. The
+  labels stay in the layout, invisible and clipped, so each row keeps its height and each icon stays
+  exactly where it is when expanded.
+
+  `nav-collapsed-now` ignores the hover until the pointer leaves after the click that collapsed it.
+*/
+@media (width >= 64rem) {
+  html.nav-collapsed .drawer-side:not(:hover),
+  html.nav-collapsed.nav-collapsed-now .drawer-side {
+    & .sidebar-nav {
+      width: 5rem;
+      overflow-x: hidden;
+    }
+
+    /* The hidden labels must not widen the menu past the navigation */
+    & .menu,
+    & .menu li {
+      width: 100%;
+      min-width: 0;
+    }
+
+    & .sidebar-nav-item {
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* As wide as in the expanded navigation, so a long label wraps the same and keeps its height */
+    & .sidebar-nav-item > .sidebar-nav-item-label {
+      flex-shrink: 0;
+      width: 10.5rem;
+    }
+
+    & .sidebar-nav-logo,
+    & .sidebar-nav-item-label {
+      opacity: 0;
+    }
+
+    & .branding-label {
+      display: none;
+    }
+
+    & .branding-mark {
+      display: flex;
+      justify-content: center;
+    }
+
+    & .btn-toggle-nav-collapsed svg {
+      transform: scaleX(-1);
+    }
   }
 }
 

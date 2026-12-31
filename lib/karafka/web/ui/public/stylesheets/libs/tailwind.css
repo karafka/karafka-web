@@ -6,6 +6,11 @@
 
 @import './themes.css';
 
+/* Declared in application.css, the system fonts cover what it lacks and the time until it loads */
+@theme {
+  --font-sans: 'Ubuntu Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
 @config '../../../../../../../tailwind.config.js';
 
 /*
