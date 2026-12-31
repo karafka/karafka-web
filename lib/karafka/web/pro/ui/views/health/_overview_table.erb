@@ -25,7 +25,7 @@
         <th colspan="7">
           <%= topic_name %>
         </th>
-        <th colspan="1" rowspan="1" class="options">
+        <th colspan="1" rowspan="3" class="options">
           Options
         </th>
       </tr>
@@ -44,18 +44,6 @@
         </th>
         <th colspan="1" rowspan="2">
           <%== sort_link('Process ID', :process_id) %>
-        </th>
-        <th colspan="1" rowspan="2" class="options">
-          <%==
-            partial(
-              'health/topic_edit_options',
-              locals: {
-                consumer_group_name: cg_name,
-                topic_name: topic_name,
-                topic_details: topic_details
-              }
-            )
-          %>
         </th>
       </tr>
       <tr>

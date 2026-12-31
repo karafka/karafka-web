@@ -45,7 +45,8 @@ module Karafka
           # - `apply?` - returns true if this matcher's criterion is present and should be checked
           # - `matches?` - returns true if the criterion matches (only called if apply? is true)
           #
-          # Required matchers (MessageType, SchemaVersion) always apply.
+          # Required matchers (MessageType, PayloadShape, SchemaVersion, MatchersShape) always
+          # apply.
           # Optional matchers (ProcessId, Assignment) decide if they should be applied
           #   based on the message details
           class Base

@@ -26,17 +26,17 @@
 
 <% unless filtering? && topics.empty? %>
 <h2 class="h2 mb-3" id="<%= subscription_group.id %>">
-  <span class="tooltip" data-tip="Consumer Group">
+  <span title="Consumer Group">
     <%= consumer_group.id %>
   </span>
   /
-  <span class="tooltip" data-tip="Subscription Group">
+  <span title="Subscription Group">
     <%= subscription_group.id %>
   </span>
 
   <% if subscription_group.instance_id %>
     /
-    <span class="tooltip" data-tip="Static Membership ID (group.instance.id)">
+    <span title="Static Membership ID (group.instance.id)">
       <%= subscription_group.instance_id %>
     </span>
   <% end %>
@@ -153,7 +153,7 @@
             <th><%== sort_link(:stored_offset) %></th>
             <th><%== sort_link(:fetch_state) %></th>
             <th><%== sort_link(:poll_state) %></th>
-            <th><%== sort_link(:lso_risk_state) %></th>
+            <th>LSO</th>
           </tr>
         </thead>
         <tbody>

@@ -79,12 +79,76 @@ describe_current do
     end
   end
 
+  context "when a matcher class has callable instances but no public name" do
+    let(:invalid_matcher) do
+      Class.new do
+        def call
+          # some implementation
+        end
+
+        private_class_method :name
+      end
+    end
+
+    before { params[:ui][:search][:matchers] = [invalid_matcher] }
+
+    it "is invalid because the matcher does not respond to #name" do
+      result = contract.call(params)
+
+      refute(result.success?)
+      assert_equal(
+        "must be a class that responds to #name and whose instances respond to #call",
+        result.errors[:"ui.search.matchers"]
+      )
+    end
+  end
+
   context "when a matcher does not respond to call" do
     let(:invalid_matcher) { Class.new }
 
     before { params[:ui][:search][:matchers] = [invalid_matcher] }
 
     it "is invalid because the matcher instance is not callable" do
+      result = contract.call(params)
+
+      refute(result.success?)
+      assert_equal(
+        "must be a class that responds to #name and whose instances respond to #call",
+        result.errors[:"ui.search.matchers"]
+      )
+    end
+  end
+
+  context "when a matcher is a Struct instance that responds to name" do
+    let(:invalid_matcher) { Struct.new(:name).new("struct_matcher") }
+
+    before { params[:ui][:search][:matchers] = [invalid_matcher] }
+
+    it "is invalid because the matcher is not a class" do
+      result = contract.call(params)
+
+      refute(result.success?)
+      assert_equal(
+        "must be a class that responds to #name and whose instances respond to #call",
+        result.errors[:"ui.search.matchers"]
+      )
+    end
+  end
+
+  context "when a matcher is a named module with callable instances" do
+    let(:invalid_matcher) do
+      Module.new do
+        define_singleton_method(:name) { "module_matcher" }
+
+        def call
+          # some implementation
+        end
+      end
+    end
+
+    before { params[:ui][:search][:matchers] = [invalid_matcher] }
+
+    it "is invalid because the matcher is not a class" do
       result = contract.call(params)
 
       refute(result.success?)
@@ -126,6 +190,78 @@ describe_current do
       Class.new do
         def call
           raise
+        end
+      end
+    end
+
+    before { params[:ui][:search][:matchers] = [invalid_matcher] }
+
+    it "is invalid because the matcher name must be a non-empty string" do
+      result = contract.call(params)
+
+      refute(result.success?)
+      assert_equal(
+        "all matchers names must be non-empty strings",
+        result.errors[:"ui.search.matchers"]
+      )
+    end
+  end
+
+  context "when a matcher name is an empty string" do
+    let(:invalid_matcher) do
+      Class.new do
+        define_singleton_method(:name) { "" }
+
+        def call
+          # some implementation
+        end
+      end
+    end
+
+    before { params[:ui][:search][:matchers] = [invalid_matcher] }
+
+    it "is invalid because the matcher name must be a non-empty string" do
+      result = contract.call(params)
+
+      refute(result.success?)
+      assert_equal(
+        "all matchers names must be non-empty strings",
+        result.errors[:"ui.search.matchers"]
+      )
+    end
+  end
+
+  context "when a matcher name is a symbol" do
+    let(:invalid_matcher) do
+      Class.new do
+        define_singleton_method(:name) { :symbol_name }
+
+        def call
+          # some implementation
+        end
+      end
+    end
+
+    before { params[:ui][:search][:matchers] = [invalid_matcher] }
+
+    it "is invalid because the matcher name must be a non-empty string" do
+      result = contract.call(params)
+
+      refute(result.success?)
+      assert_equal(
+        "all matchers names must be non-empty strings",
+        result.errors[:"ui.search.matchers"]
+      )
+    end
+  end
+
+  context "when a matcher name is an integer" do
+    let(:invalid_matcher) do
+      Class.new do
+        define_singleton_method(:name) { 42 }
+
+        def call
+          # some implementation
         end
       end
     end

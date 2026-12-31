@@ -50,6 +50,7 @@ describe_current do
 
       it do
         assert_ok
+        assert_match(%r{<h1 class="page-title[^"]*">\s*Scheduled Messages\s*</h1>}, body)
         assert_body(no_groups)
         assert_body(breadcrumbs)
         refute_body(pagination)

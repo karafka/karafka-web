@@ -1,5 +1,23 @@
-.blurred {
-  filter: blur(4px)
+/*
+  Ubuntu Sans, the Ubuntu desktop font (Ubuntu Font Licence 1.0, see fonts/UBUNTU-FONT-LICENCE.txt),
+  variable weight, Latin and Latin Extended. The paths are relative to application.min.css.
+*/
+@font-face {
+  font-family: "Ubuntu Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("../fonts/ubuntu-sans-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Ubuntu Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("../fonts/ubuntu-sans-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
 main {
@@ -8,10 +26,6 @@ main {
 
 .chartjs-wrapper {
   height: 225px;
-}
-
-.graph-tab-content {
-  min-height: 225px;
 }
 
 .wrap-text {
@@ -24,48 +38,50 @@ canvas {
   height: 100% !important;
 }
 
-.head-icon {
-  white-space: nowrap;
-}
-
 table td.commands {
-  width: 150px;
+  width: 160px;
 }
 
-table td.commands-inline-3 {
-  width: 180px
+.air-datepicker {
+  --adp-font-family: var(--font-sans);
+  --adp-background-color: var(--color-base-100);
+  --adp-background-color-hover: var(--color-base-200);
+  --adp-background-color-active: var(--color-base-300);
+  --adp-color: var(--color-base-content);
+  --adp-color-secondary: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+  --adp-color-other-month: var(--adp-color-secondary);
+  --adp-color-other-month-hover: var(--adp-color);
+  --adp-color-disabled: color-mix(in oklab, var(--color-base-content) 40%, transparent);
+  --adp-accent-color: var(--color-info);
+  --adp-day-name-color: var(--adp-color-secondary);
+  --adp-border-color: var(--color-base-300);
+  --adp-border-color-inner: var(--color-base-300);
+  --adp-cell-background-color-selected: var(--color-primary);
+  --adp-cell-background-color-selected-hover: var(--color-primary);
+  --adp-background-color-selected-other-month: var(--color-primary);
+  --adp-background-color-selected-other-month-focused: var(--color-primary);
+  --adp-time-track-color: var(--color-base-300);
+  --adp-time-track-color-hover: var(--adp-color-secondary);
 }
 
-.drawer-side .btn-toggle-nav-collapsed svg {
-  transform: scale(1, 1);
-  transition: transform 0.2s;
+.air-datepicker-cell.-disabled-:is(.-other-month-, .-other-decade-) {
+  color: var(--adp-color-disabled);
 }
 
-.drawer-side.collapsed .btn-toggle-nav-collapsed svg {
-  transform: scale(-1, -1);
-}
-
-.drawer-side .btn-toggle-nav-collapsed::after {
-  content: 'Collapse';
-}
-
-.drawer-side.collapsed .btn-toggle-nav-collapsed::after {
-  content: none;
-}
-
-.drawer-side.collapsed:hover .btn-toggle-nav-collapsed::after {
-  content: 'Expand';
+.air-datepicker--pointer::after {
+  background: var(--color-base-100);
 }
 
 .datepicker-input-wrapper {
   margin-bottom: -5px;
 }
 
-[data-theme="dark"] .datepicker-input-wrapper input[type="image"]:not(:hover) {
+[data-theme="dark"] .datepicker-input-wrapper input[type="image"] {
   filter: invert(1) brightness(0.7);
 }
 
 [data-theme="dark"] .datepicker-input-wrapper input[type="image"]:hover {
+  background-color: transparent;
   opacity: 1;
 }
 
@@ -85,13 +101,4 @@ table td.commands-inline-3 {
 
 .alert {
   box-shadow: none !important;
-}
-
-/*
-  daisyUI 5.7's `.table` sets `border-collapse: separate`, which makes the 1px borders we put on
-  our data-table cells sit next to each other and render as a 2px double border. This unlayered
-  rule wins over the layered daisyUI styles and collapses adjacent cell borders back to 1px.
-*/
-.data-table {
-  border-collapse: collapse !important;
 }

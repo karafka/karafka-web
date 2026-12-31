@@ -88,7 +88,7 @@ module Karafka
               title = "Not available until first offset commit"
               %(<span class="badge badge-secondary" title="#{title}">N/A</span>)
             else
-              lag.to_s
+              number_with_delimiter(lag)
             end
           end
 

@@ -43,6 +43,7 @@ describe_current do
 
       it "expect the increase partitions button to be enabled" do
         assert_ok
+        assert_title("Topic #{topic} Distribution")
         assert_body('title="Add more partitions to this topic"')
         refute_body("btn btn-primary btn-sm btn-disabled")
       end
@@ -253,7 +254,7 @@ describe_current do
       it "renders partition increase form with all required elements" do
         assert_ok
         assert_body(breadcrumbs)
-        assert_body("Topic #{topic_name} - Increase Partitions")
+        assert_title("Increase Partitions of Topic #{topic_name}")
         refute_body(pagination)
 
         # Current state

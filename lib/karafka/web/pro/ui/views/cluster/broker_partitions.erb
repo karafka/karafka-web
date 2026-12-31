@@ -18,11 +18,9 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<% view_title 'Cluster' %>
+<% view_title "Node #{@broker.id} (#{@broker.name}) partitions" %>
 
 <%== partial 'cluster/tabs' %>
-
-<h2 class="h2">Node <%= @broker.id %> (<%= @broker.name %>) partitions</h2>
 
 <% if filtering? || !@partitions.empty? %>
   <div class="col-span-12 mb-3">

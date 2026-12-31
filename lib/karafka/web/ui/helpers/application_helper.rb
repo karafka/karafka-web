@@ -18,6 +18,31 @@ module Karafka
             local_location.public_send(:"#{comparator}?", value) ? "active" : ""
           end
 
+          # Renders a navigation group: a title that folds and unfolds the items given in the block.
+          # The browser keeps the folded groups in a cookie (see nav_manager.js), so a page renders
+          # them as they were left, without a flash.
+          #
+          # @param title [String] name of the group
+          # @param icon_name [Symbol] icon that stands for the folded group in the collapsed
+          #   navigation
+          # @param block [Proc] erb block with the navigation items
+          # @return [String] group html
+          def nav_group(title, icon_name:, &block)
+            items = capture_erb(&block)
+            folded = request.cookies["karafka_nav_folded"].to_s.scrub.split(",")
+
+            inject_erb partial(
+              "shared/nav_group",
+              locals: {
+                title: title,
+                icon_name: icon_name,
+                items: items,
+                folded: folded.include?(title),
+                current: items.include?("menu-active")
+              }
+            )
+          end
+
           # Sets the particular page title
           #
           # @param title [String] page title

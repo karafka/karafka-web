@@ -88,6 +88,143 @@ describe_current do
     it { refute(matcher.matches?(msg)) }
   end
 
+  context "when matchers is an empty array" do
+    let(:message_key) { nil }
+    let(:message_payload) do
+      { type: "request", schema_version: schema_version, matchers: [] }
+    end
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when matchers is a non-empty array" do
+    let(:message_key) { nil }
+    let(:message_payload) do
+      { type: "request", schema_version: schema_version, matchers: [process_id] }
+    end
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when matchers is a string" do
+    let(:message_key) { nil }
+    let(:message_payload) do
+      { type: "request", schema_version: schema_version, matchers: process_id }
+    end
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when matchers is false" do
+    let(:message_key) { nil }
+    let(:message_payload) do
+      { type: "request", schema_version: schema_version, matchers: false }
+    end
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when matchers is a number" do
+    let(:message_key) { nil }
+    let(:message_payload) do
+      { type: "request", schema_version: schema_version, matchers: 1 }
+    end
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when matchers is explicitly nil" do
+    let(:message_key) { nil }
+    let(:message_payload) do
+      { type: "request", schema_version: schema_version, matchers: nil }
+    end
+
+    it { assert(matcher.matches?(msg)) }
+  end
+
+  # A tombstone or a foreign message must be skipped on the header alone, before anything reads
+  # its payload: reading it would raise (a nil payload, a payload that does not deserialize) or
+  # must not happen at all
+  context "when a non-request message carries a nil payload" do
+    let(:msg) { stub(key: nil, payload: nil, headers: { "type" => "result" }) }
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when a non-request message carries a payload that does not deserialize" do
+    let(:msg) do
+      stub(key: nil, headers: { "type" => "result" }).tap do |message|
+        message.stubs(:payload).raises(JSON::ParserError, "unexpected token 'n' at line 1 column 1")
+      end
+    end
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when a non-request message's payload must never be read" do
+    let(:msg) { stub(key: nil, headers: { "type" => "result" }) }
+
+    it "skips it without reading the payload" do
+      msg.expects(:payload).never
+
+      refute(matcher.matches?(msg))
+    end
+  end
+
+  context "when a request message carries a nil payload, a tombstone or a JSON null" do
+    let(:msg) { stub(key: nil, payload: nil, headers: { "type" => "request" }) }
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when a request message carries a payload that does not deserialize" do
+    let(:msg) do
+      stub(key: nil, headers: { "type" => "request" }).tap do |message|
+        message.stubs(:payload).raises(JSON::ParserError, "unexpected token 'n' at line 1 column 1")
+      end
+    end
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when a request message carries an array payload" do
+    let(:msg) { stub(key: nil, payload: [1, 2], headers: { "type" => "request" }) }
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when a request message carries a string payload" do
+    let(:msg) { stub(key: nil, payload: "hello", headers: { "type" => "request" }) }
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when a request message carries a numeric payload" do
+    let(:msg) { stub(key: nil, payload: 42, headers: { "type" => "request" }) }
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when a request message carries a boolean payload" do
+    let(:msg) { stub(key: nil, payload: false, headers: { "type" => "request" }) }
+
+    it { refute(matcher.matches?(msg)) }
+  end
+
+  context "when a valid request follows a request with an unreadable payload" do
+    let(:message_key) { nil }
+    let(:message_payload) { { type: "request", schema_version: schema_version } }
+
+    let(:bad_msg) do
+      stub(key: nil, payload: nil, headers: { "type" => "request" })
+    end
+
+    it "still matches the valid one" do
+      refute(matcher.matches?(bad_msg))
+      assert(matcher.matches?(msg))
+    end
+  end
+
   describe "matchers filtering" do
     let(:message_key) { nil }
 

@@ -43,6 +43,16 @@ module Karafka
             %(<a href="#{path}" class="btn #{classes}" title="#{title}">#{name}</a>)
           end
 
+          # Renders the button that opens the page a table row leads to. All tables use it, so it
+          # looks the same everywhere. It is an icon, like the other buttons of the rows.
+          #
+          # @param path [String] path to the page
+          # @param title [String] what opens, when it is not the page of the row itself
+          # @return [String] button link html
+          def details_button(path, title: "Details")
+            link_button_primary_sm(icon(:info_circle), path, title: title)
+          end
+
           # Renders an action as a link with button styling or, when the action is not available,
           # as a disabled button explaining why. The disabled button has no link to follow and
           # its reason sits in the title of a wrapper, since disabled buttons do not receive

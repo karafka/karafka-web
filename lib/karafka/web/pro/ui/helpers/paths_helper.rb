@@ -69,6 +69,16 @@ module Karafka
               "#{env.fetch("SCRIPT_NAME")}/health/#{encode_path_segments(segments)}"
             end
 
+            # Helps build consumer groups paths
+            #
+            # @param segments [Array<String, Symbol>] path segments, each encoded as one segment
+            # @return [String] consumer groups scope path
+            def consumer_groups_path(*segments)
+              return root_path("consumer_groups") if segments.empty?
+
+              "#{env.fetch("SCRIPT_NAME")}/consumer_groups/#{encode_path_segments(segments)}"
+            end
+
             # Helps build topics paths
             #
             # @return [String] topics scope path
