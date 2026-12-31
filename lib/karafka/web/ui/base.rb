@@ -11,6 +11,7 @@ module Karafka
         include Helpers::ErrorsHelper
         include Helpers::FormattingHelper
         include Helpers::PartitionsHelper
+        include Helpers::RowStatesHelper
         include Helpers::SortingHelper
         include Helpers::TimeHelper
         include Helpers::TopicsHelper

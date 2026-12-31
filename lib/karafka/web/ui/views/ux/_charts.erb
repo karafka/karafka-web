@@ -1,0 +1,45 @@
+<%# Related charts sit behind the tabs of one panel. Panels sit next to each other. %>
+<%
+  start = Time.now.to_i - (30 * 60)
+
+  # Example samples, one per minute
+  samples = lambda do |base, swing|
+    Array.new(30) { |i| [start + (i * 60), (base + (Math.sin(i / 3.0) * swing)).round] }
+  end
+
+  # Nothing is drawn where there is no data
+  with_gap = samples.call(300, 60).map.with_index do |(time, value), i|
+    [time, i.between?(12, 16) ? nil : value]
+  end
+
+  json = ::Karafka::Web::Json
+
+  tabbed = [
+    {
+      title: 'First tab',
+      id: 'ux-first',
+      data: json.generate({ 'Consumed' => samples.call(500, 120), 'Failed' => samples.call(40, 20) })
+    },
+    {
+      title: 'Second tab',
+      id: 'ux-second',
+      data: json.generate({ 'Batches' => samples.call(80, 30) })
+    },
+    { title: 'Disabled tab', id: 'ux-disabled', disabled: true }
+  ]
+
+  noted = [
+    {
+      title: 'Lags',
+      id: 'ux-note',
+      data: json.generate({ 'Topic A' => with_gap, 'Topic B' => samples.call(150, 40) }),
+      note: 'The 2 topics with the most lag out of 10. <a href="#dummy">Show all</a>'
+    }
+  ]
+%>
+
+<div class="chart-panels">
+  <%== partial 'shared/charts/panel', locals: { title: 'Panel with tabs', charts: tabbed } %>
+  <%== partial 'shared/charts/panel', locals: { title: 'Panel with a note', charts: noted } %>
+</div>
+<div class="mb-6"></div>

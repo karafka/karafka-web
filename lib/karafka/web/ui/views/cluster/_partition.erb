@@ -1,6 +1,6 @@
 <% topic = partition[:topic] %>
 
-<tr>
+<tr class="<%= replication_row_state(partition) %>">
   <td>
     <%= topic[:topic_name] %>
   </td>

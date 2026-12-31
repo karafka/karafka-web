@@ -133,6 +133,9 @@ describe_current do
 
       it "expect the topic and its by lag links to render the topic of that group" do
         assert_ok
+        assert_title("Topics Health")
+
+        assert_body(%(title="Details"))
 
         ["#{topic_path}/overview", "#{topic_path}/overview?sort=lag_hybrid+desc"].each do |path|
           assert_body(%(href="#{path}"))
@@ -140,7 +143,7 @@ describe_current do
           get path
 
           assert_ok
-          assert_body("213731273")
+          assert_body(amount(213_731_273))
         end
       end
     end
@@ -165,7 +168,7 @@ describe_current do
           get path
 
           assert_ok
-          assert_body("4200")
+          assert_body(amount(4_200))
         end
       end
     end
@@ -186,6 +189,7 @@ describe_current do
         # The top-level tabs are limited to Topics and Cluster Lags
         assert_body("health/topics")
         assert_body("health/cluster_lags")
+        refute_body(%(href="/health/consumer_groups"))
       end
     end
 
@@ -201,7 +205,7 @@ describe_current do
         assert_body("test2")
         assert_body("visits")
         # Aggregated total (and, for the single-partition default topic, avg) lag
-        assert_body("213731273")
+        assert_body(amount(213_731_273))
         # Healthy topic: active LSO risk state and no paused partitions
         assert_body("all active")
         refute_body("badge-error")
@@ -363,7 +367,7 @@ describe_current do
       it do
         assert_ok
         assert_body("default")
-        assert_body("213731273")
+        assert_body(amount(213_731_273))
         refute_body("visits")
         assert_body('name="filter[value]"')
         assert_body('value="default"')
@@ -377,7 +381,7 @@ describe_current do
         assert_ok
         assert_body("No results match your filter")
         assert_body('name="filter[value]"')
-        refute_body("213731273")
+        refute_body(amount(213_731_273))
       end
     end
 
@@ -388,7 +392,7 @@ describe_current do
         it do
           assert_ok
           assert_body("default")
-          assert_body("213731273")
+          assert_body(amount(213_731_273))
           refute_body("visits")
           assert_body('value="topic" selected')
         end
@@ -400,7 +404,7 @@ describe_current do
         it do
           assert_ok
           assert_body("No results match your filter")
-          refute_body("213731273")
+          refute_body(amount(213_731_273))
         end
       end
     end
@@ -413,7 +417,7 @@ describe_current do
           assert_ok
           assert_body("example_app6_app")
           assert_body("default")
-          assert_body("213731273")
+          assert_body(amount(213_731_273))
         end
       end
 
@@ -423,7 +427,7 @@ describe_current do
         it do
           assert_ok
           assert_body("No results match your filter")
-          refute_body("213731273")
+          refute_body(amount(213_731_273))
         end
       end
     end
@@ -578,8 +582,8 @@ describe_current do
         assert_body("skewed")
         assert_body("status-row-warning")
         # The aggregation rolls the four partitions up: total 10_000 and biggest single lag 9_100
-        assert_body("10000")
-        assert_body("9100")
+        assert_body(amount(10_000))
+        assert_body(amount(9_100))
       end
     end
 
@@ -630,7 +634,7 @@ describe_current do
         assert_ok
         assert_body(breadcrumbs)
         assert_body("default")
-        assert_body("213731273")
+        assert_body(amount(213_731_273))
       end
     end
   end
@@ -658,6 +662,7 @@ describe_current do
 
       it do
         assert_ok
+        assert_title("Cluster Lags")
         assert_body(breadcrumbs)
         refute_body(pagination)
         assert_body("No health data is available")
@@ -676,9 +681,9 @@ describe_current do
         assert_body("orders")
         assert_body("visits")
         # Aggregated total lag for orders (100 + 9000)
-        assert_body("9100")
+        assert_body(amount(9_100))
         # Biggest single-partition lag is surfaced
-        assert_body("9000")
+        assert_body(amount(9_000))
       end
 
       context "when deleting offsets is allowed" do
@@ -690,7 +695,6 @@ describe_current do
 
         it "expect the deletion to be on the consumer group topics page, not here" do
           assert_ok
-          refute_body('<th class="options">Options</th>')
           refute_body("/delete")
         end
       end
@@ -702,7 +706,7 @@ describe_current do
 
       it "expect each consumer group to link to its cluster consumer group page" do
         assert_ok
-        assert_body("health/consumer_groups/example_app6_app")
+        assert_body('href="/consumer_groups/example_app6_app/overview"')
       end
 
       it "expect the max lag to name the hot partition and link to partitions sorted by lag" do
@@ -794,8 +798,8 @@ describe_current do
         assert_body("skewed")
         assert_body("status-row-warning")
         # total 10_000 across the four partitions, biggest single lag 9_100
-        assert_body("10000")
-        assert_body("9100")
+        assert_body(amount(10_000))
+        assert_body(amount(9_100))
       end
     end
 
@@ -835,7 +839,7 @@ describe_current do
       it do
         assert_ok
         assert_body("orders")
-        assert_body("9100")
+        assert_body(amount(9_100))
         refute_body("visits")
       end
     end
@@ -849,7 +853,7 @@ describe_current do
       it do
         assert_ok
         assert_body("No results match your filter")
-        refute_body("9100")
+        refute_body(amount(9_100))
       end
     end
 
@@ -862,7 +866,7 @@ describe_current do
       it do
         assert_ok
         assert_body("orders")
-        assert_body("9100")
+        assert_body(amount(9_100))
       end
     end
 
@@ -875,7 +879,7 @@ describe_current do
       it do
         assert_ok
         assert_body("No results match your filter")
-        refute_body("9100")
+        refute_body(amount(9_100))
       end
     end
   end

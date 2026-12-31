@@ -1,11 +1,20 @@
-/* Metric, support, detail and summary cards, and topic tiles */
+/* Cards, their variants and topic tiles */
+
+/* Barely different from the page, so boxes and tables read apart from it without a heavy frame */
+@utility surface {
+  background-color: var(--color-surface);
+}
+
+@utility card {
+  @apply surface border border-base-300 rounded-box;
+}
 
 @utility topic-tiles {
   @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4;
 }
 
 @utility topic-tile {
-  @apply bg-base-100 rounded-md border border-gray-300;
+  @apply surface rounded-box border border-base-300;
 }
 
 @utility topic-tile-body {
@@ -18,30 +27,26 @@
 }
 
 @utility topic-tile-link {
-  @apply text-blue-500 hover:underline;
+  @apply text-info hover:underline;
 }
 
 @utility card-metric {
-  @apply bg-base-100 p-3 border border-gray-300 rounded-md;
+  @apply surface p-4 border border-base-300 rounded-box;
 
   & h3 {
-    @apply text-lg mb-2;
+    @apply text-base font-semibold mb-2;
   }
 
   & li {
     @apply flex justify-between text-sm;
   }
-
-  & .badge {
-    @apply badge-sm;
-  }
 }
 
 @utility card-support {
-  @apply bg-base-100 rounded-lg p-6 border border-gray-300;
+  @apply surface rounded-box p-6 border border-base-300;
 
   & h3 {
-    @apply text-2xl mb-4 flex items-center;
+    @apply text-base font-semibold mb-4 flex items-center;
   }
 
   & h3 span {
@@ -49,7 +54,7 @@
   }
 
   & a:not(.btn) {
-    @apply text-blue-500 hover:underline;
+    @apply text-info hover:underline;
   }
 
   & p {
@@ -62,15 +67,11 @@
 }
 
 @utility card-detail {
-  @apply card bg-base-100 border border-gray-300 rounded-md;
+  @apply card;
 }
 
 @utility card-detail-body {
   @apply card-body flex flex-col items-center justify-center p-3;
-
-  & badge {
-    @apply mt-1 mb-1;
-  }
 }
 
 @utility card-summary-container {
@@ -78,7 +79,7 @@
 }
 
 @utility card-summary {
-  @apply card bg-base-100 border border-gray-300 rounded-md p-1 w-full max-w-xs;
+  @apply card p-1 w-full max-w-xs;
 }
 
 @utility card-summary-body {
@@ -90,5 +91,5 @@
 }
 
 @utility card-summary-title {
-  @apply text-gray-500;
+  @apply text-base-content/60;
 }

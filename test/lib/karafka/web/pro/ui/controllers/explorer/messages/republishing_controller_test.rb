@@ -54,6 +54,7 @@ describe_current do
 
       it do
         assert_ok
+        assert_title("Republish Message with offset 0 from partition 0")
         assert_body(topic)
         assert_body("message-republish-form")
         refute_body(pagination)

@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<% view_title "#{@topic.topic_name} Data Distribution" %>
+<% view_title "Topic #{@topic.topic_name} Distribution" %>
 
 <%== partial 'topics/topics/tabs' %>
   <%== partial 'topics/distributions/add_partitions_button' %>
@@ -46,6 +46,7 @@
               <th><%== sort_link('Estimated count', :count) %></th>
               <th><%== sort_link('Total share', :share) %></th>
               <th><%== sort_link(:diff) %></th>
+              <th class="options">Options</th>
             </tr>
           </thead>
           <tbody>

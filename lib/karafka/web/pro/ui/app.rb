@@ -41,6 +41,7 @@ module Karafka
           include Helpers::FilteringHelper
           include Helpers::TopicsFilteringHelper
           include Helpers::HealthHelper
+          include Helpers::ConsumerGroupsHelper
           include Helpers::ClusterHelper
           include Helpers::ActionsHelper
           include Helpers::VirtualPartitionsHelper
@@ -99,6 +100,7 @@ module Karafka
             Routes::Health,
             Routes::Cluster,
             Routes::Topics,
+            Routes::ConsumerGroups,
             Routes::Errors,
             Routes::DeadLetterQueues,
             Routes::Status,
