@@ -56,39 +56,41 @@
   @apply text-end text-base-content/60 mb-3 text-sm;
 }
 
+/* A bar at the left edge of rows that need attention. A shadow, so it does not move their content */
+
 @utility status-row-quiet {
   table & td:first-child {
-    @apply border-l border-l-warning;
+    box-shadow: inset 3px 0 var(--row-warning);
   }
 }
 
 @utility status-row-quieting {
   table & td:first-child {
-    @apply border-l border-l-warning;
+    box-shadow: inset 3px 0 var(--row-warning);
   }
 }
 
 @utility status-row-stopping {
   table & td:first-child {
-    @apply border-l border-l-warning;
+    box-shadow: inset 3px 0 var(--row-warning);
   }
 }
 
 @utility status-row-stopped {
   table & td:first-child {
-    @apply border-l border-l-error;
+    box-shadow: inset 3px 0 var(--color-error);
   }
 }
 
 @utility status-row-warning {
   table & td:first-child {
-    @apply border-l border-l-warning;
+    box-shadow: inset 3px 0 var(--row-warning);
   }
 }
 
 @utility status-row-error {
   table & td:first-child {
-    @apply border-l border-l-error;
+    box-shadow: inset 3px 0 var(--color-error);
   }
 }
 

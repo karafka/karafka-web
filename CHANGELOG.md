@@ -41,6 +41,7 @@
 - [Enhancement] Show throughput, lag, load and resources next to each other on the Dashboard (Pro), each with its charts behind tabs, instead of two charts across the whole page.
 - [Enhancement] Show only the topics with the highest lag, longest LSO freezes and biggest growth on the Dashboard charts (Pro), so they stay readable with hundreds of topics.
 - [Enhancement] Add search and sorting to the consumer **Memberships** tab (Pro).
+- [Enhancement] Mark table rows that need attention with a wider color bar at their left edge.
 - [Fix] Do not list the same line twice in the charts tooltips.
 - [Enhancement] Add a **Trends** tab to the Health topic pages (Pro) with the lag, messages produced and consumed per second, pace and LSO freezes of the topic over time and an estimate of when it catches up.
 - [Change] Rename the light theme from `corporate` to `light`, as it now builds on the daisyUI `light` theme. A stored theme choice keeps working. Custom CSS that targets `[data-theme="corporate"]` needs to target `[data-theme="light"]`.

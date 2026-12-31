@@ -5598,36 +5598,6 @@
     border-style: var(--tw-border-style);
     border-width: 1px;
   }
-  table .status-row-error td:first-child {
-    border-left-style: var(--tw-border-style);
-    border-left-width: 1px;
-    border-left-color: var(--color-error);
-  }
-  table .status-row-quiet td:first-child {
-    border-left-style: var(--tw-border-style);
-    border-left-width: 1px;
-    border-left-color: var(--color-warning);
-  }
-  table .status-row-quieting td:first-child {
-    border-left-style: var(--tw-border-style);
-    border-left-width: 1px;
-    border-left-color: var(--color-warning);
-  }
-  table .status-row-stopped td:first-child {
-    border-left-style: var(--tw-border-style);
-    border-left-width: 1px;
-    border-left-color: var(--color-error);
-  }
-  table .status-row-stopping td:first-child {
-    border-left-style: var(--tw-border-style);
-    border-left-width: 1px;
-    border-left-color: var(--color-warning);
-  }
-  table .status-row-warning td:first-child {
-    border-left-style: var(--tw-border-style);
-    border-left-width: 1px;
-    border-left-color: var(--color-warning);
-  }
   @layer daisyui.l1.l2 {
     .badge-ghost {
       border-color: var(--color-base-200);
@@ -6496,6 +6466,24 @@
     --tw-shadow: 0 10px 15px -3px var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 4px 6px -4px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
+  table .status-row-error td:first-child {
+    box-shadow: inset 3px 0 var(--color-error);
+  }
+  table .status-row-quiet td:first-child {
+    box-shadow: inset 3px 0 var(--row-warning);
+  }
+  table .status-row-quieting td:first-child {
+    box-shadow: inset 3px 0 var(--row-warning);
+  }
+  table .status-row-stopped td:first-child {
+    box-shadow: inset 3px 0 var(--color-error);
+  }
+  table .status-row-stopping td:first-child {
+    box-shadow: inset 3px 0 var(--row-warning);
+  }
+  table .status-row-warning td:first-child {
+    box-shadow: inset 3px 0 var(--row-warning);
+  }
   .outline {
     outline-style: var(--tw-outline-style);
     outline-width: 1px;
@@ -6960,6 +6948,7 @@
   --chart-5: #e87ba4;
   --chart-6: #008300;
   --chart-7: #6250d6;
+  --row-warning: #eda100;
 }
 [data-theme="dark"] {
   --chart-1: #3987e5;
@@ -6969,6 +6958,7 @@
   --chart-5: #d55181;
   --chart-6: #008300;
   --chart-7: #9085e9;
+  --row-warning: var(--color-warning);
 }
 @layer base {
   *,

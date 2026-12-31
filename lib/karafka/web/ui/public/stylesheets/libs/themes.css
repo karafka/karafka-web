@@ -49,6 +49,9 @@
   --chart-5: #e87ba4;
   --chart-6: #008300;
   --chart-7: #6250d6;
+
+  /* Marks rows. The warning color is too dark for that here, as it has to be readable as text */
+  --row-warning: #eda100;
 }
 
 [data-theme="dark"] {
@@ -59,4 +62,6 @@
   --chart-5: #d55181;
   --chart-6: #008300;
   --chart-7: #9085e9;
+
+  --row-warning: var(--color-warning);
 }
