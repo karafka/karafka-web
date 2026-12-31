@@ -2,6 +2,7 @@
 
 describe_current do
   include described_class
+  include Karafka::Web::Ui::Helpers::FormattingHelper
 
   # `link: true` badges use PathsHelper#root_path (mixed into the app at runtime); stub it here
   def root_path(*args)

@@ -11,58 +11,22 @@
           <th>
             Header 2
           </th>
-          <th>
-            .commands-inline-3
-          </th>
         </tr>
       </thead>
       <tbody>
         <tr>
           <td>Row 1 Column 1</td>
           <td>Row 1 Column 2</td>
-          <td class="commands-inline-3">
-            <button class="btn btn-primary btn-sm">
-              <%== icon('play') %>
-            </button>
-            <button class="btn btn-primary btn-sm">
-              <%== icon('play') %>
-            </button>
-            <button class="btn btn-primary btn-sm">
-              <%== icon('play') %>
-            </button>
-          </td>
         </tr>
 
         <tr>
           <td>Row 2 Column 1</td>
           <td>Row 2 Column 2</td>
-          <td class="commands-inline-3">
-            <button class="btn btn-primary btn-sm">
-              <%== icon('play') %>
-            </button>
-            <button class="btn btn-primary btn-sm">
-              <%== icon('play') %>
-            </button>
-            <button class="btn btn-primary btn-sm">
-              <%== icon('play') %>
-            </button>
-          </td>
         </tr>
 
         <tr>
           <td>Row 3 Column 1</td>
           <td>Row 3 Column 2</td>
-          <td class="commands-inline-3">
-            <button class="btn btn-primary btn-sm">
-              <%== icon('play') %>
-            </button>
-            <button class="btn btn-primary btn-sm">
-              <%== icon('play') %>
-            </button>
-            <button class="btn btn-primary btn-sm">
-              <%== icon('play') %>
-            </button>
-          </td>
         </tr>
       </tbody>
     </table>
@@ -81,6 +45,18 @@
 </div>
 <div class="mb-6"></div>
 
+<%# Buttons that do something for the whole table sit above it %>
+<div class="flex justify-end space-x-2 mb-6">
+  <a href="#dummy" class="btn btn-success btn-sm" title="Resume all">
+    <%== icon(:play) %>
+    Resume All
+  </a>
+  <a href="#dummy" class="btn btn-warning btn-sm" title="Pause all">
+    <%== icon(:pause) %>
+    Pause All
+  </a>
+</div>
+
 <div>
   <div class="data-table-wrapper">
     <table class="data-table">
@@ -89,7 +65,7 @@
           <th colspan="3">
             Topic Name Header (with th.options / td.options)
           </th>
-          <th colspan="1" class="options">
+          <th rowspan="2" class="options">
             .options
           </th>
         </tr>
@@ -103,18 +79,6 @@
           <th>
             Header 3
           </th>
-          <th class="options">
-            <div class="inline-flex gap-2">
-              <a href="#dummy" class="btn btn-success btn-sm">
-                <%== icon(:play) %>
-                Resume All
-              </a>
-              <a href="#dummy" class="btn btn-warning btn-sm">
-                <%== icon(:pause) %>
-                Pause All
-              </a>
-            </div>
-          </th>
         </tr>
       </thead>
       <tbody>
@@ -123,8 +87,13 @@
           <td>Row 1 Column 2</td>
           <td>Row 1 Column 3</td>
           <td class="options">
-            <a href="#dummy" class="btn btn-primary btn-sm">
-              <%== icon(:pencil_square) %>
+            <%== details_button '#dummy' %>
+
+            <a href="#dummy" class="btn btn-warning btn-sm" title="Pause">
+              <%== icon(:pause) %>
+            </a>
+            <a href="#dummy" class="btn btn-error btn-sm" title="Delete">
+              <%== icon(:trash) %>
             </a>
           </td>
         </tr>
@@ -134,7 +103,9 @@
           <td>Row 2 Column 2 with more content</td>
           <td>Row 2 Column 3</td>
           <td class="options">
-            <a href="#dummy" class="btn btn-primary btn-sm">
+            <%== details_button '#dummy', title: 'Process details' %>
+
+            <a href="#dummy" class="btn btn-info btn-sm" title="Edit">
               <%== icon(:pencil_square) %>
             </a>
           </td>
@@ -145,16 +116,14 @@
           <td>Row 3 Column 2</td>
           <td>Row 3 Column 3 with extra text</td>
           <td class="options">
-            <a href="#dummy" class="btn btn-primary btn-sm">
-              <%== icon(:pencil_square) %>
-            </a>
+            <%== details_button '#dummy' %>
           </td>
         </tr>
       </tbody>
     </table>
 
     <p class="table_metadata">
-      Table with th.options class (width: 1%; white-space: nowrap)
+      Options have only icons with titles: <code>details_button</code> first and then the actions
     </p>
   </div>
 </div>

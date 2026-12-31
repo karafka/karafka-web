@@ -37,6 +37,7 @@ describe_current do
 
       it do
         assert_ok
+        assert_title("Status")
         assert_body(breadcrumbs)
       end
     end

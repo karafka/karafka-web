@@ -48,22 +48,6 @@ module Karafka
               %(<a href="#{path}">#{offset}</a>)
             end
 
-            # @param details [::Karafka::Web::Ui::Models::Partition] partition information with
-            #   lso risk state info
-            # @return [String] background classes for row marking
-            def lso_risk_state_bg(details)
-              case details.lso_risk_state
-              when :active
-                ""
-              when :at_risk
-                "bg-warning bg-opacity-25"
-              when :stopped
-                "bg-error bg-opacity-25"
-              else
-                raise ::Karafka::Errors::UnsupportedCaseError
-              end
-            end
-
             # Normalizes the metric value for display. Negative values coming from statistics
             # usually mean, that the value is not (yet) available.
             #

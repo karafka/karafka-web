@@ -66,6 +66,7 @@ describe_current do
 
       it do
         assert_ok
+        assert_match(%r{<h1 class="page-title[^"]*">\s*Recurring Tasks Schedule\s*</h1>}, body)
         assert_body(breadcrumbs)
         assert_body(not_operable)
         refute_body(pagination)
@@ -167,7 +168,8 @@ describe_current do
         assert_body("* * * * *")
         assert_body("*/2 * * *")
         assert_body("Disabled")
-        assert_body("status-row-warning text-muted")
+        assert_body(%(<tr class="text-muted">))
+        refute_body("status-row-warning")
         assert_body("btn btn-warning btn-sm btn-disabled")
         assert_body('title="This task is already disabled"')
         assert_body('title="Enable this task to trigger it"')
@@ -235,7 +237,8 @@ describe_current do
         assert_body("*/2 * * *")
         assert_body("Disabled")
         assert_body('<time class="ltr" dir="ltr"')
-        assert_body("status-row-warning text-muted")
+        assert_body(%(<tr class="text-muted">))
+        refute_body("status-row-warning")
         assert_body("btn btn-warning btn-sm btn-disabled")
         assert_body('title="This task is already disabled"')
         assert_body('title="Enable this task to trigger it"')
@@ -257,6 +260,8 @@ describe_current do
 
       it do
         assert_ok
+        assert_match(%r{<h1 class="page-title[^"]*">\s*Recurring Tasks Schedule \S+\s*</h1>}, body)
+        assert_match(%r{class="custom-tab[^"]*"\s*>\s*Schedule\s*</a>}, body)
         assert_body(breadcrumbs)
         assert_body("* * * * *")
         assert_body("*/2 * * *")
@@ -267,7 +272,7 @@ describe_current do
         refute_body("This task is already disabled")
         assert_body('title="This task is already enabled"')
         assert_body('title="All recurring tasks are already enabled"')
-        refute_body("status-row-warning text-muted")
+        refute_body(%(<tr class="text-muted">))
         refute_body("Never")
         refute_body(not_operable)
       end
@@ -307,6 +312,7 @@ describe_current do
 
       it do
         assert_ok
+        assert_match(%r{<h1 class="page-title[^"]*">\s*Recurring Tasks Logs\s*</h1>}, body)
         assert_body(breadcrumbs)
         assert_body(no_logs)
         refute_body(pagination)

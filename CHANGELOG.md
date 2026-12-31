@@ -5,9 +5,9 @@
 - **[Feature]** Add a **Publish message** capability to the Explorer (Pro) to produce new messages with an optional key, headers and a typed, uploaded or tombstone payload. Gated by the new `#publish?` policy, enabled by default (#956).
 - **[Feature]** Add a **Delete messages up to this offset** action to the Explorer message view (Pro), with a confirmation showing the offset range that goes. Gated by the new `#delete_records?` policy, denied by default. Requires karafka `2.6.2`.
 - **[Feature]** Aggregate the Health views per topic with drill-down to partitions, so they stay usable at scale. Thresholds are configurable under `config.ui.health.lags` (#112).
-- **[Feature]** Add a **Delete Offsets** action (Pro) to the Health consumer group Topics page that deletes a consumer group's committed offsets for a topic. Gated by the new `ui.policies.consumer_groups` `#delete_offsets?` policy, denied by default. Requires karafka `2.6.2`.
+- **[Feature]** Add a **Delete Offsets** action (Pro) to the consumer group Topics page that deletes a consumer group's committed offsets for a topic. Gated by the new `ui.policies.consumer_groups` `#delete_offsets?` policy, denied by default. Requires karafka `2.6.2`.
 - **[Feature]** Add a read-only Cluster **ACLs** tab (Pro) listing the ACL rules of the cluster with filtering and sorting by resource, pattern, principal, host, operation and permission.
-- [Enhancement] Add a Health **Consumer Groups** view (Pro) listing every consumer group in the cluster with its state, also untracked ones. Each has overview, members (with Karafka process links and KIP-848 target assignments), topics (lags, offsets deletion) and committed offsets pages, linked from Cluster Lags.
+- [Enhancement] Add a **Consumer Groups** view (Pro) under **Groups** listing every consumer group in the cluster with its state, also untracked ones, with overview, members (Karafka process links, KIP-848 target assignments), topics (lags, offsets deletion) and committed offsets pages.
 - [Enhancement] Report the group member id of each subscription group and list it on a new consumer **Memberships** tab (Pro), one row per subscription group with its consumer group, member id, static membership id and state. Bumps the consumers reports schema to `1.8.0` and migrates older reports.
 - [Enhancement] Show the source of each config value (dynamic topic, dynamic broker, static broker, default, ...) on the topic and broker configuration pages (Pro). Requires karafka `2.6.2`.
 - [Enhancement] Show the Explorer publish, republish, download, export and delete actions disabled, with the reason in their title, when a policy denies them or the payload cannot be exported, instead of hiding them.
@@ -35,14 +35,37 @@
 - [Enhancement] Read the watermark offsets of all the partitions shown on a Pro Explorer topic or Errors page in one admin call instead of one per partition.
 - [Enhancement] Cache the errors topic partition count used for the errors count estimate, instead of fetching topic metadata on every Dashboard and consumers page view (#1458).
 - [Enhancement] Name `bundle exec karafka-web migrate` as the fix on the Status page when Web UI topics or the Pro commands topic are missing, so the page tells how to create them.
+- [Enhancement] Refresh the look of the Web UI, based on the daisyUI themes and the CoiPond design: a neutral light and dark palette, a bordered main panel with the breadcrumbs and controls in a top bar, a slimmer navigation, lighter tables, tinted badges, alerts and buttons, and more readable text. Charts, code blocks and the date picker follow the theme.
+- [Enhancement] Use the Ubuntu Sans font, shipped with the gem, so the Web UI looks the same on every system.
+- [Enhancement] Keep the navigation icons in place when it collapses, expands or is hovered, collapse it right on the click and keep its scroll position between pages.
+- [Enhancement] Show throughput, lag, load and resources next to each other on the Dashboard, each with its charts behind tabs, instead of two charts across the whole page.
+- [Enhancement] Show only the topics with the highest lag, longest LSO freezes and biggest growth on the Dashboard charts (Pro), so they stay readable with hundreds of topics.
+- [Enhancement] Add search and sorting to the consumer **Memberships** tab (Pro).
+- [Enhancement] Mark table rows that need attention in one way everywhere: with an amber or red line at their left edge. Cover also paused partitions on the consumer **Subscriptions** tab, consumer **Memberships**, the list of consumer groups, broker partitions, the replication tables and partitions without data.
+- [Enhancement] Use one style for the page titles: lists have the same name as in the navigation, such as "Consumer Groups", and forms start with the action, such as "Delete Topic" and not "Removal Confirmation".
+- [Enhancement] Name the thing on the page in the titles of the **Cluster** tabs, the recurring tasks and the errors, instead of only "Cluster", "Logs" or "Partition 0".
+- [Enhancement] Rename the recurring tasks **Schedules** tab to **Schedule** and title the scheduled messages page "Scheduled Messages", so the two are not mixed up (Pro).
+- [Enhancement] Move the **Resume All** and **Pause All** topic buttons of the Health **Overview** from the table header to above the table, like on the other pages (Pro).
+- [Enhancement] Add a button that opens the partition in the Explorer to the Health **Overview** and the consumer **Subscriptions** tab (Pro).
+- [Enhancement] Use the same colors for the same actions: resuming a partition is green like resuming a topic, and the seek command badge is blue like its button (Pro).
+- [Enhancement] Separate the thousands of lags, message counts and memory with a space everywhere. Offsets and ids stay as they are, so they can be copied.
+- [Enhancement] Keep the **Options** column of tables visible when a table is wider than the page.
+- [Enhancement] Show the same details icon button in all the tables with rows that lead to another page. Many of them, such as consumers, jobs, brokers, partitions, consumer groups and Health topics (Pro), had only a link on a name or a number.
+- [Change] Use the row line instead of a background for the LSO risk and do not mark disabled recurring tasks as a problem.
+- [Fix] Show the lag and the stored offset of partitions without a committed offset as N/A and not as `-1` in the per-topic **Cluster Lags** and the consumer group **Committed Offsets** (Pro).
+- [Fix] Do not list the same line twice in the charts tooltips.
+- [Enhancement] Add a **Trends** tab to the Health topic pages (Pro) with the lag, messages produced and consumed per second, pace and LSO freezes of the topic over time and an estimate of when it catches up.
+- [Change] Rename the light theme from `corporate` to `light`, as it now builds on the daisyUI `light` theme. A stored theme choice keeps working. Custom CSS that targets `[data-theme="corporate"]` needs to target `[data-theme="light"]`.
 - [Change] Move the Pro Dead Letter Queue Topics view from `/dlq` to `/dead_letter_queues`. Old `/dlq` links redirect to the new path. Label its navigation item `DLQ`.
 - [Change] Rename the `config.ui.dlq_patterns` setting to `config.ui.dead_letter_queue_patterns`. `config.ui.dlq_patterns` stays as an alias.
 - [Change] Contract validation error messages now use the `must be ...` wording instead of `needs to be ...`, with shared `must be present` and `must be true or false` texts.
+- [Change] Group the sidebar into **Applications**, **Kafka** and **Messages** sections that fold and stay as left, with Status and Support last, and add a **Groups** item (Pro) for the consumer groups view. Rename "Cron" to "Recurring Tasks" and "Schedules" to "Scheduled Messages".
 - [Maintenance] Update the vendored `AirDatepicker` CSS to `3.6.0` to match the JS.
 - [Maintenance] Stop the release when gem signing fails, instead of publishing the gem without a Sigstore attestation.
 - [Maintenance] Package only the runtime files (`lib/`, `config/`, `bin/karafka-web`, `CHANGELOG.md`, `LICENSE` and `README.md`) in the gem to reduce the package size.
 - [Fix] Stop `karafka server` with the Web UI from crashing at boot, and Web UI pages from failing, with `unknown keyword: quirks_mode` on Rails 7.2.0-7.2.3 or 8.0 with the json gem 3.
 - [Fix] Export Explorer message payloads (Pro) with `Time` as ISO 8601 and `NaN`/`Infinity` as `null`, so the JSON export is the same with and without Rails and no longer fails on such payloads.
+- [Fix] Open the Explorer search form (Pro) with its errors after a search with invalid criteria, as before the move to Tailwind, instead of leaving it closed.
 - [Fix] Stop the first page visit after each full page load from stalling for 2 seconds while Turbo waited for a code highlighting stylesheet to load.
 - [Fix] Apply the stored or system theme before the page renders instead of after it loads, so pages no longer flash in the light theme first.
 - [Fix] Stop every page visit from keeping the previous page in browser memory, through the theme manager color scheme listener and the charts that were never destroyed. Long open Web UI tabs could grow and slow the browser down.
@@ -113,14 +136,14 @@
 - [Fix] Accept partition and topic commands only in processes that own the partition or topic in the command's consumer group, so other processes no longer show them as accepted and later as `rebalance_rejected` or with no result (Pro).
 - [Fix] Stop the Status page and the Health, pause and offset pages (Pro) from failing with a 500 when a consumer group starts or stops reporting while the page loads.
 - [Fix] Remove the non-functional sort link from the LSO column on the consumer subscriptions page (Pro).
-- [Fix] Skip a commands topic request whose matchers is not a hash instead of raising on it, so such a message no longer stalls command handling in the process (Pro).
+- [Fix] Skip a commands topic request whose payload is a tombstone, does not deserialize or is not a hash, or whose `matchers` is not a hash, instead of raising on it, so such a message no longer stalls command handling in the process (Pro).
 - [Fix] Report a validation error instead of raising `NoMethodError` when an Explorer search matcher is not a class (Pro).
 - [Fix] Show the lag trend of a partition as `0` instead of a jump by about its whole lag when its lag was not known in the previous report, also in the Health topic trend (Pro).
 - [Fix] Keep showing the processes that still report when the process materializing the Web UI state dies without a shutdown, instead of none until another process takes over.
-- [Fix] Skip a commands topic request whose payload is a tombstone, does not deserialize or is not a hash instead of raising on it, so such a message no longer stalls command handling in the process (Pro).
 - [Fix] Keep the allocation counts in the Utilization section of the Explorer message page available when karafka-rdkafka does not load the `objspace` library (Pro).
 - [Fix] Make all the data of a topic with more than 25 partitions reachable by the Explorer topic view page links, stop reporting such a topic as empty when only some of its partitions are, and show the newest message of all the partitions in its recent view (Pro).
 - [Fix] Stop the topic configuration form from returning a 500 on non-ASCII or invalid UTF-8 input, and the filter boxes (Pro) and sortable listings from doing so on invalid UTF-8 input.
+- [Fix] Tint every Health and consumer partition row at LSO risk, instead of filling every second one with the full warning or error color (Pro).
 
 ## 1.0.1 (2026-08-24)
 - **[Feature]** Add a keyword filtering box to the data-heavy Web UI listings, with a field selector on flat listings (Pro) (#1073).

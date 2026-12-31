@@ -1,4 +1,4 @@
-<tr class="status-row-<%= process.status %>">
+<tr class="<%= process_row_state(process) %>">
   <td>
     <p>
       <%== truncate(process.id, strategy: :middle) %>
@@ -29,6 +29,6 @@
   </td>
 
   <td>
-    <%= process.lag_hybrid %>
+    <%= number_with_delimiter process.lag_hybrid %>
   </td>
 </tr>

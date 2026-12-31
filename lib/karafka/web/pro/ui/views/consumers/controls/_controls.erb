@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<tr class="status-row-<%= process.status %>">
+<tr class="<%= process_row_state(process) %>">
   <td>
     <a href="<%= consumer_path(process.id, 'subscriptions') %>">
       <%== truncate(process.id, strategy: :middle) %>
@@ -60,10 +60,12 @@
   </td>
 
   <td>
-    <%= process.lag_hybrid %>
+    <%= number_with_delimiter process.lag_hybrid %>
   </td>
 
   <td class="options">
+    <%== details_button consumer_path(process.id, 'subscriptions') %>
+
     <%==
       action_form_button(
         icon(:gear),

@@ -19,7 +19,7 @@
 <%# Contact: contact@karafka.io %>
 
 <% imbalance = broker_imbalance(distribution) %>
-<tr class="<%= broker_load_status_row(imbalance) %>">
+<tr class="<%= broker_load_row_state(imbalance) %>">
   <td>
     <a href="<%= root_path('cluster', 'distribution', distribution.broker_id) %>">
       <%= distribution.broker_id %>
@@ -33,4 +33,7 @@
   <td><%= distribution.replica_count %></td>
   <td><%= distribution.replica_share %>%</td>
   <td><%== broker_out_of_sync(distribution.out_of_sync_count) %></td>
+  <td class="options">
+    <%== details_button root_path('cluster', 'distribution', distribution.broker_id) %>
+  </td>
 </tr>

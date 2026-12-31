@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<tr class="text-muted">
+<tr class="<%= row_state(:warning) %> text-muted">
   <td><%= partition_id %></td>
   <td colspan="<%= colspan %>" class="text-center">
     No data available. Partition may not be assigned or is not being consumed by any active process.

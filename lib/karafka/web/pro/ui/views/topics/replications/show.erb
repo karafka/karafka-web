@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<% view_title "#{@topic.topic_name} Replication" %>
+<% view_title "Topic #{@topic.topic_name} Replication" %>
 
 <%== partial 'topics/topics/tabs' %>
 
@@ -42,6 +42,7 @@
         <th><%== sort_link(:leader) %></th>
         <th><%== sort_link('Replicas', :replica_count) %></th>
         <th><%== sort_link('In-Sync (ISR)', :in_sync_replica_brokers) %></th>
+        <th class="options">Options</th>
       </tr>
     </thead>
     <tbody>
