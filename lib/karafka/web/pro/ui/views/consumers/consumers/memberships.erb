@@ -45,6 +45,7 @@
               <th><%== sort_link('Static Membership ID', :instance_id) %></th>
               <th><%== sort_link(:state) %></th>
               <th><%== sort_link('Join state', :join_state) %></th>
+              <th class="options">Options</th>
             </tr>
           </thead>
           <tbody>
@@ -86,6 +87,16 @@
                   <span class="badge badge-sm <%= kafka_state_badge(membership.join_state) %>">
                     <%= membership.join_state %>
                   </span>
+                </td>
+                <td class="options">
+                  <% unless membership.member_id.empty? %>
+                    <%==
+                      details_button(
+                        consumer_group_member_path(membership.consumer_group, membership.member_id),
+                        title: 'Consumer group member'
+                      )
+                    %>
+                  <% end %>
                 </td>
               </tr>
             <% end %>

@@ -18,51 +18,35 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<%#
-  Box with charts, behind tabs when there are many
+<div class="mb-3 flex justify-end">
+  <small class="text-muted">
+    Broker roles:
+    <span class="badge badge-primary">leader</span>
+    <span class="badge badge-info">replica</span>
+    <span class="badge badge-success">in-sync</span>
+    <span class="badge badge-warning">out-of-sync</span>
+  </small>
+</div>
 
-  Required locals:
-    - title: Title of the panel
-    - charts: Array of hashes with the :title, :id and :data of each chart, and optionally its
-      :label_type_y and :note (html shown below the chart)
-%>
-
-<% tabs = charts.size > 1 %>
-
-<section class="chart-panel">
-  <div class="chart-panel-header">
-    <h2 class="h2 mb-0"><%= title %></h2>
-
-    <% if tabs %>
-      <div class="chart-panel-tabs inline-tabs">
-        <% charts.each_with_index do |chart, index| %>
-          <%==
-            partial(
-              'shared/tab_nav',
-              locals: { title: chart[:title], id: chart[:id], active: index.zero? }
-            )
-          %>
-        <% end %>
-      </div>
-    <% end %>
-  </div>
-
-  <% charts.each do |chart| %>
-    <div id="<%= chart[:id] %>" class="<%= 'hidden' if tabs %>">
+<div class="data-table-wrapper">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th><%== sort_link(:topic_name) %></th>
+        <th><%== sort_link(:partition_id) %></th>
+        <th><%== sort_link(:leader) %></th>
+        <th><%== sort_link('Replicas', :replica_count) %></th>
+        <th><%== sort_link('In-Sync (ISR)', :in_sync_replica_brokers) %></th>
+        <th class="options">Options</th>
+      </tr>
+    </thead>
+    <tbody>
       <%==
-        partial(
-          'shared/charts/line',
-          locals: {
-            data: chart[:data],
-            id: chart[:id],
-            label_type_y: chart.fetch(:label_type_y, 'numerical')
-          }
+        each_partial(
+          @partitions,
+          'cluster/partition'
         )
       %>
-
-      <% if chart[:note] %>
-        <p class="chart-panel-note"><%== chart[:note] %></p>
-      <% end %>
-    </div>
-  <% end %>
-</section>
+    </tbody>
+  </table>
+</div>

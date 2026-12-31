@@ -75,7 +75,7 @@ describe_current do
         assert_ok
         refute_body(no_errors)
         assert_body("shinra:1555833:4e8f7174ae53")
-        assert_equal(3, body.scan("StandardError</a>:").size)
+        assert_equal(3, body.scan("StandardError:").size)
         refute_body(pagination)
         assert_body(breadcrumbs)
         assert_body(search_button)
@@ -265,7 +265,7 @@ describe_current do
         assert_ok
         assert_body("shinra:1555833:4e8f7174ae53")
         assert_body("not a valid Karafka error report")
-        # The placeholder links to the raw message in the Explorer
+        # The placeholder keeps a Details link that opens the raw message in the Explorer
         assert_body("explorer/topics/#{errors_topic}/0/2")
       end
     end
@@ -283,7 +283,7 @@ describe_current do
         assert_ok
         refute_body(no_errors)
         assert_body("shinra:1555833:4e8f7174ae53")
-        assert_equal(6, body.scan("StandardError</a>:").size)
+        assert_equal(6, body.scan("StandardError:").size)
         refute_body(pagination)
         assert_body(breadcrumbs)
       end
@@ -302,7 +302,7 @@ describe_current do
         assert_ok
         refute_body(no_errors)
         assert_body("shinra:1555833:4e8f7174ae53")
-        assert_equal(25, body.scan("StandardError</a>:").size)
+        assert_equal(25, body.scan("StandardError:").size)
         assert_body(pagination)
         assert_body(breadcrumbs)
       end
@@ -321,7 +321,7 @@ describe_current do
         assert_ok
         refute_body(no_errors)
         assert_body("shinra:1555833:4e8f7174ae53")
-        assert_equal(25, body.scan("StandardError</a>:").size)
+        assert_equal(25, body.scan("StandardError:").size)
         assert_body(pagination)
         assert_body(breadcrumbs)
       end
@@ -355,7 +355,7 @@ describe_current do
         assert_ok
         refute_body(no_errors)
         assert_body("shinra:1555833:4e8f7174ae53")
-        assert_equal(3, body.scan("StandardError</a>:").size)
+        assert_equal(3, body.scan("StandardError:").size)
         refute_body(pagination)
         assert_body("high: 3")
         assert_body("low: 0")
@@ -378,7 +378,7 @@ describe_current do
         assert_ok
         refute_body(no_errors)
         assert_body("shinra:1555833:4e8f7174ae53")
-        assert_equal(25, body.scan("StandardError</a>:").size)
+        assert_equal(25, body.scan("StandardError:").size)
         assert_body(pagination)
         assert_body("high: 30")
         assert_body("low: 0")
@@ -397,7 +397,7 @@ describe_current do
         assert_ok
         refute_body(no_errors)
         assert_body("shinra:1555833:4e8f7174ae53")
-        assert_equal(25, body.scan("StandardError</a>:").size)
+        assert_equal(25, body.scan("StandardError:").size)
         assert_body(pagination)
         assert_body("high: 30")
         assert_body("low: 0")
@@ -416,7 +416,7 @@ describe_current do
         assert_ok
         refute_body(no_errors)
         assert_body("shinra:1555833:4e8f7174ae53")
-        assert_equal(1, body.scan("StandardError</a>:").size)
+        assert_equal(1, body.scan("StandardError:").size)
         assert_body(pagination)
         assert_body("high: 30")
         assert_body("low: 0")
@@ -434,7 +434,7 @@ describe_current do
       it do
         assert_ok
         refute_body(no_errors)
-        assert_equal(0, body.scan("StandardError</a>:").size)
+        assert_equal(0, body.scan("StandardError:").size)
         refute_body(pagination)
         assert_body("high: 30")
         assert_body("low: 0")

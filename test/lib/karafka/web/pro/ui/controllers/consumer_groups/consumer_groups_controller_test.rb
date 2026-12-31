@@ -85,6 +85,7 @@ describe_current do
         assert_body(breadcrumbs)
         assert_body("Consumer Groups")
         assert_body(%(href="/consumer_groups/#{group_id}/overview"))
+        assert_body(%(title="Details"))
         assert_body("empty")
       end
     end
@@ -680,7 +681,8 @@ describe_current do
         assert_ok
         assert_body("<th>Process</th>")
         assert_body(%(href="/consumers/shinra:1:1/subscriptions#c4ca4238a0b9_0"))
-        assert_equal(1, response.body.scan("/consumers/shinra:1:1/subscriptions#").size)
+        # In the process name and in the details button
+        assert_equal(2, response.body.scan("/consumers/shinra:1:1/subscriptions#").size)
       end
 
       it "expect a member of an application that does not report to show it has no process" do

@@ -1,6 +1,9 @@
 <tr>
   <td colspan="4" class="text-muted">
-    <a href="<%= details_path %>" data-row-link>This offset holds a message that is not a valid Karafka error report.</a>
-    It was likely produced to this topic by something other than Karafka's error tracking.
+    This offset holds a message that is not a valid Karafka error report. It was likely
+    produced to this topic by something other than Karafka's error tracking.
+  </td>
+  <td class="options">
+    <%== details_button details_path %>
   </td>
 </tr>

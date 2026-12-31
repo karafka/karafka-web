@@ -45,7 +45,7 @@ describe_current do
         assert_ok
         refute_body(no_errors)
         assert_body("shinra:1555833:4e8f7174ae53")
-        assert_equal(3, body.scan("StandardError</a>:").size)
+        assert_equal(3, body.scan("StandardError:").size)
         refute_body(pagination)
         assert_body("high: 3")
         assert_body("low: 0")
@@ -66,7 +66,7 @@ describe_current do
 
       it "expect to list only partition 0 and say that other partitions are not listed" do
         assert_ok
-        assert_equal(1, body.scan("StandardError</a>:").size)
+        assert_equal(1, body.scan("StandardError:").size)
         assert_body("high: 1")
         assert_body("This errors topic has 4 partitions.")
         assert_body("errors in partitions 1 to 3 are not listed")
@@ -257,7 +257,7 @@ describe_current do
         assert_ok
         refute_body(no_errors)
         assert_body("shinra:1555833:4e8f7174ae53")
-        assert_equal(25, body.scan("StandardError</a>:").size)
+        assert_equal(25, body.scan("StandardError:").size)
         assert_body(pagination)
         assert_body("high: 30")
         assert_body("low: 0")
@@ -276,7 +276,7 @@ describe_current do
         assert_ok
         refute_body(no_errors)
         assert_body("shinra:1555833:4e8f7174ae53")
-        assert_equal(25, body.scan("StandardError</a>:").size)
+        assert_equal(25, body.scan("StandardError:").size)
         assert_body(pagination)
         assert_body("high: 30")
         assert_body("low: 0")
@@ -295,7 +295,7 @@ describe_current do
         assert_ok
         refute_body(no_errors)
         assert_body("shinra:1555833:4e8f7174ae53")
-        assert_equal(1, body.scan("StandardError</a>:").size)
+        assert_equal(1, body.scan("StandardError:").size)
         assert_body(pagination)
         assert_body("high: 30")
         assert_body("low: 0")
@@ -313,7 +313,7 @@ describe_current do
       it do
         assert_ok
         refute_body(no_errors)
-        assert_equal(0, body.scan("StandardError</a>:").size)
+        assert_equal(0, body.scan("StandardError:").size)
         refute_body(pagination)
         assert_body("high: 30")
         assert_body("low: 0")

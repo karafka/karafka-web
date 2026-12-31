@@ -134,6 +134,8 @@ describe_current do
       it "expect the topic and its by lag links to render the topic of that group" do
         assert_ok
 
+        assert_body(%(title="Details"))
+
         ["#{topic_path}/overview", "#{topic_path}/overview?sort=lag_hybrid+desc"].each do |path|
           assert_body(%(href="#{path}"))
 
@@ -691,7 +693,6 @@ describe_current do
 
         it "expect the deletion to be on the consumer group topics page, not here" do
           assert_ok
-          refute_body('<th class="options">Options</th>')
           refute_body("/delete")
         end
       end

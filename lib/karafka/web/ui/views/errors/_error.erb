@@ -18,11 +18,14 @@
       <%= error[:process][:id] %>
     </td>
     <td>
-      <a href="<%= root_path('errors', error_msg.offset) %>" data-row-link><%= error[:error_class] %></a>:
+      <%= error[:error_class] %>:
       <%== truncate(error[:error_message], length: 200, omission: "…") %>
     </td>
     <td>
       <%== relative_time error[:occurred_at] %>
+    </td>
+    <td class="options">
+      <%== details_button root_path('errors', error_msg.offset) %>
     </td>
   </tr>
 <% elsif error_msg.is_a?(Array) %>

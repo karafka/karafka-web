@@ -76,4 +76,7 @@
   <td>
     <%= process.jobs.pending.count %>
   </td>
+  <td class="options">
+    <%== details_button consumer_path(process.id, 'subscriptions') %>
+  </td>
 </tr>

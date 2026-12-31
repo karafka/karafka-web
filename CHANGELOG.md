@@ -35,14 +35,15 @@
 - [Enhancement] Read the watermark offsets of all the partitions shown on a Pro Explorer topic or Errors page in one admin call instead of one per partition.
 - [Enhancement] Cache the errors topic partition count used for the errors count estimate, instead of fetching topic metadata on every Dashboard and consumers page view (#1458).
 - [Enhancement] Name `bundle exec karafka-web migrate` as the fix on the Status page when Web UI topics or the Pro commands topic are missing, so the page tells how to create them.
-- [Enhancement] Refresh the look of the Web UI: a neutral light and dark palette, a bordered main panel with the breadcrumbs and controls in a top bar, a slimmer navigation, lighter tables, tinted badges, alerts and buttons, and more readable text. Charts, code blocks and the date picker follow the theme.
+- [Enhancement] Refresh the look of the Web UI, based on the daisyUI themes and the CoiPond design: a neutral light and dark palette, a bordered main panel with the breadcrumbs and controls in a top bar, a slimmer navigation, lighter tables, tinted badges, alerts and buttons, and more readable text. Charts, code blocks and the date picker follow the theme.
 - [Enhancement] Use the Ubuntu Sans font, shipped with the gem, so the Web UI looks the same on every system.
 - [Enhancement] Keep the navigation icons in place when it collapses, expands or is hovered, collapse it right on the click and keep its scroll position between pages.
-- [Enhancement] Show throughput, lag, load and resources next to each other on the Dashboard (Pro), each with its charts behind tabs, instead of two charts across the whole page.
+- [Enhancement] Show throughput, lag, load and resources next to each other on the Dashboard, each with its charts behind tabs, instead of two charts across the whole page.
 - [Enhancement] Show only the topics with the highest lag, longest LSO freezes and biggest growth on the Dashboard charts (Pro), so they stay readable with hundreds of topics.
 - [Enhancement] Add search and sorting to the consumer **Memberships** tab (Pro).
 - [Enhancement] Mark table rows that need attention in one way everywhere: with an amber or red line at their left edge. Cover also paused partitions on the consumer **Subscriptions** tab, consumer **Memberships**, the list of consumer groups, broker partitions, the replication tables and partitions without data.
-- [Enhancement] Open errors, routing topics, commands (Pro) and Explorer messages (Pro) with a click anywhere in their table rows, instead of a **Details** button.
+- [Enhancement] Keep the **Options** column of tables visible when a table is wider than the page.
+- [Enhancement] Show the same details icon button in all the tables with rows that lead to another page. Many of them, such as consumers, jobs, brokers, partitions, consumer groups and Health topics (Pro), had only a link on a name or a number.
 - [Change] Use the row line instead of a background for the LSO risk and do not mark disabled recurring tasks as a problem.
 - [Fix] Do not list the same line twice in the charts tooltips.
 - [Enhancement] Add a **Trends** tab to the Health topic pages (Pro) with the lag, messages produced and consumed per second, pace and LSO freezes of the topic over time and an estimate of when it catches up.

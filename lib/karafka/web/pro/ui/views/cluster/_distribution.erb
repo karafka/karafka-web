@@ -33,4 +33,7 @@
   <td><%= distribution.replica_count %></td>
   <td><%= distribution.replica_share %>%</td>
   <td><%== broker_out_of_sync(distribution.out_of_sync_count) %></td>
+  <td class="options">
+    <%== details_button root_path('cluster', 'distribution', distribution.broker_id) %>
+  </td>
 </tr>

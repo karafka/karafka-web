@@ -1,41 +1,42 @@
+<%# The line at the left edge marks rows that need attention. The reason is always in the row too %>
+<%
+  examples = [
+    [nil, 'No line', 'All is good, or there is nothing to act on', 'badge-success', 'running'],
+    [:warning, 'Amber', 'Degraded, or not in its normal running state', 'badge-warning', 'paused'],
+    [:error, 'Red', 'Broken, or the work is not getting done', 'badge-error', 'stopped']
+  ]
+%>
+
 <div>
   <div class="data-table-wrapper">
     <table class="data-table">
       <thead>
         <tr>
-          <th>
-            .data-table
-            Header 1 with sort
-            <%== sort_link('Partition', :id) %>
-          </th>
-          <th>
-            Header 2
-          </th>
-          <th>
-            Header 3
-          </th>
+          <th>Row state</th>
+          <th>Line</th>
+          <th>Meaning</th>
+          <th>Reason (badge or number)</th>
+          <th class="options">Options</th>
         </tr>
       </thead>
       <tbody>
-        <tr class="<%= row_state() %>">
-          <td>row_state(nil)</td>
-          <td>No line</td>
-          <td>All is good, or there is nothing to act on</td>
-        </tr>
-
-        <tr class="<%= row_state(:warning) %>">
-          <td>row_state(:warning)</td>
-          <td>Amber</td>
-          <td>Degraded, or not in its normal running state</td>
-        </tr>
-
-        <tr class="<%= row_state(:error) %>">
-          <td>row_state(:error)</td>
-          <td>Red</td>
-          <td>Broken, or the work is not getting done</td>
-        </tr>
+        <% examples.each do |severity, line, meaning, badge, reason| %>
+          <tr class="<%= row_state(severity) %>">
+            <td><code>row_state(<%= severity.inspect %>)</code></td>
+            <td><%= line %></td>
+            <td><%= meaning %></td>
+            <td><span class="badge <%= badge %>"><%= reason %></span></td>
+            <td class="options">
+              <%== details_button '#dummy' %>
+            </td>
+          </tr>
+        <% end %>
       </tbody>
     </table>
+
+    <p class="table_metadata">
+      The worst severity wins: <code>row_state(:warning, :error)</code> is red
+    </p>
   </div>
 </div>
 <div class="mb-6"></div>

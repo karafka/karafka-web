@@ -24,9 +24,7 @@
   </td>
 
   <td>
-    <a href="<%= consumers_path('commands', command_message.offset) %>" data-row-link>
-      <%== partial 'consumers/commands/rows/command_name_badge', locals: { command: command } %>
-    </a>
+    <%== partial 'consumers/commands/rows/command_name_badge', locals: { command: command } %>
   </td>
 
   <td>
@@ -47,5 +45,9 @@
 
   <td>
     <%== relative_time command[:dispatched_at] %>
+  </td>
+
+  <td class="options">
+    <%== details_button consumers_path('commands', command_message.offset) %>
   </td>
 </tr>

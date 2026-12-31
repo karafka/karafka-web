@@ -41,4 +41,7 @@
       <span class="badge badge-warning">out-of-sync</span>
     <% end %>
   </td>
+  <td class="options">
+    <%== details_button explorer_topics_path(broker_partition.topic_name, broker_partition.partition_id), title: 'Show in the Explorer' %>
+  </td>
 </tr>

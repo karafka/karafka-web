@@ -27,4 +27,7 @@
   <td><%= partition.count %></td>
   <td><%= partition.share %>%</td>
   <td><%= partition.diff.round(2) %>%</td>
+  <td class="options">
+    <%== details_button explorer_topics_path(@topic.topic_name, partition.partition_id), title: 'Show in the Explorer' %>
+  </td>
 </tr>

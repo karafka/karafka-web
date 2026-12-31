@@ -63,8 +63,9 @@ module Karafka
                 end
 
                 # We name it with a space because someone may have a topic called "total" and we
-                # want to avoid collisions
-                per_topic.merge("total sum" => total.to_a)
+                # want to avoid collisions. It goes first, so with many topics it is not the one
+                # that does not fit in the legend.
+                { "total sum" => total.to_a }.merge(per_topic)
               end
 
               # @param data [Hash] topics metrics of a period

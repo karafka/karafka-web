@@ -58,6 +58,7 @@
             <% if target_assignments %>
               <th>Target assignment</th>
             <% end %>
+            <th class="options">Options</th>
           </tr>
         </thead>
         <tbody>
@@ -99,6 +100,16 @@
                   <% end %>
                 </td>
               <% end %>
+              <td class="options">
+                <% if membership %>
+                  <%==
+                    details_button(
+                      "#{consumer_path(process_id, 'subscriptions')}##{membership[:subscription_group].id}",
+                      title: 'Process details'
+                    )
+                  %>
+                <% end %>
+              </td>
             </tr>
           <% end %>
         </tbody>

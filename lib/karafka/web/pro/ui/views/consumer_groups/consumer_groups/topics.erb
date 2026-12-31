@@ -73,6 +73,8 @@
               </td>
               <td><%== lag_with_label topic.avg_lag %></td>
               <td class="options">
+                <%== details_button consumer_group_topic_offsets_path(@consumer_group.id, topic.name) %>
+
                 <%==
                   partial(
                     'consumer_groups/offsets/delete_button',

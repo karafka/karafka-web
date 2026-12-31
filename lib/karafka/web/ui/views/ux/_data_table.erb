@@ -123,8 +123,13 @@
           <td>Row 1 Column 2</td>
           <td>Row 1 Column 3</td>
           <td class="options">
-            <a href="#dummy" class="btn btn-primary btn-sm">
-              <%== icon(:pencil_square) %>
+            <%== details_button '#dummy' %>
+
+            <a href="#dummy" class="btn btn-warning btn-sm" title="Pause">
+              <%== icon(:pause) %>
+            </a>
+            <a href="#dummy" class="btn btn-error btn-sm" title="Delete">
+              <%== icon(:trash) %>
             </a>
           </td>
         </tr>
@@ -134,7 +139,9 @@
           <td>Row 2 Column 2 with more content</td>
           <td>Row 2 Column 3</td>
           <td class="options">
-            <a href="#dummy" class="btn btn-primary btn-sm">
+            <%== details_button '#dummy', title: 'Process details' %>
+
+            <a href="#dummy" class="btn btn-primary btn-sm" title="Edit">
               <%== icon(:pencil_square) %>
             </a>
           </td>
@@ -145,16 +152,14 @@
           <td>Row 3 Column 2</td>
           <td>Row 3 Column 3 with extra text</td>
           <td class="options">
-            <a href="#dummy" class="btn btn-primary btn-sm">
-              <%== icon(:pencil_square) %>
-            </a>
+            <%== details_button '#dummy' %>
           </td>
         </tr>
       </tbody>
     </table>
 
     <p class="table_metadata">
-      Table with th.options class (width: 1%; white-space: nowrap)
+      Options have only icons with titles: <code>details_button</code> first and then the actions
     </p>
   </div>
 </div>

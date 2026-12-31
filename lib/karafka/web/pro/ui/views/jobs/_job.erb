@@ -55,4 +55,7 @@
   <td>
     <%== relative_time job.updated_at %>
   </td>
+  <td class="options">
+    <%== details_button consumer_path(job.process.id, 'subscriptions'), title: 'Process details' %>
+  </td>
 </tr>

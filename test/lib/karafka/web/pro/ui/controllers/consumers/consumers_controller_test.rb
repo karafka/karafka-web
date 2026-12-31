@@ -228,7 +228,7 @@ describe_current do
           assert_body("shinra:1:1")
           assert_body("shinra:11:11")
           assert_body("shinra:12:12")
-          assert_equal(50, body.scan("shinra:").size)
+          assert_equal(75, body.scan("shinra:").size)
         end
       end
 
@@ -242,7 +242,7 @@ describe_current do
           assert_body("shinra:34:34")
           assert_body("shinra:35:35")
           assert_body("shinra:35:35")
-          assert_equal(50, body.scan("shinra:").size)
+          assert_equal(75, body.scan("shinra:").size)
         end
       end
 
@@ -389,7 +389,7 @@ describe_current do
           assert_body("shinra:1:1")
           assert_body("shinra:11:11")
           assert_body("shinra:12:12")
-          assert_equal(50, body.scan("shinra:").size)
+          assert_equal(75, body.scan("shinra:").size)
         end
       end
 
@@ -403,7 +403,7 @@ describe_current do
           assert_body("shinra:34:34")
           assert_body("shinra:35:35")
           assert_body("shinra:35:35")
-          assert_equal(50, body.scan("shinra:").size)
+          assert_equal(75, body.scan("shinra:").size)
         end
       end
 
@@ -618,7 +618,7 @@ describe_current do
           assert_body("shinra:1:1")
           assert_body("shinra:11:11")
           assert_body("shinra:12:12")
-          assert_equal(125, body.scan("shinra:").size)
+          assert_equal(150, body.scan("shinra:").size)
         end
       end
 
@@ -632,7 +632,7 @@ describe_current do
           assert_body("shinra:34:34")
           assert_body("shinra:35:35")
           assert_body("shinra:35:35")
-          assert_equal(125, body.scan("shinra:").size)
+          assert_equal(150, body.scan("shinra:").size)
         end
       end
 
@@ -1241,7 +1241,7 @@ describe_current do
         it "paginates the filtered set and keeps the filter active" do
           assert_ok
           assert_body(pagination)
-          assert_equal(50, body.scan("match-me:").size)
+          assert_equal(75, body.scan("match-me:").size)
           assert_body('value="match-me"')
         end
       end
@@ -1252,7 +1252,7 @@ describe_current do
         it "shows the next filtered page with the filter still applied" do
           assert_ok
           assert_body(pagination)
-          assert_equal(50, body.scan("match-me:").size)
+          assert_equal(75, body.scan("match-me:").size)
           # The filter is preserved across pagination
           assert_body('value="match-me"')
           assert_body('value="id" selected')
@@ -1269,7 +1269,7 @@ describe_current do
             assert_ok
             assert_body(pagination)
             # filtered to the match-me set...
-            assert_equal(50, body.scan("match-me:").size)
+            assert_equal(75, body.scan("match-me:").size)
             assert_body('value="match-me"')
             # ...and actually sorted descending by id, so the lexicographically-largest id leads
             assert_operator(body.index("match-me:9:9"), :<, body.index("match-me:8:8"))
@@ -1284,7 +1284,7 @@ describe_current do
           it "carries the filter and sort onto the next page" do
             assert_ok
             assert_body(pagination)
-            assert_equal(50, body.scan("match-me:").size)
+            assert_equal(75, body.scan("match-me:").size)
             assert_body('value="match-me"')
             # the first page's leading (sorted) row is not repeated on page 2
             refute_body("match-me:9:9")

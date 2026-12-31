@@ -3,7 +3,7 @@
     <%= subscription_group %>
   </td>
   <td>
-    <a href="<%= root_path('routing', topic.id) %>" data-row-link><%= topic.name %></a>
+    <%= topic.name %>
   </td>
   <td>
     <% if topic.active? %>
@@ -11,5 +11,8 @@
     <% else %>
       <%== badge_secondary topic.active? %>
     <% end %>
+  </td>
+  <td class="options">
+    <%== details_button root_path('routing', topic.id) %>
   </td>
 </tr>

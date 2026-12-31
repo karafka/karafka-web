@@ -44,6 +44,7 @@
             <th><%== sort_link('Partition', :id) %></th>
             <th><%== sort_link(:lag) %></th>
             <th><%== sort_link(:stored_offset) %></th>
+            <th class="options">Options</th>
           </tr>
         </thead>
         <tbody>
@@ -61,6 +62,14 @@
               </td>
               <td><%== partition[:lag] %></td>
               <td><%== partition[:stored_offset] %></td>
+              <td class="options">
+                <%==
+                  details_button(
+                    explorer_topics_path(partition[:topic_name], partition[:id]),
+                    title: 'Show in the Explorer'
+                  )
+                %>
+              </td>
             </tr>
           <% end %>
         </tbody>
