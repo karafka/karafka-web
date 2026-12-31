@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<% view_title "#{@topic.topic_name} Offsets" %>
+<% view_title "Topic #{@topic.topic_name} Offsets" %>
 
 <%== partial 'topics/topics/tabs' %>
 
@@ -30,6 +30,7 @@
         <th><%== sort_link(:low) %></th>
         <th><%== sort_link(:high) %></th>
         <th><%== sort_link('Count', :diff) %></th>
+        <th class="options">Options</th>
       </tr>
     </thead>
     <tbody>

@@ -19,7 +19,7 @@
 <%# Contact: contact@karafka.io %>
 
 <% result = log.task[:result] == 'success' %>
-<tr class="<%= result ? '' : 'status-row-error' %>">
+<tr class="<%= row_state((:error unless result)) %>">
   <td>
     <%= log.id %>
   </td>

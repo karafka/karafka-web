@@ -13,6 +13,7 @@ describe_current do
 
       it do
         assert_ok
+        assert_title("Status")
         assert_body(breadcrumbs)
         refute_body("The initial state of the consumers appears to")
 
@@ -232,10 +233,12 @@ describe_current do
     context "when no live processes are reporting" do
       let(:states_topic) { create_topic }
       let(:metrics_topic) { create_topic }
+      let(:reports_topic) { create_topic }
 
       before do
         topics_config.consumers.states.name = states_topic
         topics_config.consumers.metrics.name = metrics_topic
+        topics_config.consumers.reports.name = reports_topic
 
         # Create state with no processes
         parsed_state = JSON.parse(Fixtures.consumers_states_file)

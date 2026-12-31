@@ -37,6 +37,8 @@ describe_current do
   let(:metadata_button) { 'id="toggle-search-metadata"' }
   let(:search_modal) { 'id="messages-search-form"' }
   let(:search_modal_errors) { "Please fix the following errors" }
+  # search.js opens the search modal when this element is present
+  let(:search_modal_errors_id) { 'id="search-form-errors"' }
   let(:search_metadata) { 'id="search-metadata-details"' }
   let(:nothing_found) { "No results found. Try aligning your search criteria." }
   let(:valid_search) do
@@ -145,6 +147,7 @@ describe_current do
       assert_body("matcher: must be one of the existing matchers names")
       assert_body("offset_type: must be latest, offset or a timestamp")
       assert_body(search_modal_errors)
+      assert_body(search_modal_errors_id)
       refute_body("table")
       refute_body(pagination)
       refute_body(metadata_button)

@@ -1,41 +1,83 @@
 /* Data tables, their Options column and status rows */
 
 @utility data-table {
-  @apply table w-full bg-base-100 border border-gray-300 rounded-sm rounded-md mb-5;
+  @apply table w-full mb-5;
 
-  & .badge {
-    @apply mt-1 badge-sm;
+  /* Plain declarations, as some of them get lost when applied together with the daisyUI table */
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-base-300);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: var(--radius-box);
+  /* Not a hidden overflow, as the Options column would not stay in place in Safari */
+  clip-path: inset(0 round var(--radius-box));
+
+  /* The left border belongs to the cells, so a row can have it in the color of its state. Lines drawn
+     over a border of the table get lost in some browsers and with display scaling. */
+  border-left: 0;
+
+  & tr > :first-child {
+    border-left: 1px solid var(--color-base-300);
   }
 
-  [data-theme='corporate'] & thead {
-    @apply bg-gray-100;
+  & tbody tr:last-child > td:first-child {
+    border-bottom-left-radius: var(--radius-box);
+  }
+
+  /* On the cells and rounded, so the corners of the border stay visible */
+  & thead tr:first-child th {
+    &:first-child {
+      border-top-left-radius: var(--radius-box);
+    }
+
+    &:last-child {
+      border-top-right-radius: calc(var(--radius-box) - 1px);
+    }
   }
 
   & thead th {
-    @apply border border-gray-300 p-2 text-gray-500;
+    background-color: var(--color-base-200);
+    @apply px-3 first:pl-4 last:pr-4 py-2 border-b border-base-300 text-xs font-medium text-base-content/60;
+  }
+
+  /* Lines between the columns */
+  & thead th:not(:first-child) {
+    @apply border-l;
   }
 
   & thead tr {
     @apply align-middle;
   }
 
-  [data-theme='corporate'] & tbody tr {
-    @apply even:bg-gray-50 hover:bg-base-200;
-  }
-
-  [data-theme='dark'] & tbody tr {
-    @apply even:bg-base-200 hover:bg-base-300;
+  /* A row with a background of its own keeps it, as the hover selector is more specific */
+  & tbody tr:not([class*='bg-']) {
+    @apply hover:bg-base-200/60;
   }
 
   & tbody td {
-    @apply border border-gray-300 p-2;
+    @apply px-3 first:pl-4 last:pr-4 py-2 border-b border-base-300/70;
   }
 
-  & td:has(.btn) {
-    @apply text-right;
+  & tbody tr:last-child td {
+    @apply border-b-0;
   }
 
-  & th:has(.btn) {
+  /* Stays in place when the table is wider than the page, so the buttons are always at hand. It
+     covers what scrolls below it, so it needs the colors of the table and of the hovered row. */
+  & :is(th, td).options {
+    position: sticky;
+    right: 0;
+  }
+
+  & td.options {
+    background-color: var(--color-surface);
+  }
+
+  & tbody tr:hover td.options {
+    background-color: color-mix(in oklab, var(--color-base-200) 60%, var(--color-surface));
+  }
+
+  & :is(td, th):has(.btn) {
     @apply text-right;
   }
 }
@@ -45,46 +87,21 @@
 }
 
 @utility table_metadata {
-  @apply text-end text-gray-500 mb-3 text-sm;
-
-  & .badge {
-    @apply badge-sm;
-  }
+  @apply text-end text-base-content/60 mb-3 text-sm;
 }
 
-@utility status-row-quiet {
-  table & td:first-child {
-    @apply border-l border-l-warning;
-  }
-}
-
-@utility status-row-quieting {
-  table & td:first-child {
-    @apply border-l border-l-warning;
-  }
-}
-
-@utility status-row-stopping {
-  table & td:first-child {
-    @apply border-l border-l-warning;
-  }
-}
-
-@utility status-row-stopped {
-  table & td:first-child {
-    @apply border-l border-l-error;
-  }
-}
+/* Rows that need attention have a colored line in place of the table border on their left. The rules
+   are in `RowStatesHelper`. */
 
 @utility status-row-warning {
-  table & td:first-child {
-    @apply border-l border-l-warning;
+  table & > td:first-child {
+    border-left-color: var(--row-warning);
   }
 }
 
 @utility status-row-error {
-  table & td:first-child {
-    @apply border-l border-l-error;
+  table & > td:first-child {
+    border-left-color: var(--color-error);
   }
 }
 

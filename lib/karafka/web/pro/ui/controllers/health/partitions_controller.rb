@@ -122,6 +122,29 @@ module Karafka
                 render
               end
 
+              # Charts with the lag, LSO freezes and pace of a single topic over time. They come
+              # from the historical metrics, so they work also when no consumer is running.
+              #
+              # @param consumer_group_id [String]
+              # @param topic_name [String] name of the topic
+              def trends(consumer_group_id, topic_name)
+                @consumer_group_id = consumer_group_id
+                @topic_name = topic_name
+
+                @charts = Models::Metrics::Charts::Topic.new(
+                  Web::Ui::Models::ConsumersMetrics.current!.to_h.fetch(:consumer_groups),
+                  @params.current_range,
+                  consumer_group_id,
+                  topic_name
+                )
+
+                if @charts.empty? && !reported_topic?(consumer_group_id, topic_name)
+                  not_found!(topic_name)
+                end
+
+                render
+              end
+
               private
 
               # @param consumer_group_id [String]

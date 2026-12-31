@@ -71,6 +71,7 @@ describe_current do
 
       it do
         assert_ok
+        assert_match(%r{<h1 class="page-title[^"]*">\s*Cluster ACLs\s*</h1>}, body)
         assert_body(breadcrumbs)
         # The ACLs tab is the only way to reach this page
         assert_body("cluster/acls\"")

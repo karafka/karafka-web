@@ -24,6 +24,10 @@ jobs:
   changes:
     if: github.event.pull_request.draft != true
     uses: ./.github/workflows/ci_changes.yml
+    # actions: read lets it find the last green run of this workflow
+    permissions:
+      contents: read
+      actions: read
 
   tests:
     timeout-minutes: 30
@@ -34,7 +38,7 @@ jobs:
       fail-fast: false
       matrix:
         ruby:
-          - '4.1.0-preview1'
+          - '4.1'
           - '4.0'
           - '3.4'
           - '3.3'
@@ -67,7 +71,7 @@ jobs:
           done
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           ruby-version: ${{matrix.ruby}}
           # Gemfile.lock has no java platform, so a frozen cached install fails on JRuby;
@@ -132,7 +136,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           ruby-version: '4.0.10'
           bundler-cache: true
@@ -202,7 +206,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           ruby-version: '4.0.10'
           bundler-cache: true

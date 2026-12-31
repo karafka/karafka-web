@@ -32,6 +32,7 @@ describe_current do
   include Karafka::Web::Ui::Helpers::PartitionsHelper
   include Karafka::Web::Pro::Ui::Helpers::PathsHelper
   include described_class
+  include Karafka::Web::Ui::Helpers::FormattingHelper
 
   # PathsHelper#root_path is mixed into the app at runtime; stub it here
   def root_path(*args)
@@ -58,15 +59,5 @@ describe_current do
   describe "#normalized_metric" do
     it { assert_equal("N/A", normalized_metric(-1)) }
     it { assert_equal("10", normalized_metric(10)) }
-  end
-
-  describe "#lso_risk_state_bg" do
-    def details(state)
-      Struct.new(:lso_risk_state).new(state)
-    end
-
-    it { assert_equal("", lso_risk_state_bg(details(:active))) }
-    it { assert_equal("bg-warning bg-opacity-25", lso_risk_state_bg(details(:at_risk))) }
-    it { assert_equal("bg-error bg-opacity-25", lso_risk_state_bg(details(:stopped))) }
   end
 end

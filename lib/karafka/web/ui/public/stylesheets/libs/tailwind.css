@@ -1,29 +1,41 @@
 @import 'tailwindcss';
 
 @plugin "daisyui" {
-  themes: corporate --default, dark --prefersdark;
+  themes: false;
+}
+
+@import './themes.css';
+
+/* Declared in application.css, the system fonts cover what it lacks and the time until it loads */
+@theme {
+  --font-sans: 'Ubuntu Sans', ui-sans-serif, system-ui, sans-serif;
 }
 
 @config '../../../../../../../tailwind.config.js';
 
 /*
-  Safelist using @source inline() - Tailwind v4.1+ feature
-  Uses brace expansion syntax for patterns
-  Note: Regex patterns in tailwind.config.js safelist do NOT work with @tailwindcss/postcss
+  Classes with names built at runtime, that Tailwind cannot find by scanning the sources.
   Reference: https://tailwindcss.com/docs/detecting-classes-in-source-files#safelisting-specific-utilities
+*/
+@source inline('status-row-{warning,error}');
+@source inline('size-12');
+
+/*
+  daisyUI components available to users in the custom navigation (`config.ui.custom.nav_erb`) and
+  custom JS, whether or not the Web UI itself uses them. Removing one can break a user's setup.
+  Our helpers also build some of them at runtime (`badge-*`, `btn-*`, `menu-active`).
 */
 @source inline('badge{,-xs,-sm,-lg,-outline,-ghost,-info,-error,-warning,-success,-primary,-secondary,-neutral,-accent}');
 @source inline('alert{,-info,-error,-warning,-success,-primary,-secondary}');
 @source inline('btn{,-xs,-sm,-md,-lg,-square,-circle,-ghost,-outline,-link,-active,-disabled,-info,-error,-warning,-success,-primary,-secondary,-neutral,-accent}');
 @source inline('bg-{base-100,base-200,base-300,info,error,warning,success,primary,secondary,neutral,accent}');
-@source inline('status-row-{warning,error,success,info,quiet,quieting,running,stopped,stopping,pending}');
-@source inline('menu{,-xs,-sm,-md,-lg,-horizontal,-vertical,-compact,-active}');
-@source inline('card{,-body,-title,-actions,-compact,-bordered,-side}');
+@source inline('menu{,-xs,-sm,-md,-lg,-horizontal,-vertical,-active}');
+@source inline('card{,-body,-title,-actions,-side}');
 @source inline('toggle{,-xs,-sm,-md,-lg,-primary,-secondary,-accent,-success,-warning,-error,-info}');
-@source inline('input{,-xs,-sm,-md,-lg,-bordered,-ghost,-primary,-secondary,-accent,-success,-warning,-error,-info}');
-@source inline('textarea{,-xs,-sm,-md,-lg,-bordered,-ghost,-primary,-secondary,-accent,-success,-warning,-error,-info}');
-@source inline('select{,-xs,-sm,-md,-lg,-bordered,-ghost,-primary,-secondary,-accent,-success,-warning,-error,-info}');
-@source inline('file-input{,-xs,-sm,-md,-lg,-bordered,-ghost,-primary,-secondary,-accent,-success,-warning,-error,-info}');
+@source inline('input{,-xs,-sm,-md,-lg,-ghost,-primary,-secondary,-accent,-success,-warning,-error,-info}');
+@source inline('textarea{,-xs,-sm,-md,-lg,-ghost,-primary,-secondary,-accent,-success,-warning,-error,-info}');
+@source inline('select{,-xs,-sm,-md,-lg,-ghost,-primary,-secondary,-accent,-success,-warning,-error,-info}');
+@source inline('file-input{,-xs,-sm,-md,-lg,-ghost,-primary,-secondary,-accent,-success,-warning,-error,-info}');
 @source inline('checkbox{,-xs,-sm,-md,-lg,-primary,-secondary,-accent,-success,-warning,-error,-info}');
 @source inline('radio{,-xs,-sm,-md,-lg,-primary,-secondary,-accent,-success,-warning,-error,-info}');
 @source inline('link{,-primary,-secondary,-accent,-success,-warning,-error,-info,-hover}');
@@ -31,8 +43,8 @@
 @source inline('tooltip{,-open,-top,-bottom,-left,-right,-primary,-secondary,-accent,-success,-warning,-error,-info}');
 @source inline('modal{,-open,-top,-bottom,-middle}');
 @source inline('dropdown{,-open,-top,-bottom,-left,-right,-end,-hover}');
-@source inline('tabs{,-boxed,-bordered,-lifted}');
-@source inline('tab{,-active,-disabled,-bordered,-lifted}');
+@source inline('tabs');
+@source inline('tab{,-active,-disabled}');
 @source inline('collapse{,-open,-close,-arrow,-plus}');
 @source inline('progress{,-primary,-secondary,-accent,-success,-warning,-error,-info}');
 @source inline('radial-progress');
@@ -43,14 +55,11 @@
 @source inline('breadcrumbs');
 @source inline('steps{,-horizontal,-vertical}');
 @source inline('step{,-primary,-secondary,-accent,-success,-warning,-error,-info,-neutral}');
-@source inline('form-control');
-@source inline('size-12');
-@source inline('label{,-text,-text-alt}');
+@source inline('label');
 
 /*
   The default border color has changed to `currentColor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
+  so we've added these compatibility styles to make borders follow the theme.
 
   If we ever want to remove these styles, we need to add an explicit border
   color utility to any element that depends on these defaults.
@@ -61,7 +70,11 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentColor);
+    border-color: var(--color-base-300, currentColor);
+  }
+
+  ::placeholder {
+    color: color-mix(in oklab, currentColor 60%, transparent);
   }
 }
 
@@ -69,13 +82,13 @@
   Components. Tailwind orders the utilities on its own, but plain selector rules keep their source
   order, so keep this order when adding files to not change how equally specific rules cascade.
 */
-@import './components/states.css';
 @import './components/typography.css';
 @import './components/badges.css';
 @import './components/buttons.css';
 @import './components/tabs.css';
 @import './components/cards.css';
 @import './components/layout.css';
+@import './components/charts.css';
 @import './components/tables.css';
 @import './components/backtrace.css';
 @import './components/navigation.css';

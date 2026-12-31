@@ -76,11 +76,19 @@ module Karafka
                   @partitions_count, @params.current_page
                 )
 
-                @messages, next_page = Models::Message.topic_page(
-                  topic_id, @active_partitions, materialized_page
+                watermark_offsets = Models::Message.watermark_offsets(topic_id, 0...@partitions_count)
+
+                @messages, = Models::Message.topic_page(
+                  topic_id, @active_partitions, materialized_page, watermark_offsets: watermark_offsets
                 )
 
-                paginate(@params.current_page, next_page)
+                counts = watermark_offsets.values.map { |low, high| high - low }
+                @topic_empty = counts.all?(&:zero?)
+
+                paginate(
+                  @params.current_page,
+                  Paginators::Partitions.next_page?(counts, @params.current_page)
+                )
 
                 render
               end
@@ -159,31 +167,13 @@ module Karafka
               # @param partition_id [Integer, nil] partition we're interested in or nil if we are
               #   interested in the most recent message from all the partitions
               def recent(topic_id, partition_id)
-                if partition_id
-                  active_partitions = [partition_id]
+                partitions_ids = if partition_id
+                  [partition_id]
                 else
-                  partitions_count = Models::Cluster::Topic.partitions_count(topic_id)
-                  active_partitions, = Paginators::Partitions.call(partitions_count, 1)
+                  (0...Models::Cluster::Topic.partitions_count(topic_id))
                 end
 
-                recent = nil
-
-                # This selects first pages with most recent messages and moves to next if first
-                # contains only compacted data, etc.
-                #
-                # We do it until we find a message we could refer to (if doable) within first
-                # ten pages
-                10.times do |page|
-                  messages, = Models::Message.topic_page(topic_id, active_partitions, page + 1)
-
-                  # Selects newest out of all partitions
-                  # Reject compacted messages and transaction-related once
-                  recent = messages.reject { |message| message.is_a?(Array) }.max_by(&:timestamp)
-
-                  break if recent
-                end
-
-                recent || not_found!
+                recent = Models::Message.recent(topic_id, partitions_ids) || not_found!
 
                 show(topic_id, recent.partition, recent.offset, paginate: false)
               end

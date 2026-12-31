@@ -25,7 +25,7 @@
       <%== relative_time error[:occurred_at] %>
     </td>
     <td class="options">
-      <%== link_button_primary_sm 'Details', root_path('errors', error_msg.offset) %>
+      <%== details_button root_path('errors', error_msg.offset) %>
     </td>
   </tr>
 <% elsif error_msg.is_a?(Array) %>

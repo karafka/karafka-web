@@ -59,6 +59,7 @@ describe_current do
 
       it do
         assert_ok
+        assert_title("Consumers Commands")
         refute_body(pagination)
         assert_body(breadcrumbs)
         assert_body(no_commands)

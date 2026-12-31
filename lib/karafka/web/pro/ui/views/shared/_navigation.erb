@@ -33,115 +33,133 @@
       </a>
     </li>
 
-    <li>
-      <a
-        class="sidebar-nav-item menu-<%= nav_class(match: /\A\/(consumers|commands)/) %>"
-        href="<%= consumers_path %>"
-      >
-        <%== icon(:cpu) %>
-        <span class="sidebar-nav-item-label">Consumers</span>
-      </a>
-    </li>
+    <% nav_group('Applications', icon_name: :gear) do %>
+      <li>
+        <a
+          class="sidebar-nav-item menu-<%= nav_class(match: /\A\/(consumers|commands)/) %>"
+          href="<%= consumers_path %>"
+        >
+          <%== icon(:cpu) %>
+          <span class="sidebar-nav-item-label">Consumers</span>
+        </a>
+      </li>
 
-    <li>
-      <a
-        class="sidebar-nav-item menu-<%= nav_class(start_with: '/jobs') %>"
-        href="<%= root_path('jobs/running') %>"
-      >
-        <%== icon(:arrow_on_squares) %>
-        <span class="sidebar-nav-item-label">Jobs</span>
-      </a>
-    </li>
+      <li>
+        <a
+          class="sidebar-nav-item menu-<%= nav_class(start_with: '/jobs') %>"
+          href="<%= root_path('jobs/running') %>"
+        >
+          <%== icon(:arrow_on_squares) %>
+          <span class="sidebar-nav-item-label">Jobs</span>
+        </a>
+      </li>
 
-    <li>
-      <a
-        class="sidebar-nav-item menu-<%= nav_class(start_with: '/health') %>"
-        href="<%= root_path('health/topics') %>"
-      >
-        <%== icon(:heart) %>
-        <span class="sidebar-nav-item-label">Health</span>
-      </a>
-    </li>
+      <li>
+        <a
+          class="sidebar-nav-item menu-<%= nav_class(start_with: '/routing') %>"
+          href="<%= root_path('routing') %>"
+        >
+          <%== icon(:queue_list) %>
+          <span class="sidebar-nav-item-label">Routing</span>
+        </a>
+      </li>
 
-    <li>
-      <a
-        class="sidebar-nav-item menu-<%= nav_class(start_with: '/routing') %>"
-        href="<%= root_path('routing') %>"
-      >
-        <%== icon(:queue_list) %>
-        <span class="sidebar-nav-item-label">Routing</span>
-      </a>
-    </li>
+      <li>
+        <a
+          class="sidebar-nav-item menu-<%= nav_class(start_with: '/health') %>"
+          href="<%= root_path('health/topics') %>"
+        >
+          <%== icon(:heart) %>
+          <span class="sidebar-nav-item-label">Health</span>
+        </a>
+      </li>
+    <% end %>
 
-    <li>
-      <a
-        class="sidebar-nav-item menu-<%= nav_class(start_with: '/explorer') %>"
-        href="<%= explorer_path %>"
-      >
-        <%== icon(:document_glass) %>
-        <span class="sidebar-nav-item-label">Explorer</span>
-      </a>
-    </li>
+    <% nav_group('Kafka', icon_name: :circle_stack) do %>
+      <li>
+        <a
+          class="sidebar-nav-item menu-<%= nav_class(start_with: '/cluster') %>"
+          href="<%= root_path('cluster') %>"
+        >
+          <%== icon(:blocks) %>
+          <span class="sidebar-nav-item-label">Cluster</span>
+        </a>
+      </li>
 
-    <li>
-      <a
-        class="sidebar-nav-item menu-<%= nav_class(start_with: '/recurring_tasks') %>"
-        href="<%= root_path('recurring_tasks') %>"
-      >
-        <%== icon(:arrow_path_rounded) %>
-        <span class="sidebar-nav-item-label">Cron</span>
-      </a>
-    </li>
+      <li>
+        <a
+          class="sidebar-nav-item menu-<%= nav_class(start_with: '/topics') %>"
+          href="<%= root_path('topics') %>"
+        >
+          <%== icon(:list_bullets) %>
+          <span class="sidebar-nav-item-label">Topics</span>
+        </a>
+      </li>
 
-    <li>
-      <a
-        class="sidebar-nav-item menu-<%= nav_class(start_with: '/scheduled_messages') %>"
-        href="<%= root_path('scheduled_messages') %>"
-      >
-        <%== icon(:calendar) %>
-        <span class="sidebar-nav-item-label">Schedules</span>
-      </a>
-    </li>
+      <li>
+        <a
+          class="sidebar-nav-item menu-<%= nav_class(start_with: '/consumer_groups') %>"
+          href="<%= root_path('consumer_groups') %>"
+        >
+          <%== icon(:user_group) %>
+          <span class="sidebar-nav-item-label">Groups</span>
+        </a>
+      </li>
+    <% end %>
 
-    <li>
-      <a
-        class="sidebar-nav-item menu-<%= nav_class(start_with: '/errors') %>"
-        href="<%= root_path('errors') %>"
-      >
-        <%== icon(:bug) %>
-        <span class="sidebar-nav-item-label">Errors</span>
-      </a>
-    </li>
+    <% nav_group('Messages', icon_name: :inbox) do %>
+      <li>
+        <a
+          class="sidebar-nav-item menu-<%= nav_class(start_with: '/explorer') %>"
+          href="<%= explorer_path %>"
+        >
+          <%== icon(:document_glass) %>
+          <span class="sidebar-nav-item-label">Explorer</span>
+        </a>
+      </li>
 
-    <li>
-      <a
-        class="sidebar-nav-item menu-<%= nav_class(start_with: '/dead_letter_queues') %>"
-        href="<%= root_path('dead_letter_queues') %>"
-      >
-        <%== icon(:x_circle) %>
-        <span class="sidebar-nav-item-label">DLQ</span>
-      </a>
-    </li>
+      <li>
+        <a
+          class="sidebar-nav-item menu-<%= nav_class(start_with: '/errors') %>"
+          href="<%= root_path('errors') %>"
+        >
+          <%== icon(:bug) %>
+          <span class="sidebar-nav-item-label">Errors</span>
+        </a>
+      </li>
 
-    <li>
-      <a
-        class="sidebar-nav-item menu-<%= nav_class(start_with: '/cluster') %>"
-        href="<%= root_path('cluster') %>"
-      >
-        <%== icon(:blocks) %>
-        <span class="sidebar-nav-item-label">Cluster</span>
-      </a>
-    </li>
+      <li>
+        <a
+          class="sidebar-nav-item menu-<%= nav_class(start_with: '/dead_letter_queues') %>"
+          href="<%= root_path('dead_letter_queues') %>"
+        >
+          <%== icon(:x_circle) %>
+          <span class="sidebar-nav-item-label">DLQ</span>
+        </a>
+      </li>
 
-    <li>
-      <a
-        class="sidebar-nav-item menu-<%= nav_class(start_with: '/topics') %>"
-        href="<%= root_path('topics') %>"
-      >
-        <%== icon(:list_bullets) %>
-        <span class="sidebar-nav-item-label">Topics</span>
-      </a>
-    </li>
+      <li>
+        <a
+          class="sidebar-nav-item menu-<%= nav_class(start_with: '/recurring_tasks') %>"
+          href="<%= root_path('recurring_tasks') %>"
+        >
+          <%== icon(:arrow_path_rounded) %>
+          <span class="sidebar-nav-item-label">Recurring Tasks</span>
+        </a>
+      </li>
+
+      <li>
+        <a
+          class="sidebar-nav-item menu-<%= nav_class(start_with: '/scheduled_messages') %>"
+          href="<%= root_path('scheduled_messages') %>"
+        >
+          <%== icon(:calendar) %>
+          <span class="sidebar-nav-item-label">Scheduled Messages</span>
+        </a>
+      </li>
+    <% end %>
+
+    <li class="sidebar-nav-divider"></li>
 
     <li>
       <a
@@ -166,10 +184,5 @@
     <%== partial 'shared/custom_nav' %>
   </ul>
 
-  <button
-    type="button"
-    class="cursor-pointer btn-toggle-nav-collapsed grid gap-2 grid-flow-col items-center justify-start ml-6 text-sm invisible lg:visible" data-toggle-target="drawer-side"
-  >
-    <%== icon(:chevron) %>
-  </button>
+  <%== partial 'shared/nav_toggle' %>
 </nav>

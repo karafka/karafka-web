@@ -53,13 +53,10 @@ module Karafka
               :balanced
             end
 
-            # `status-row-*` class for a broker distribution row. Any imbalance (over- or
-            # under-loaded) gets a yellow warning border; a balanced broker gets none.
-            #
             # @param imbalance [Symbol] `:overloaded`, `:underloaded` or `:balanced`
-            # @return [String] the row class, or an empty string
-            def broker_load_status_row(imbalance)
-              (imbalance == :balanced) ? "" : "status-row-warning"
+            # @return [String] row class for a broker with too many or too few partitions
+            def broker_load_row_state(imbalance)
+              row_state((:warning unless imbalance == :balanced))
             end
 
             # Badge labelling a broker's load balance so an over/under-loaded node stands out.
