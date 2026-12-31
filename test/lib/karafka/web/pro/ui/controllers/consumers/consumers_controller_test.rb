@@ -973,6 +973,42 @@ describe_current do
       end
     end
 
+    context "when checking which partitions are marked" do
+      let(:report) { Fixtures.consumers_reports_json(symbolize_names: false) }
+      let(:partitions) do
+        report["consumer_groups"]
+          .values
+          .flat_map { |cg| cg["subscription_groups"].values }
+          .flat_map { |sg| sg["topics"].values }
+          .flat_map { |topic| topic["partitions"].values }
+      end
+
+      before do
+        topics_config.consumers.reports.name = reports_topic
+        partitions.each { |details| details.merge!("poll_state" => "active", "lag_stored" => 1) }
+      end
+
+      it "expect to mark a paused one" do
+        partitions.first["poll_state"] = "paused"
+        produce(reports_topic, report.to_json)
+
+        get "consumers/shinra:1:1/subscriptions"
+
+        assert_ok
+        assert_body("status-row-warning")
+      end
+
+      it "expect not to mark any when all is good" do
+        produce(reports_topic, report.to_json)
+
+        get "consumers/shinra:1:1/subscriptions"
+
+        assert_ok
+        refute_body("status-row-warning")
+        refute_body("status-row-error")
+      end
+    end
+
     context "when subscription group has a static membership instance_id" do
       before do
         topics_config.consumers.reports.name = reports_topic
@@ -1342,6 +1378,22 @@ describe_current do
         assert_body("No results match your filter")
         assert_body("filter[value]")
         refute_body("Static Membership ID")
+      end
+
+      it "expect to mark only those that are not up and steady" do
+        subscription_groups.each { |sg| sg["state"].merge!("state" => "up", "join_state" => "steady") }
+        produce(reports_topic, report.to_json)
+        get memberships_path
+
+        assert_ok
+        refute_body("status-row-warning")
+
+        subscription_groups.first["state"]["join_state"] = "wait-join"
+        produce(reports_topic, report.to_json)
+        get memberships_path
+
+        assert_ok
+        assert_equal(1, body.scan("status-row-warning").size)
       end
 
       it "expect to sort them" do

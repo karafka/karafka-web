@@ -29,6 +29,7 @@
 # Contact: contact@karafka.io
 
 describe_current do
+  include Karafka::Web::Ui::Helpers::RowStatesHelper
   include described_class
 
   # Minimal distribution row double exposing what broker_imbalance reads
@@ -65,10 +66,10 @@ describe_current do
     end
   end
 
-  describe "#broker_load_status_row" do
-    it { assert_equal("status-row-warning", broker_load_status_row(:overloaded)) }
-    it { assert_equal("status-row-warning", broker_load_status_row(:underloaded)) }
-    it { assert_equal("", broker_load_status_row(:balanced)) }
+  describe "#broker_load_row_state" do
+    it { assert_equal("status-row-warning", broker_load_row_state(:overloaded)) }
+    it { assert_equal("status-row-warning", broker_load_row_state(:underloaded)) }
+    it { assert_equal("", broker_load_row_state(:balanced)) }
   end
 
   describe "#broker_load_badge" do

@@ -17,46 +17,22 @@
         </tr>
       </thead>
       <tbody>
-        <tr class="status-row-running">
-          <td>.status-row-running (no special left border)</td>
-          <td>.status-row-running (no special left border)</td>
-          <td>.status-row-running (no special left border)</td>
+        <tr class="<%= row_state() %>">
+          <td>row_state(nil)</td>
+          <td>No line</td>
+          <td>All is good, or there is nothing to act on</td>
         </tr>
 
-        <tr class="status-row-quiet">
-          <td>.status-row-quiet</td>
-          <td>.status-row-quiet</td>
-          <td>.status-row-quiet</td>
+        <tr class="<%= row_state(:warning) %>">
+          <td>row_state(:warning)</td>
+          <td>Amber</td>
+          <td>Degraded, or not in its normal running state</td>
         </tr>
 
-        <tr class="status-row-quieting">
-          <td>.status-row-quiet</td>
-          <td>.status-row-quiet</td>
-          <td>.status-row-quiet</td>
-        </tr>
-
-        <tr class="status-row-stopping">
-          <td>.status-row-stopping</td>
-          <td>.status-row-stopping</td>
-          <td>.status-row-stopping</td>
-        </tr>
-
-        <tr class="status-row-stopped">
-          <td>.status-row-stopped</td>
-          <td>.status-row-stopped</td>
-          <td>.status-row-stopped</td>
-        </tr>
-
-        <tr class="status-row-warning">
-          <td>.status-row-warning</td>
-          <td>.status-row-warning</td>
-          <td>.status-row-warning</td>
-        </tr>
-
-        <tr class="status-row-error">
-          <td>.status-row-error</td>
-          <td>.status-row-error</td>
-          <td>.status-row-error</td>
+        <tr class="<%= row_state(:error) %>">
+          <td>row_state(:error)</td>
+          <td>Red</td>
+          <td>Broken, or the work is not getting done</td>
         </tr>
       </tbody>
     </table>

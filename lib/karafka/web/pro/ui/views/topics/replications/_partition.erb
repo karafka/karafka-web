@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<tr>
+<tr class="<%= replication_row_state(partition) %>">
   <td>
     <a href="<%= explorer_topics_path(@topic[:topic_name], partition[:partition_id]) %>">
       <%= partition[:partition_id] %>

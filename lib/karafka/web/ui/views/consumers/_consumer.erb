@@ -1,4 +1,4 @@
-<tr class="status-row-<%= process.status %>">
+<tr class="<%= process_row_state(process) %>">
   <td>
     <p>
       <%== truncate(process.id, strategy: :middle) %>

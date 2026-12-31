@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<tr class="<%= lso_risk_state_bg(topic_stats) %> <%= topic_lag_status_row(topic_stats, paused: topic_stats.paused_count.positive?) %>">
+<tr class="<%= topic_row_state(topic_stats) %>">
   <td>
     <a href="<%= health_topic_path(cg_name, topic_name) %>">
       <%= topic_name %>

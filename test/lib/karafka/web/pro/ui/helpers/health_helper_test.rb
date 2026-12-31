@@ -30,6 +30,9 @@
 
 describe_current do
   include described_class
+  include Karafka::Web::Ui::Helpers::BadgesHelper
+  include Karafka::Web::Ui::Helpers::PartitionsHelper
+  include Karafka::Web::Ui::Helpers::RowStatesHelper
   include Karafka::Web::Ui::Helpers::FormattingHelper
   include Karafka::Web::Ui::Helpers::PathsHelper
   include Karafka::Web::Pro::Ui::Helpers::PathsHelper
@@ -147,14 +150,6 @@ describe_current do
     end
   end
 
-  describe "#lag_status_row" do
-    it { assert_equal("status-row-error", lag_status_row(10_000)) }
-    it { assert_equal("status-row-warning", lag_status_row(5_000)) }
-    it { assert_equal("", lag_status_row(100)) }
-    it { assert_equal("", lag_status_row(-1)) }
-  end
-
-  # Default config.ui.health.lags: skew_threshold 3, skew_lag_threshold 1_000
   describe "#skewed?" do
     def stats(measurable_count:, total_lag:, max_lag:)
       obj = Object.new
@@ -221,8 +216,8 @@ describe_current do
     end
   end
 
-  describe "#topic_lag_status_row" do
-    # `topic_lag_status_row` classifies on `avg_lag` and calls the real `skewed?`, which reads
+  describe "#topic_lag_row_state" do
+    # `topic_lag_row_state` classifies on `avg_lag` and calls the real `skewed?`, which reads
     # `measurable_count`/`total_lag`/`max_lag` - so the stub exposes both. `total_lag` defaults to
     # `avg_lag * measurable_count` so the numbers stay a self-consistent distribution. The defaults
     # describe an unskewed topic.
@@ -249,19 +244,20 @@ describe_current do
     end
 
     it "flags high average lag as an error" do
-      assert_equal("status-row-error", topic_lag_status_row(topic_stub(avg_lag: 10_000)))
+      assert_equal("status-row-error", topic_lag_row_state(topic_stub(avg_lag: 10_000)))
     end
 
     it "flags medium average lag as a warning" do
-      assert_equal("status-row-warning", topic_lag_status_row(topic_stub(avg_lag: 5_000)))
+      assert_equal("status-row-warning", topic_lag_row_state(topic_stub(avg_lag: 5_000)))
     end
 
     it "flags a skewed topic as a warning even when the average lag is low" do
-      assert_equal("status-row-warning", topic_lag_status_row(skewed_stub))
+      assert_equal("status-row-warning", topic_lag_row_state(skewed_stub))
     end
 
-    it "flags a topic with paused partitions as a warning even when the average lag is low" do
-      assert_equal("status-row-warning", topic_lag_status_row(healthy_stub, paused: true))
+    it "takes other severities into account" do
+      assert_equal("status-row-warning", topic_lag_row_state(healthy_stub, nil, :warning))
+      assert_equal("status-row-error", topic_lag_row_state(healthy_stub, :error))
     end
 
     it "keeps error precedence over a skew warning" do
@@ -269,73 +265,67 @@ describe_current do
       # asserts the error wins over the skew warning
       assert_equal(
         "status-row-error",
-        topic_lag_status_row(
+        topic_lag_row_state(
           topic_stub(avg_lag: 20_000, max_lag: 40_000, measurable_count: 2, total_lag: 40_000)
         )
       )
     end
 
     it "returns no class for a healthy topic" do
-      assert_equal("", topic_lag_status_row(healthy_stub))
+      assert_equal("", topic_lag_row_state(healthy_stub))
     end
   end
 
-  describe "#partition_status_row" do
-    def partition_stub(lag_hybrid:, process_status: "running", poll_state: "active")
-      process = Object.new
-      process.define_singleton_method(:status) { process_status }
-
-      details = Object.new
-      details.define_singleton_method(:lag_hybrid) { lag_hybrid }
-      details.define_singleton_method(:poll_state) { poll_state }
-      details.define_singleton_method(:process) { process }
-      details
-    end
-
-    it "flags a high lag as an error" do
-      assert_equal("status-row-error", partition_status_row(partition_stub(lag_hybrid: 10_000)))
-    end
-
-    it "flags a stopped process as stopped (red) even without lag" do
-      assert_equal(
-        "status-row-stopped",
-        partition_status_row(partition_stub(lag_hybrid: 0, process_status: "stopped"))
+  describe "#topic_row_state" do
+    def topic(details = {})
+      stub(
+        { avg_lag: 1, max_lag: 1, measurable_count: 1, total_lag: 1, paused_count: 0,
+          no_data_count: 0, lso_risk_state: :active }.merge(details)
       )
     end
 
-    it "flags a warning-level lag as a warning" do
-      assert_equal("status-row-warning", partition_status_row(partition_stub(lag_hybrid: 5_000)))
+    it "marks a topic with anything wrong" do
+      assert_equal("", topic_row_state(topic))
+      assert_equal("status-row-warning", topic_row_state(topic(paused_count: 1)))
+      assert_equal("status-row-warning", topic_row_state(topic(no_data_count: 1)))
+      assert_equal("status-row-warning", topic_row_state(topic(lso_risk_state: :at_risk)))
+      assert_equal("status-row-error", topic_row_state(topic(lso_risk_state: :stopped)))
+      assert_equal("status-row-error", topic_row_state(topic(avg_lag: 10_000, paused_count: 1)))
+    end
+  end
+
+  describe "#partition_row_state" do
+    def row(lag: 0, status: "running", poll_state: "active", lso: :active)
+      partition_row_state(
+        stub(lag_hybrid: lag, poll_state: poll_state, lso_risk_state: lso, process: stub(status: status))
+      )
     end
 
-    it "flags a paused partition as a warning even when the lag is fine" do
+    it "does not mark a healthy one" do
+      assert_equal("", row)
+      # Lag that is not known yet
+      assert_equal("", row(lag: -1))
+    end
+
+    it "marks as a warning when it needs attention" do
+      assert_equal("status-row-warning", row(lag: 5_000))
+      assert_equal("status-row-warning", row(poll_state: "paused"))
+      assert_equal("status-row-warning", row(status: "quiet"))
+      assert_equal("status-row-warning", row(lso: :at_risk))
+    end
+
+    it "marks as an error when the work is not getting done, no matter what else is wrong" do
+      assert_equal("status-row-error", row(lag: 10_000, poll_state: "paused"))
+      assert_equal("status-row-error", row(status: "stopped", poll_state: "paused"))
+      assert_equal("status-row-error", row(lso: :stopped, lag: 5_000))
+    end
+
+    it "uses the given process when the partition does not know its own" do
+      details = stub(lag_hybrid: 0, poll_state: "active", lso_risk_state: :active)
+
       assert_equal(
         "status-row-warning",
-        partition_status_row(partition_stub(lag_hybrid: 0, poll_state: "paused"))
-      )
-    end
-
-    it "keeps a high lag as an error even when the partition is paused" do
-      assert_equal(
-        "status-row-error",
-        partition_status_row(partition_stub(lag_hybrid: 10_000, poll_state: "paused"))
-      )
-    end
-
-    it "keeps a stopped process red even when the partition is paused" do
-      assert_equal(
-        "status-row-stopped",
-        partition_status_row(partition_stub(lag_hybrid: 0, process_status: "stopped", poll_state: "paused"))
-      )
-    end
-
-    it "falls back to the process status for a healthy running partition" do
-      assert_equal("status-row-running", partition_status_row(partition_stub(lag_hybrid: 0)))
-    end
-
-    it "surfaces a winding-down process as its own status class" do
-      assert_equal(
-        "status-row-quiet",
-        partition_status_row(partition_stub(lag_hybrid: 0, process_status: "quiet"))
+        partition_row_state(details, process: stub(status: "quieting"))
       )
     end
   end

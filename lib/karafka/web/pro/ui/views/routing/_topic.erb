@@ -24,7 +24,7 @@
   </td>
 
   <td>
-    <%= topic.name %>
+    <a href="<%= root_path('routing', topic.id) %>" data-row-link><%= topic.name %></a>
   </td>
 
   <td>
@@ -60,9 +60,5 @@
     <% else %>
       <%== badge_secondary topic.active? %>
     <% end %>
-  </td>
-
-  <td class="options">
-    <%== link_button_primary_sm 'Details', root_path('routing', topic.id) %>
   </td>
 </tr>

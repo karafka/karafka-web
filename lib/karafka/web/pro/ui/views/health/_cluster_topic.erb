@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<tr class="<%= topic_lag_status_row(topic_stats) %>">
+<tr class="<%= topic_lag_row_state(topic_stats) %>">
   <td>
     <a href="<%= health_topic_path(cg_name, topic_name, 'cluster_lags') %>">
       <%= topic_name %>

@@ -18,7 +18,7 @@
 <%# License: https://karafka.io/docs/Pro-License-Comm/ %>
 <%# Contact: contact@karafka.io %>
 
-<tr>
+<tr class="<%= row_state((:warning unless broker_partition.in_sync)) %>">
   <td>
     <a href="<%= explorer_topics_path(broker_partition.topic_name) %>">
       <%= broker_partition.topic_name %>

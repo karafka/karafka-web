@@ -17,7 +17,7 @@
   Classes with names built at runtime, that Tailwind cannot find by scanning the sources.
   Reference: https://tailwindcss.com/docs/detecting-classes-in-source-files#safelisting-specific-utilities
 */
-@source inline('status-row-{quiet,quieting,stopping,stopped,warning,error}');
+@source inline('status-row-{warning,error}');
 @source inline('size-12');
 
 /*

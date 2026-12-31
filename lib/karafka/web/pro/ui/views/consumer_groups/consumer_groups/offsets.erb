@@ -48,7 +48,7 @@
         </thead>
         <tbody>
           <% @offsets.each do |partition| %>
-            <tr class="<%= lag_status_row(partition[:lag]) %>">
+            <tr class="<%= row_state(lag_severity(partition[:lag])) %>">
               <td>
                 <a href="<%= explorer_topics_path(partition[:topic_name]) %>">
                   <%= partition[:topic_name] %>

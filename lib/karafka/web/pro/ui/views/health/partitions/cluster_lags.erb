@@ -20,13 +20,15 @@
 
 <% view_title "Topic #{@topic_name} in #{@consumer_group_id}" %>
 
+<% content_for :title_actions do %>
+  <a href="<%= consumer_group_path(@consumer_group_id) %>" class="btn btn-outline btn-primary btn-sm">
+    Consumer group
+  </a>
+<% end %>
+
 <%== partial 'health/topic_tabs' %>
 
 <div class="col-span-12">
-  <h2 class="h2">
-    <a href="<%= consumer_group_path(@consumer_group_id) %>"><%= @consumer_group_id %></a>
-  </h2>
-
   <div class="data-table-wrapper">
     <%==
       partial(

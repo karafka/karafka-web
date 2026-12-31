@@ -34,7 +34,7 @@ module Karafka
       module Ui
         module Helpers
           # Presentation helpers for the Pro-only aggregated Health view. They classify lag values
-          # and per-row trouble state into `status-row-*` border classes so users can spot problems
+          # and per-row trouble state into row states so users can spot problems
           # at a glance. Lives in Pro (not the shared OSS helpers) because the Health view is
           # Pro-only, as is its `config.ui.health.lags` configuration.
           module HealthHelper
@@ -155,17 +155,6 @@ module Karafka
               nil
             end
 
-            # `status-row-*` class for a row based purely on a lag value (used where there is no
-            # other per-row status, e.g. cluster lag partitions).
-            #
-            # @param lag [Integer] lag value to classify
-            # @return [String] `status-row-error`/`status-row-warning`, or an empty string
-            def lag_status_row(lag)
-              severity = lag_severity(lag)
-
-              severity ? "status-row-#{severity}" : ""
-            end
-
             # @param topic_stats [#measurable_count, #total_lag, #max_lag] an aggregated topic row
             #   (report or cluster)
             # @return [Boolean] true when the lag is concentrated on one (or few) partition(s)
@@ -192,39 +181,48 @@ module Karafka
               topic_stats.max_lag >= others_avg * lags.skew_threshold
             end
 
-            # `status-row-*` class for an aggregated topic row. High lag wins, but a skewed topic
-            # and (for report-based rows) a topic with paused partitions are also surfaced as
-            # warnings even when the average lag is not high on its own.
+            # Row class for a topic known only from the lags reported by Kafka
             #
             # @param topic_stats [#avg_lag, #measurable_count, #max_lag] an aggregated topic row
             #   (report or cluster)
-            # @param paused [Boolean] whether the topic has any paused partition (report rows only;
-            #   cluster lag rows have no poll state so this stays false)
-            # @return [String] `status-row-error`/`status-row-warning`, or an empty string
-            def topic_lag_status_row(topic_stats, paused: false)
-              severity = lag_severity(topic_stats.avg_lag)
-              severity ||= :warning if skewed?(topic_stats) || paused
-
-              severity ? "status-row-#{severity}" : ""
+            # @param severities [Array<Symbol, nil>] severities of other things known about it
+            # @return [String] row class
+            def topic_lag_row_state(topic_stats, *severities)
+              row_state(
+                lag_severity(topic_stats.avg_lag),
+                (:warning if skewed?(topic_stats)),
+                *severities
+              )
             end
 
-            # `status-row-*` class for a per-partition report row. Combines several trouble signals,
-            # worst first: a high lag or a stopped process is an error (`status-row-error`); a
-            # warning-level lag or a paused partition is a warning (`status-row-warning`). Otherwise
-            # the row keeps its process-status class (`status-row-<status>`), which the CSS styles
-            # yellow for a winding-down process (quiet/quieting/stopping) and leaves borderless for
-            # a healthy running partition.
+            # Row class for a topic reported by consumers. On top of the lag it covers partitions
+            # that are paused, have no data (so maybe nothing consumes them) or an LSO risk.
+            #
+            # @param topic_stats [Models::Health::AggregatedTopic]
+            # @return [String] row class
+            def topic_row_state(topic_stats)
+              topic_lag_row_state(
+                topic_stats,
+                (:warning if topic_stats.paused_count.positive?),
+                (:warning if topic_stats.no_data_count.positive?),
+                badge_severity(lso_risk_state_badge(topic_stats))
+              )
+            end
+
+            # Row class for a partition reported by a consumer. It covers the lag, the LSO risk, the
+            # state of the process and pausing.
             #
             # @param details [::Karafka::Web::Ui::Models::Partition] partition information
-            # @return [String] the `status-row-*` class for the row
-            def partition_status_row(details)
-              severity = lag_severity(details.lag_hybrid)
-
-              return "status-row-error" if severity == :error
-              return "status-row-stopped" if details.process.status == "stopped"
-              return "status-row-warning" if severity == :warning || details.poll_state != "active"
-
-              "status-row-#{details.process.status}"
+            # @param process [::Karafka::Web::Ui::Models::Process] process with this partition.
+            #   Needed only where the partition does not know it, like on the process pages.
+            # @return [String] row class
+            def partition_row_state(details, process: details.process)
+              row_state(
+                lag_severity(details.lag_hybrid),
+                badge_severity(lso_risk_state_badge(details)),
+                badge_severity(status_badge(process.status)),
+                (:warning unless details.poll_state == "active")
+              )
             end
           end
         end

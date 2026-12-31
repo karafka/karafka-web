@@ -28,7 +28,7 @@
     <td class="text-muted">
       <%= message[1] %>
     </td>
-    <td colspan="4" class="text-center text-muted">
+    <td colspan="3" class="text-center text-muted">
       This offset does not contain any data. The message may have been compacted or is a system entry.
     </td>
   </tr>
@@ -38,7 +38,10 @@
       <%= message.partition %>
     </td>
     <td>
-      <%= message.offset %>
+      <a
+        href="<%= explorer_topics_path(message.topic, message.partition, message.offset) %>"
+        data-row-link
+      ><%= message.offset %></a>
     </td>
     <td>
       <%== (message.timestamp.to_f * 1_000).to_i %>
@@ -56,14 +59,6 @@
       <% else %>
         <span class="text-muted">[Filtered]</span>
       <% end %>
-    </td>
-    <td class="options">
-      <%==
-        link_button_primary_sm(
-          'Details',
-          explorer_topics_path(message.topic, message.partition, message.offset)
-        )
-      %>
     </td>
   </tr>
 <% end %>

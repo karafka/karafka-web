@@ -19,7 +19,7 @@
 <%# Contact: contact@karafka.io %>
 
 <% imbalance = broker_imbalance(distribution) %>
-<tr class="<%= broker_load_status_row(imbalance) %>">
+<tr class="<%= broker_load_row_state(imbalance) %>">
   <td>
     <a href="<%= root_path('cluster', 'distribution', distribution.broker_id) %>">
       <%= distribution.broker_id %>

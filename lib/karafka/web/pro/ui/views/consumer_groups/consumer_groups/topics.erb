@@ -50,7 +50,7 @@
         </thead>
         <tbody>
           <% @topics.each do |topic| %>
-            <tr class="<%= topic_lag_status_row(topic) %>">
+            <tr class="<%= topic_lag_row_state(topic) %>">
               <td>
                 <a href="<%= consumer_group_topic_offsets_path(@consumer_group.id, topic.name) %>">
                   <%= topic.name %>

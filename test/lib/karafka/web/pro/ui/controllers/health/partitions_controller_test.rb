@@ -158,6 +158,8 @@ describe_current do
 
         assert_ok
         assert_body("Topic default in #{group_id}")
+        # The group is already in the title
+        refute_body(%(<h2 class="h2">))
       end
 
       assert_body(%(href="#{topic_path}/cluster_lags"))
@@ -405,7 +407,7 @@ describe_current do
       # the default partition's lag (213_731_273) is well above the high-lag threshold
       assert_ok
       assert_body("status-row-error")
-      refute_body("status-row-running")
+      refute_body("status-row-warning")
     end
 
     context "when the partition lag is at the warning level (not yet an error)" do
