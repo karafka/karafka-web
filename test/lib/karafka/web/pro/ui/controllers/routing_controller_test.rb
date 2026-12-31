@@ -37,6 +37,7 @@ describe_current do
 
       it do
         assert_ok
+        assert_title("Routing")
         assert_body(topics_config.consumers.states.name)
         assert_body(topics_config.consumers.metrics.name)
         assert_body(topics_config.consumers.reports.name)

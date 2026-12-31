@@ -2097,10 +2097,7 @@
     margin-bottom: calc(var(--spacing) * 5);
     display: table;
     width: 100%;
-    background-color: var(--color-base-100);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
-    }
+    background-color: var(--color-surface);
     border: 1px solid var(--color-base-300);
     border-collapse: separate;
     border-spacing: 0;
@@ -2185,15 +2182,12 @@
       right: 0;
     }
     & td.options {
-      background-color: var(--color-base-100);
-      @supports (color: color-mix(in lab, red, red)) {
-        background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
-      }
+      background-color: var(--color-surface);
     }
     & tbody tr:hover td.options {
       background-color: var(--color-base-200);
       @supports (color: color-mix(in lab, red, red)) {
-        background-color: color-mix( in oklab, var(--color-base-200) 60%, color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200)) );
+        background-color: color-mix(in oklab, var(--color-base-200) 60%, var(--color-surface));
       }
     }
     & :is(td, th):has(.btn) {
@@ -3016,10 +3010,7 @@
     border-style: var(--tw-border-style);
     border-width: 1px;
     border-color: var(--color-base-300);
-    background-color: var(--color-base-100);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
-    }
+    background-color: var(--color-surface);
     padding: var(--spacing);
   }
   @layer daisyui.l1.l2.l3 {
@@ -3083,10 +3074,7 @@
     border-style: var(--tw-border-style);
     border-width: 1px;
     border-color: var(--color-base-300);
-    background-color: var(--color-base-100);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
-    }
+    background-color: var(--color-surface);
     padding-inline: calc(var(--spacing) * 5);
     padding-block: calc(var(--spacing) * 4);
     min-width: 0;
@@ -3144,10 +3132,7 @@
     border-style: var(--tw-border-style);
     border-width: 1px;
     border-color: var(--color-base-300);
-    background-color: var(--color-base-100);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
-    }
+    background-color: var(--color-surface);
   }
   @layer daisyui.l1.l2.l3 {
     .card {
@@ -4405,10 +4390,7 @@
     border-style: var(--tw-border-style);
     border-width: 1px;
     border-color: var(--color-base-300);
-    background-color: var(--color-base-100);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
-    }
+    background-color: var(--color-surface);
     padding: calc(var(--spacing) * 6);
     & h3 {
       margin-bottom: calc(var(--spacing) * 4);
@@ -4475,10 +4457,7 @@
     border-style: var(--tw-border-style);
     border-width: 1px;
     border-color: var(--color-base-300);
-    background-color: var(--color-base-100);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
-    }
+    background-color: var(--color-surface);
     padding: calc(var(--spacing) * 4);
     & h3 {
       margin-bottom: calc(var(--spacing) * 2);
@@ -5510,10 +5489,7 @@
     border-radius: var(--radius-box);
     border-style: var(--tw-border-style);
     border-width: 1px;
-    background-color: var(--color-base-100);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
-    }
+    background-color: var(--color-surface);
     border-color: var(--alert-box-color);
     @supports (color: color-mix(in lab, red, red)) {
       border-color: color-mix(in oklab, var(--alert-box-color) 25%, var(--color-base-300));
@@ -5529,20 +5505,14 @@
     border-style: var(--tw-border-style);
     border-width: 1px;
     border-color: var(--color-base-300);
-    background-color: var(--color-base-100);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
-    }
+    background-color: var(--color-surface);
   }
   .topic-tile {
     border-radius: var(--radius-box);
     border-style: var(--tw-border-style);
     border-width: 1px;
     border-color: var(--color-base-300);
-    background-color: var(--color-base-100);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
-    }
+    background-color: var(--color-surface);
   }
   @layer daisyui.l1.l2 {
     .menu-lg {
@@ -6945,6 +6915,12 @@
     }
   }
 }
+:root, [data-theme] {
+  --color-surface: var(--color-base-100);
+  @supports (color: color-mix(in lab, red, red)) {
+    --color-surface: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
+  }
+}
 :root, [data-theme="light"] {
   --chart-1: #2a78d6;
   --chart-2: #eb6834;
@@ -6981,10 +6957,7 @@
   }
 }
 :root[data-theme] .hljs {
-  background: var(--color-base-100);
-  @supports (color: color-mix(in lab, red, red)) {
-    background: color-mix(in oklab, var(--color-base-100) 70%, var(--color-base-200));
-  }
+  background: var(--color-surface);
   color: var(--color-base-content);
 }
 @media (width >= 80rem) {

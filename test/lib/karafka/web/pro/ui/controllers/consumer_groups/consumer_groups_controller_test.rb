@@ -82,6 +82,7 @@ describe_current do
 
       it "lists a group the Web UI does not manage with its state" do
         assert_ok
+        assert_title("Consumer Groups")
         assert_body(breadcrumbs)
         assert_body("Consumer Groups")
         assert_body(%(href="/consumer_groups/#{group_id}/overview"))

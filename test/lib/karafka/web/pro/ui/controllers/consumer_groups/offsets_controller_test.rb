@@ -74,6 +74,7 @@ describe_current do
 
         it "shows the offsets that would go and the confirmation form" do
           assert_ok
+          assert_title("Delete Offsets of #{consumer_group_id} for #{topic}")
           assert_body("Offsets Deletion Warning")
           assert_body("<td>28</td>")
           assert_body(%(action="/#{path}"))

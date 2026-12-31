@@ -90,6 +90,7 @@ describe_current do
 
         it "shows the offsets range that would go and the confirmation form" do
           assert_ok
+          assert_title("Delete Messages below offset 2 from partition 0")
           assert_body("Messages Deletion Warning")
           assert_body("all messages in offsets")
           assert_body('data-live-poll="disabled"')
@@ -97,7 +98,7 @@ describe_current do
           assert_body('<span class="font-bold ml-1">1</span>')
           assert_body('<span class="font-bold ml-1">2</span>')
           assert_body("explorer/messages/#{topic}/0/2/delete")
-          assert_body("Delete Messages")
+          assert_body("btn-error")
         end
       end
 
@@ -110,7 +111,7 @@ describe_current do
         it "does not offer the deletion" do
           assert_ok
           assert_body("There are no messages below offset")
-          refute_body("Delete Messages")
+          refute_body("btn-error")
         end
       end
 
@@ -133,7 +134,7 @@ describe_current do
               }x,
               response.body
             )
-            assert_body("Delete Messages")
+            assert_body("btn-error")
           end
         end
 
@@ -143,7 +144,7 @@ describe_current do
           it "does not offer the deletion" do
             assert_ok
             assert_body("There are no messages below offset")
-            refute_body("Delete Messages")
+            refute_body("btn-error")
           end
         end
       end
