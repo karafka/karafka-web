@@ -6,7 +6,7 @@
 }
 
 @utility h2 {
-  @apply text-base font-semibold text-left text-base-content mb-3;
+  @apply text-xl font-normal text-left text-base-content mb-4;
 }
 
 @utility h3 {
