@@ -65,9 +65,10 @@ describe_current do
       assert_equal(:report, described_class.new(built_message).call)
     end
 
-    it "falls back to the configured producer when it has no acked variant" do
+    it "uses a custom producer that already waits for an acknowledgement as is" do
       web_producer = stub
       web_producer.stubs(:respond_to?).with(:acked).returns(false)
+      web_producer.stubs(:idempotent?).returns(true)
       Karafka::Web.stubs(:producer).returns(web_producer)
 
       web_producer.expects(:produce_sync).with(built_message).returns(:report)

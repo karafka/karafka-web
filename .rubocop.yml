@@ -48,3 +48,15 @@ Minitest/AssertPredicate:
 
 Minitest/RefutePredicate:
   Enabled: false
+
+# The integration specs are plain Ruby scripts that assert through the helpers of
+# test/integrations/helper.rb, which has no Minitest assertions.
+Minitest/AssertIncludes:
+  Exclude:
+    - test/integrations/**/*
+
+# Hash#slice returns keys in argument order. Producers.fire_and_forget? needs the last
+# matching entry in configuration order, so it selects instead.
+Style/HashSlice:
+  Exclude:
+    - lib/karafka/web/producers.rb

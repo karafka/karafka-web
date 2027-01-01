@@ -149,6 +149,7 @@
 - [Fix] Do not skip the rest of a partition in the Explorer search from an offset or a timestamp after a message with a timestamp from the future. Such a search covers messages written before it started (Pro).
 - [Fix] Show the nearest page instead of an empty one without navigation when the requested offset in the Explorer, Errors, commands or recurring tasks logs is older or newer than all the available ones.
 - [Fix] Show durations just under a minute, an hour or a day in the Explorer search Lookup Range (Pro) in their own unit, so 59.5 seconds no longer reads "0.0 days".
+- [Fix] Wait for the broker to acknowledge the states that `karafka-web migrate` writes, so a rejected write stops it with an error and exit code 1. With a custom `acks: 0` producer, commanding, Explorer publishing and scheduled-message cancellations (Pro) are now acknowledged too.
 - [Fix] Tint every Health and consumer partition row at LSO risk, instead of filling every second one with the full warning or error color (Pro).
 
 ## 1.0.1 (2026-08-24)
