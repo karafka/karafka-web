@@ -114,6 +114,9 @@ module Karafka
           @error = true
 
           case e
+          when Errors::Ui::BadRequestError
+            response.status = 400
+            view "shared/exceptions/bad_request"
           when Errors::Ui::ProOnlyError
             response.status = 402
             view "shared/exceptions/pro_only"
@@ -148,8 +151,20 @@ module Karafka
           view "shared/exceptions/not_found"
         end
 
+        # Request names whose values may hold invalid UTF-8: Kafka payloads, keys and headers
+        # can be binary
+        PARAMS_ENCODING_EXEMPT_NAMES = %w[
+          payload
+          payload_file
+          key
+          headers
+        ].freeze
+
+        private_constant :PARAMS_ENCODING_EXEMPT_NAMES
+
         before do
           check_sec_fetch_site!
+          check_params_encoding!(request.params)
           store_paths_history(request, session)
         end
 
@@ -257,6 +272,36 @@ module Karafka
         end
 
         private
+
+        # Refuses requests holding text that is not valid UTF-8, because such values cannot be
+        # matched, sorted or displayed and would fail deep inside the page rendering.
+        # @param request_params [Hash] raw request parameters
+        # @note Only top-level names are exempted. Names and values nested below are always checked.
+        def check_params_encoding!(request_params)
+          request_params.each do |name, value|
+            raise Errors::Ui::BadRequestError, name unless name.valid_encoding?
+            next if PARAMS_ENCODING_EXEMPT_NAMES.include?(name)
+            next if valid_params_encoding?(value)
+
+            raise Errors::Ui::BadRequestError, name
+          end
+        end
+
+        # @param value [Object] a param value, possibly a nested Hash or Array
+        # @return [Boolean] true when the value and everything nested in it is valid UTF-8.
+        #   Names of nested hashes are checked too. Non-string values are always accepted.
+        def valid_params_encoding?(value)
+          case value
+          when Hash
+            value.all? { |name, val| name.valid_encoding? && valid_params_encoding?(val) }
+          when Array
+            value.all? { |val| valid_params_encoding?(val) }
+          when String
+            value.valid_encoding?
+          else
+            true
+          end
+        end
 
         # Stores history about visited paths. Useful for redirecting users back when needed.
         # @param request [Karafka::Web::Ui::App::RodaRequest]

@@ -1,0 +1,28 @@
+<div class="hidden">
+  <%== partial 'shared/controls' %>
+</div>
+
+<main class="flex items-center justify-center min-h-screen">
+  <div id="content" class="max-w-2xl w-full mx-auto">
+    <div class="flex items-center justify-center">
+      <div class="text-center">
+        <h1 class="text-8xl font-bold">400</h1>
+
+        <p class="text-3xl mt-5">
+          <span class="text-error">Oops!</span> Bad request.
+        </p>
+
+        <div class="mt-5">
+          <p class="mb-10 text-lg font-light">
+            The request contains text that is not valid UTF-8.
+          </p>
+
+          <p>
+            <a href="<%= root_path %>" class="btn btn-primary mr-2 rounded-md py-1">Go Home</a>
+            <a href="<%= root_path('status') %>" class="btn btn-success rounded-md">Status page</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>

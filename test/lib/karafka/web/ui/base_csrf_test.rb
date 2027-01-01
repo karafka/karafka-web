@@ -157,5 +157,12 @@ describe Karafka::Web::Ui::Base do
 
       assert_equal(403, last_response.status)
     end
+
+    it "blocks cross-site POST requests with invalid UTF-8 params before parsing them" do
+      header "Sec-Fetch-Site", "cross-site"
+      post "ux", "sort=%FF"
+
+      assert_equal(403, last_response.status)
+    end
   end
 end

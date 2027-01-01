@@ -9,8 +9,6 @@ module Karafka
           # Validates a topic name taken from a request against the Kafka topic naming rules, so
           # a name Kafka cannot have is rejected before any cluster call
           class TopicName < Web::Contracts::Base
-            include Web::Contracts::BinaryValidation
-
             # Characters Kafka allows in a topic name
             TOPIC_NAME_REGEXP = /\A[a-zA-Z0-9._-]+\z/
 
@@ -24,8 +22,11 @@ module Karafka
 
             configure
 
+            # Topic names also come from URL paths, which the request params encoding check
+            # does not cover, and matching invalid UTF-8 against the pattern would raise
             required(:topic_name) do |val|
               val.is_a?(String) &&
+                val.valid_encoding? &&
                 val.length <= MAX_TOPIC_NAME_LENGTH &&
                 !RESERVED_TOPIC_NAMES.include?(val) &&
                 val.match?(TOPIC_NAME_REGEXP)

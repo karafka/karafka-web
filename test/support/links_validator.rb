@@ -96,7 +96,7 @@ class LinksValidator
   # @param response [Rack::MockResponse] request response
   def validate_all!(response)
     return unless response.content_type.include?("text/html")
-    # A form re-render can legitimately echo invalid UTF-8 submitted in a field. Link
+    # Only a binary publish payload, key or header can be echoed in a re-rendered form. Link
     # extraction would raise on such a body and there is nothing to crawl there.
     return unless response.body.valid_encoding?
 

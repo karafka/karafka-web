@@ -101,12 +101,6 @@ describe_current do
       it { refute(contract.call(params).success?) }
     end
 
-    context "when errors topic name contains invalid UTF-8 bytes" do
-      before { params[:topics][:errors][:name] = (+"bad\xFFname").force_encoding("UTF-8") }
-
-      it { refute(contract.call(params).success?) }
-    end
-
     context "when validating consumer scoped fields" do
       %i[
         reports

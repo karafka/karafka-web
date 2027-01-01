@@ -46,8 +46,6 @@ module Karafka
                 # @note Requires `topic`, `partitions_count` and `skip_validation` in the data
                 #   alongside the normalized form fields.
                 class Form < Web::Contracts::Base
-                  include Web::Contracts::BinaryValidation
-
                   configure do |config|
                     config.error_messages = YAML.safe_load_file(
                       File.join(Karafka::Web.gem_root, "config", "locales", "pro_errors.yml")

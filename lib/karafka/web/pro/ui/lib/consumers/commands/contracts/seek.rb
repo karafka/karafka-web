@@ -40,8 +40,6 @@ module Karafka
                 # browser; this guards the same on the server so a crafted request cannot seek to a
                 # negative or out-of-range offset.
                 class Seek < Web::Contracts::Base
-                  include Web::Contracts::BinaryValidation
-
                   # Kafka stores offsets as a signed 64-bit integer. A larger value overflows the
                   # librdkafka `int64` seek argument and raises a `RangeError` inside the running
                   # consumer when the command is applied, so we reject it server-side.

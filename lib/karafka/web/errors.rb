@@ -75,6 +75,9 @@ module Karafka
 
         # Raised when we want to stop the flow and render 403
         ForbiddenError = Class.new(BaseError)
+
+        # Raised when a request holds text that is not valid UTF-8 and we render 400
+        BadRequestError = Class.new(BaseError)
       end
     end
   end

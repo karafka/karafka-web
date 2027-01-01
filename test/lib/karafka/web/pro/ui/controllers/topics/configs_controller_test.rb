@@ -188,20 +188,18 @@ describe_current do
     context "when filtering configs by a keyword with invalid UTF-8 bytes" do
       before { get_filtered("topics/#{topic}/config", (+"\xFF").force_encoding("UTF-8")) }
 
-      it "treats it as no filtering instead of failing" do
-        assert_ok
-        refute_body("No results match your filter")
-        assert_body("max.message.bytes")
+      it "refuses the request with the 400 page" do
+        assert_equal(400, last_response.status)
+        assert_body("Bad request.")
       end
     end
 
     context "when filtering configs by a field with a keyword holding invalid UTF-8 bytes" do
       before { get_filtered("topics/#{topic}/config", "name", (+"\xFF").force_encoding("UTF-8")) }
 
-      it "treats it as no filtering instead of failing" do
-        assert_ok
-        refute_body("No results match your filter")
-        assert_body("max.message.bytes")
+      it "refuses the request with the 400 page" do
+        assert_equal(400, last_response.status)
+        assert_body("Bad request.")
       end
     end
 
@@ -214,9 +212,9 @@ describe_current do
         )
       end
 
-      it "selects no field and filters by the keyword instead of failing" do
-        assert_ok
-        assert_body("No results match your filter")
+      it "refuses the request with the 400 page" do
+        assert_equal(400, last_response.status)
+        assert_body("Bad request.")
       end
     end
   end
@@ -374,13 +372,14 @@ describe_current do
 
         before do
           setup_topic
+          Karafka::Admin::Configs.expects(:alter).never
+
           put "topics/#{topic_name}/config/#{property_name}", default_params
         end
 
-        it "renders the edit form with a validation error and does not alter" do
-          assert_ok
-          assert_body("Please Correct the Following Errors")
-          assert_body("property_value: cannot contain invalid byte sequences")
+        it "refuses the request with the 400 page and does not alter" do
+          assert_equal(400, last_response.status)
+          assert_body("Bad request.")
         end
       end
 

@@ -164,6 +164,17 @@ describe_current do
       end
     end
 
+    context "when the key contains invalid UTF-8 bytes" do
+      let(:key) { (+"bin\xFFary").force_encoding("UTF-8") }
+
+      before { post "explorer/messages/#{topic}/publish", payload: payload, key: key }
+
+      it "produces it verbatim because Kafka keys are binary" do
+        assert_equal(302, response.status)
+        assert_equal(key.b, published.raw_key.b)
+      end
+    end
+
     context "when the partition contains invalid UTF-8 bytes" do
       before do
         post(
@@ -173,10 +184,10 @@ describe_current do
         )
       end
 
-      it "re-renders the form with an error instead of producing" do
-        assert_ok
-        assert_body("message-publish-form")
-        assert_body("Selected partition does not exist")
+      it "refuses the request with the 400 page and produces nothing" do
+        assert_equal(400, last_response.status)
+        assert_body("Bad request.")
+        assert_empty(Karafka::Admin.read_topic(topic, 0, 10))
       end
     end
 
@@ -406,6 +417,21 @@ describe_current do
 
         assert(header, "the header with the invalid bytes should be produced")
         assert_equal("web".b, header.last.b)
+      end
+    end
+
+    context "when payload_file is a plain string with invalid UTF-8 bytes" do
+      before do
+        post(
+          "explorer/messages/#{topic}/publish",
+          payload: payload,
+          payload_file: (+"x\xFF").force_encoding("UTF-8")
+        )
+      end
+
+      it "publishes the text payload because a non-upload payload_file is ignored" do
+        assert_equal(302, response.status)
+        assert_equal(payload, published.raw_payload)
       end
     end
 

@@ -49,9 +49,9 @@ describe_current do
     context "when sorting by a value with invalid UTF-8 bytes" do
       before { get "jobs/running?sort=name%FF" }
 
-      it "renders the listing with its sort links instead of failing" do
-        assert_ok
-        assert_body('class="sort"')
+      it "refuses the request with the 400 page" do
+        assert_equal(400, last_response.status)
+        assert_body("Bad request.")
       end
     end
 

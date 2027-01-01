@@ -51,5 +51,11 @@ describe_current do
 
       it { assert(error < described_class::BaseError) }
     end
+
+    describe "BadRequestError" do
+      let(:error) { described_class::Ui::BadRequestError }
+
+      it { assert(error < described_class::BaseError) }
+    end
   end
 end

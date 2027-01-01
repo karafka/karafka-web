@@ -5,8 +5,6 @@ module Karafka
     module Contracts
       # Contract to validate Web-UI configuration
       class Config < Web::Contracts::Base
-        include Web::Contracts::BinaryValidation
-
         configure
 
         # Use the same regexp as Karafka for topics validation

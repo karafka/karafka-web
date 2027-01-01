@@ -47,17 +47,6 @@ module Karafka
                   end
 
                   required(:property_value) { |val| val.is_a?(String) && !val.empty? }
-
-                  # The value is sent to the broker as config text, so it must be valid UTF-8.
-                  # Invalid bytes are refused here with a field error rather than sent to the broker.
-                  virtual do |data|
-                    value = data[:property_value]
-
-                    next unless value.is_a?(String)
-                    next if value.valid_encoding?
-
-                    [[%i[property_value], :invalid_encoding]]
-                  end
                 end
               end
             end

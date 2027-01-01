@@ -264,12 +264,9 @@ describe_current do
 
       before { post "topics", default_params.merge(topic_name: invalid_name) }
 
-      it "renders the form with a validation error and does not create" do
-        assert_ok
-        assert_body("Create Topic")
-        assert_body("Please Correct the Following Errors Before Continuing")
-        assert_body("only letters")
-        assert_includes(response.body.b, invalid_name.b)
+      it "refuses the request with the 400 page and does not create" do
+        assert_equal(400, last_response.status)
+        assert_body("Bad request.")
         refute_includes(cluster_topics, invalid_name)
       end
     end
@@ -277,10 +274,19 @@ describe_current do
     context "when the partitions count contains invalid UTF-8 bytes" do
       before { post "topics", default_params.merge(partitions_count: (+"3\xFF").force_encoding("UTF-8")) }
 
-      it "renders the form with a validation error and does not create" do
-        assert_ok
-        assert_body("Create Topic")
-        assert_body("partitions_count: must be an integer that is 1 or greater")
+      it "refuses the request with the 400 page and does not create" do
+        assert_equal(400, last_response.status)
+        assert_body("Bad request.")
+        refute_includes(cluster_topics, topic_name)
+      end
+    end
+
+    context "when the replication factor contains invalid UTF-8 bytes" do
+      before { post "topics", default_params.merge(replication_factor: (+"1\xFF").force_encoding("UTF-8")) }
+
+      it "refuses the request with the 400 page and does not create" do
+        assert_equal(400, last_response.status)
+        assert_body("Bad request.")
         refute_includes(cluster_topics, topic_name)
       end
     end
