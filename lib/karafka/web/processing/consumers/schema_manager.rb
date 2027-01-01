@@ -14,13 +14,6 @@ module Karafka
         # This is needed in scenarios where a rolling deploy would get new karafka processes
         # reporting data but consumption would still run in older.
         class SchemaManager
-          # Current reports version for comparing
-          CURRENT_VERSION = ::Gem::Version.new(
-            ::Karafka::Web::Schemas::CONSUMERS_REPORTS_VERSION
-          )
-
-          private_constant :CURRENT_VERSION
-
           def initialize
             @cache = {}
             @valid = true
@@ -31,15 +24,10 @@ module Karafka
           def call(message)
             schema_version = message.payload[:schema_version]
 
-            # Save on memory allocation by reusing
-            # Most of the time we will deal with compatible schemas, so it is not worth creating
-            # an object with each message
-            message_version = @cache[schema_version] ||= ::Gem::Version.new(schema_version)
-
-            return :older if message_version < CURRENT_VERSION
-            return :newer if message_version > CURRENT_VERSION
-
-            :current
+            # Save on work by reusing the classification
+            # Most of the time we will deal with compatible schemas, so it is not worth
+            # classifying the same version with each message
+            @cache[schema_version] ||= Tracking::Consumers::ReportSchema.classify(schema_version)
           end
 
           # Moves the schema manager state to incompatible to indicate in the Web-UI that we

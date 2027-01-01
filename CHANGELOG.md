@@ -35,6 +35,7 @@
 - [Enhancement] Read the watermark offsets of all the partitions shown on a Pro Explorer topic or Errors page in one admin call instead of one per partition.
 - [Enhancement] Cache the errors topic partition count used for the errors count estimate, instead of fetching topic metadata on every Dashboard and consumers page view (#1458).
 - [Enhancement] Name `bundle exec karafka-web migrate` as the fix on the Status page when Web UI topics or the Pro commands topic are missing, so the page tells how to create them.
+- [Enhancement] Validate consumers reports when they are ingested, so a malformed report (e.g. from a non-Ruby process) is rejected instead of breaking the UI, and flag rejected reports on the status page.
 - [Enhancement] Refresh the look of the Web UI, based on the daisyUI themes and the CoiPond design: a neutral light and dark palette, a bordered main panel with the breadcrumbs and controls in a top bar, a slimmer navigation, lighter tables, tinted badges, alerts and buttons, and more readable text. Charts, code blocks and the date picker follow the theme.
 - [Enhancement] Use the Ubuntu Sans font, shipped with the gem, so the Web UI looks the same on every system.
 - [Enhancement] Keep the navigation icons in place when it collapses, expands or is hovered, collapse it right on the click and keep its scroll position between pages.

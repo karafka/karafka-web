@@ -73,6 +73,41 @@ module IntegrationHelper
       .join("\n")
   end
 
+  # Starts the Karafka server in a separate process with its output in the given file
+  #
+  # @param log [String] path to the file where the server output goes
+  # @return [Integer] pid of the spawned server
+  def start_server(log)
+    Process.spawn("bundle", "exec", "karafka", "server", out: log, err: log)
+  end
+
+  # Stops a server started with `start_server` and waits for it to exit
+  #
+  # @param pid [Integer] pid of the spawned server
+  def stop_server(pid)
+    Process.kill("TERM", pid)
+    Process.wait(pid)
+  end
+
+  # Waits until the given condition becomes true, failing the scenario when it does not happen
+  # in time
+  #
+  # @param description [String] what we are waiting for, used in the failure message
+  # @param timeout [Integer] number of seconds to wait before failing
+  def wait_for(description, timeout: 120)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+
+    loop do
+      break if yield
+
+      if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+        assert(false, "Timed out waiting for #{description}")
+      end
+
+      sleep(0.5)
+    end
+  end
+
   # Asserts that a value is within a range, exits with error if not
   #
   # @param value [Numeric] the value to check

@@ -10,7 +10,6 @@ require "bundler/setup"
 require "json"
 require "securerandom"
 require "tmpdir"
-require "timeout"
 require "zlib"
 require_relative "helper"
 
@@ -75,32 +74,17 @@ assert(installed, "Web UI install should succeed")
 reports_topic = Karafka::Web.config.topics.consumers.reports.name
 log = File.join(dir, "server.log")
 
-start_server = -> { Process.spawn("bundle", "exec", "karafka", "server", out: log, err: log) }
-
-stop_server = lambda do |pid|
-  Process.kill("TERM", pid)
-  Process.wait(pid)
-end
-
 current_state = -> { Karafka::Web::States::ConsumersState.current! }
 
-wait_for = lambda do |description, &condition|
-  Timeout.timeout(120) { sleep(0.5) until condition.call }
-rescue Timeout::Error
-  puts File.read(log)
+first_pid = start_server(log)
 
-  assert(false, "Timed out waiting for #{description}")
-end
-
-first_pid = start_server.call
-
-wait_for.call("the first state flush") { !current_state.call[:processes].empty? }
+wait_for("the first state flush") { !current_state.call[:processes].empty? }
 
 # These reports are aggregated but not marked as consumed before the shutdown
 10.times { |i| Karafka.producer.produce_sync(topic: TOPIC, payload: i.to_s) }
 sleep(5)
 
-stop_server.call(first_pid)
+stop_server(first_pid)
 
 stopped_state = current_state.call
 stopped_offset = stopped_state[:processes].values.map { |process| process[:offset] }.max
@@ -111,13 +95,13 @@ committed = Karafka::Admin
 
 assert(committed <= stopped_offset, "The restarted server should consume reports again")
 
-second_pid = start_server.call
+second_pid = start_server(log)
 
-wait_for.call("the state flush of the restarted server") do
+wait_for("the state flush of the restarted server") do
   (current_state.call[:processes].keys - stopped_state[:processes].keys).any?
 end
 
-stop_server.call(second_pid)
+stop_server(second_pid)
 
 restarted_state = current_state.call
 restarted_offset = restarted_state[:processes].values.map { |process| process[:offset] }.max

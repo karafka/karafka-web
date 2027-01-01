@@ -109,6 +109,24 @@ describe_current do
         assert_raises(ArgumentError) { manager.call(msg) }
       end
     end
+
+    context "when two messages carry the same version" do
+      before do
+        Karafka::Web::Tracking::Consumers::ReportSchema
+          .expects(:classify)
+          .with("1.1.0")
+          .once
+          .returns(:older)
+      end
+
+      it "classifies the version once and reuses it" do
+        first = Struct.new(:payload).new({ schema_version: "1.1.0" })
+        second = Struct.new(:payload).new({ schema_version: "1.1.0" })
+
+        assert_equal(:older, manager.call(first))
+        assert_equal(:older, manager.call(second))
+      end
+    end
   end
 
   describe "#invalidate!" do

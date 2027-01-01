@@ -70,7 +70,7 @@ body = response.body
 checks = status_checks(body)
 halted_by_topics = "Not checked: <strong>Web UI topics presence</strong> must pass first."
 
-assert_equal(11, body.scan(halted_by_topics).size, "Checks halted by the topics check\n#{checks}")
+assert_equal(12, body.scan(halted_by_topics).size, "Checks halted by the topics check\n#{checks}")
 assert_equal(1, body.scan(not_located).size, "Routing topics presence warning\n#{checks}")
 assert_equal(1, routing_list.call(body).scan(missing_topic).size, "The user topic in the warning\n#{checks}")
 
@@ -90,6 +90,6 @@ body = response.body
 checks = status_checks(body)
 halted_by_state = "Not checked: <strong>Initial consumers state</strong> must pass first."
 
-assert_equal(7, body.scan(halted_by_state).size, "Checks halted by the initial consumers state\n#{checks}")
+assert_equal(8, body.scan(halted_by_state).size, "Checks halted by the initial consumers state\n#{checks}")
 assert_equal(1, body.scan(not_located).size, "Routing topics presence warning\n#{checks}")
 assert_equal(1, routing_list.call(body).scan(missing_topic).size, "The user topic in the warning\n#{checks}")
