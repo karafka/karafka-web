@@ -16,6 +16,10 @@ en:
       ui.search.matchers_name_must_be_valid: all matchers names must be non-empty strings
       ui.search.limits_format: must be integers bigger than 0
       ui.search.timeout_format: must be at least 1 ms
+      ui.topics.consumer_groups.virtual_partitions.timeout_format: must be at least 1 ms
+      ui.topics.consumer_groups.virtual_partitions.sample_sizes_format: must be integers bigger than 0
+      ui.topics.consumer_groups.virtual_partitions.max_concurrency_format: must be an integer bigger than 0
+      ui.topics.consumer_groups.virtual_partitions.max_batch_size_format: must be an integer bigger than 0
 
       ui.policies.messages_format: must be non-nil
       ui.policies.requests_format: must be non-nil
@@ -82,3 +86,9 @@ en:
       missing: must be present
       partition_count_format: must be an integer that is 1 or greater
       partition_count_not_an_increase: 'must be greater than the current partition count'
+    consumer_groups_virtual_partitions_form:
+      missing: must be present
+      concurrency_format: must be an integer from 1 to the configured maximum
+      batch_size_format: must be an integer from 1 to the configured maximum
+      distribution_format: must be either consistent or balanced
+      sample_size_format: must be one of the allowed sample sizes
