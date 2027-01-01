@@ -145,6 +145,7 @@
 - [Fix] Keep the allocation counts in the Utilization section of the Explorer message page available when karafka-rdkafka does not load the `objspace` library (Pro).
 - [Fix] Make all the data of a topic with more than 25 partitions reachable by the Explorer topic view page links, stop reporting such a topic as empty when only some of its partitions are, and show the newest message of all the partitions in its recent view (Pro).
 - [Fix] Show durations just under a minute, an hour or a day in the Explorer search Lookup Range (Pro) in their own unit, so 59.5 seconds no longer reads "0.0 days".
+- [Fix] Pick the unit of a negative Explorer search Lookup Range (Pro) from its absolute value and keep the sign, so -30 seconds no longer reads "-0.0 days".
 - [Fix] Tint every Health and consumer partition row at LSO risk, instead of filling every second one with the full warning or error color (Pro).
 
 ## 1.0.1 (2026-08-24)

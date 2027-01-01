@@ -30,7 +30,8 @@
 
 # Verifies that the Pro Explorer search Lookup Range shows durations just under a minute, an
 # hour or a day in their own unit: 59.5 seconds, 59.99 minutes and 24.0 hours, and not as
-# days.
+# days, and that a negative range from out-of-order message timestamps keeps its sign in the
+# unit of its absolute value: -30.0 seconds, not -0.0 days.
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092) and a Pro license in
 # `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it exits 0 unrun, because Pro cannot load
@@ -92,14 +93,15 @@ Karafka::Admin.create_topic(Karafka::Web.config.topics.consumers.states.name, 1,
 
 search_topic = "it-pro-search-lookup-#{suffix}"
 
-Karafka::Admin.create_topic(search_topic, 3, 1)
+Karafka::Admin.create_topic(search_topic, 4, 1)
 
 # Two messages per partition, the second one timed just under the next unit boundary from the
-# first. The Lookup Range of a partition is the difference between the timestamps of the first
-# and the last message the search checked there. All timestamps are in the past, so the broker
-# never logs a future timestamp.
+# first, except partition 3 where the second one is 30 seconds before the first, as producers
+# can set timestamps themselves. The Lookup Range of a partition is the difference between the
+# timestamps of the first and the last message the search checked there. All timestamps are in
+# the past, so the broker never logs a future timestamp.
 base_ms = ((Time.now.to_f - 86_400) * 1_000).to_i
-gaps_ms = { 0 => 59_500, 1 => 3_599_500, 2 => 86_399_500 }
+gaps_ms = { 0 => 59_500, 1 => 3_599_500, 2 => 86_399_500, 3 => -30_000 }
 
 gaps_ms.each do |partition, gap_ms|
   Karafka.producer.produce_sync(
@@ -120,7 +122,7 @@ end
 query = URI.encode_www_form(
   "search[phrase]" => "needle",
   "search[matcher]" => "Raw payload includes",
-  "search[partitions][]" => %w[0 1 2],
+  "search[partitions][]" => %w[0 1 2 3],
   "search[offset_type]" => "latest",
   "search[offset]" => "0",
   "search[timestamp]" => "0",
@@ -147,6 +149,10 @@ hours_range = response.body.match?(%r{title="86399\.5 seconds">\s*24\.0 hours\s*
 
 assert(hours_range, "Partition 2 Lookup Range should read 24.0 hours")
 
+negative_range = response.body.match?(%r{title="-30\.0 seconds">\s*-30\.0 seconds\s*<})
+
+assert(negative_range, "Partition 3 Lookup Range should read -30.0 seconds")
+
 no_seconds_fallthrough = !response.body.include?("0.0 days")
 
 assert(no_seconds_fallthrough, "No Lookup Range should fall through to 0.0 days")
@@ -154,3 +160,7 @@ assert(no_seconds_fallthrough, "No Lookup Range should fall through to 0.0 days"
 no_minutes_fallthrough = !response.body.include?("0.04 days")
 
 assert(no_minutes_fallthrough, "No Lookup Range should fall through to 0.04 days")
+
+no_negative_fallthrough = !response.body.include?("-0.0 days")
+
+assert(no_negative_fallthrough, "No Lookup Range should fall through to -0.0 days")

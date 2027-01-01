@@ -123,6 +123,26 @@ describe_current do
       end
     end
 
+    context "when seconds are negative" do
+      it "picks the unit from the absolute value and keeps the sign" do
+        assert_equal("-30.0 seconds", helper.human_readable_time(-30.0))
+        assert_equal("-1.5 minutes", helper.human_readable_time(-90.0))
+        assert_equal("-1.5 hours", helper.human_readable_time(-5_400.0))
+        assert_equal("-2.0 days", helper.human_readable_time(-172_800.0))
+      end
+
+      it "picks the unit at the boundaries like for positive values" do
+        assert_equal("-59.99 seconds", helper.human_readable_time(-59.99))
+        assert_equal("-1.0 minutes", helper.human_readable_time(-60.0))
+        assert_equal("-1.0 hours", helper.human_readable_time(-3_600.0))
+        assert_equal("-1.0 days", helper.human_readable_time(-86_400.0))
+      end
+
+      it "keeps the sign for whole number counts" do
+        assert_equal("-30 seconds", helper.human_readable_time(-30))
+      end
+    end
+
     it "handles edge cases at boundaries" do
       # Test the actual behavior of the method at boundaries
       assert_equal("59 seconds", helper.human_readable_time(59))
