@@ -35,6 +35,7 @@
 - [Enhancement] Read the watermark offsets of all the partitions shown on a Pro Explorer topic or Errors page in one admin call instead of one per partition.
 - [Enhancement] Cache the errors topic partition count used for the errors count estimate, instead of fetching topic metadata on every Dashboard and consumers page view (#1458).
 - [Enhancement] Name `bundle exec karafka-web migrate` as the fix on the Status page when Web UI topics or the Pro commands topic are missing, so the page tells how to create them.
+- [Enhancement] Speed up the Explorer and scheduled-messages listings by no longer measuring allocations for each row, so their render time no longer grows with the size of the process heap (Pro).
 - [Enhancement] Refresh the look of the Web UI, based on the daisyUI themes and the CoiPond design: a neutral light and dark palette, a bordered main panel with the breadcrumbs and controls in a top bar, a slimmer navigation, lighter tables, tinted badges, alerts and buttons, and more readable text. Charts, code blocks and the date picker follow the theme.
 - [Enhancement] Use the Ubuntu Sans font, shipped with the gem, so the Web UI looks the same on every system.
 - [Enhancement] Keep the navigation icons in place when it collapses, expands or is hovered, collapse it right on the click and keep its scroll position between pages.
@@ -138,6 +139,7 @@
 - [Fix] Remove the non-functional sort link from the LSO column on the consumer subscriptions page (Pro).
 - [Fix] Skip a commands topic request whose payload is a tombstone, does not deserialize or is not a hash, or whose `matchers` is not a hash, instead of raising on it, so such a message no longer stalls command handling in the process (Pro).
 - [Fix] Report a validation error instead of raising `NoMethodError` when an Explorer search matcher is not a class (Pro).
+- [Fix] Show the incompatible command row and page instead of an error when a commands topic message cannot be deserialized, like invalid JSON or a corrupt zlib body (Pro).
 - [Fix] Show the lag trend of a partition as `0` instead of a jump by about its whole lag when its lag was not known in the previous report, also in the Health topic trend (Pro).
 - [Fix] Keep showing the processes that still report when the process materializing the Web UI state dies without a shutdown, instead of none until another process takes over.
 - [Fix] Keep the allocation counts in the Utilization section of the Explorer message page available when karafka-rdkafka does not load the `objspace` library (Pro).
