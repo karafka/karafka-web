@@ -354,6 +354,34 @@ describe_current do
       end
     end
 
+    context "when the routed deserializer error quotes the payload as binary bytes" do
+      before do
+        topic_name = topic
+
+        quoter =
+          Class.new do
+            def call(message)
+              raise ArgumentError, "cannot parse: #{message.raw_payload.b}"
+            end
+          end.new
+
+        draw_routes do
+          topic(topic_name) do
+            consumer Karafka::BaseConsumer
+            deserializers(payload: quoter)
+          end
+        end
+
+        post "explorer/messages/#{topic}/publish", payload: "ż"
+      end
+
+      it "re-renders with the consistency error instead of failing" do
+        assert_ok
+        assert_body("message-publish-form")
+        assert_body("does not match what the topic")
+      end
+    end
+
     context "when the routed deserializer error quotes the invalid key bytes" do
       before do
         topic_name = topic
