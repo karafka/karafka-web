@@ -23,8 +23,7 @@ module Karafka
       end
 
       # @return [Module] facade exposing the producers the Web UI dispatches through:
-      #   `producers.default` (alias of {.producer}), `producers.acked` (`acks: 1`) and
-      #   `producers.fully_acked` (`acks: all`)
+      #   `producers.default` (alias of {.producer}) and `producers.acked` (`acks: 1`)
       def producers
         Producers
       end

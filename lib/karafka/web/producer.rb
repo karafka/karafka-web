@@ -16,20 +16,15 @@ module Karafka
     #   producers to minimize the overhead of the non-critical reporting traffic
     #
     # For the occasional produce where the assigned offset matters (a user-initiated publish, not
-    # reporting), use {#acked} to get an `acks: 1` variant instead. For a write that has to land
-    # (the states migration), use {#fully_acked} to get an `acks: all` variant.
+    # reporting), use {#acked} to get an `acks: 1` variant instead.
     #
     # @note This uses SimpleDelegator to transparently proxy all producer methods
     # @note The variant is created lazily on first access to ensure the default producer
     #   is fully initialized
     class Producer < SimpleDelegator
-      # librdkafka's numeric form of `acks: all`: wait for every in-sync replica
-      ALL_ACKS = -1
-
       def initialize
         @initialized = false
         @acked = nil
-        @fully_acked = nil
         @pid = ::Process.pid
         # Initialize with nil - will be set on first access
         super(nil)
@@ -61,25 +56,13 @@ module Karafka
         @acked ||= acks_variant(1)
       end
 
-      # A producer variant that waits for every in-sync replica to acknowledge (`acks: all`), so a
-      # write the broker rejects raises instead of being dropped. Use it where the write has to
-      # land, like the states migration, and not for reporting.
-      #
-      # @return [WaterDrop::Producer, WaterDrop::Producer::Variant] the `acks: all` variant, or the
-      #   default producer unchanged when it is idempotent/transactional (already `acks: all`)
-      def fully_acked
-        reset_after_fork
-
-        @fully_acked ||= acks_variant(ALL_ACKS)
-      end
-
       private
 
       # Drops the memoized variants when the process changed, so a forked child builds its own
       # from the `::Karafka.producer` it actually has rather than serving the parent's.
       #
       # This wrapper is a lazy singleton on `Web.config.producer`, so it survives a fork even
-      # though `Karafka::Web.producer` re-reads the config every time. All the memo ivars have
+      # though `Karafka::Web.producer` re-reads the config every time. All three memo ivars have
       # to go together: `__getobj__` guards on `@initialized`, so clearing only the object would
       # keep handing back a stale (nil) delegate.
       #
@@ -92,7 +75,6 @@ module Karafka
         @initialized = false
         @delegate_sd_obj = nil
         @acked = nil
-        @fully_acked = nil
         @pid = ::Process.pid
       end
 

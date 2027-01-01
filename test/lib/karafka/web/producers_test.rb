@@ -26,85 +26,139 @@ describe_current do
       end
     end
 
-    context "when the default producer has no acked variant" do
-      let(:default_producer) { stub }
+    context "when the default producer is a custom producer" do
+      let(:kafka) { {} }
 
-      before do
-        default_producer.stubs(:respond_to?).with(:acked).returns(false)
-        Karafka::Web.stubs(:producer).returns(default_producer)
+      let(:custom) do
+        WaterDrop::Producer.new do |config|
+          config.deliver = false
+          config.kafka = { "bootstrap.servers": "127.0.0.1:9092" }.merge(kafka)
+        end
       end
 
-      it "falls back to the default producer" do
-        assert_equal(default_producer, described_class.acked)
+      before { Karafka::Web.stubs(:producer).returns(custom) }
+
+      after { custom.close }
+
+      it "returns it unchanged when it sets no acks" do
+        assert_same(custom, described_class.acked)
+      end
+
+      [0, "0"].each do |value|
+        %i[acks request.required.acks].each do |name|
+          context "when it sets #{name} to #{value.inspect}" do
+            let(:kafka) { { name => value } }
+
+            it "returns an acks: 1 variant of it" do
+              acked = described_class.acked
+
+              assert_instance_of(WaterDrop::Producer::Variant, acked)
+              assert_equal({ acks: 1 }, acked.topic_config)
+              assert_same(custom, acked.producer)
+            end
+          end
+        end
+      end
+
+      [1, "1", -1, "all"].each do |value|
+        %i[acks request.required.acks].each do |name|
+          context "when it sets #{name} to #{value.inspect}" do
+            let(:kafka) { { name => value } }
+
+            it "returns it unchanged" do
+              assert_same(custom, described_class.acked)
+            end
+          end
+        end
+      end
+
+      context "when it is idempotent with acks: 0" do
+        let(:kafka) { { "enable.idempotence": true, acks: 0 } }
+
+        it "returns it unchanged, because its acks cannot be altered" do
+          assert_same(custom, described_class.acked)
+        end
+      end
+
+      context "when it is transactional with acks: 0" do
+        let(:kafka) { { "transactional.id": "test", acks: 0 } }
+
+        it "returns it unchanged, because its acks cannot be altered" do
+          assert_same(custom, described_class.acked)
+        end
+      end
+
+      context "when it sets acks: 0 after request.required.acks: 1" do
+        let(:kafka) { { "request.required.acks": 1, acks: 0 } }
+
+        it "returns an acks: 1 variant, because the last entry wins" do
+          assert_instance_of(WaterDrop::Producer::Variant, described_class.acked)
+        end
+      end
+
+      context "when it sets request.required.acks: 0 after acks: 1" do
+        let(:kafka) { { acks: 1, "request.required.acks": 0 } }
+
+        it "returns an acks: 1 variant, because the last entry wins" do
+          assert_instance_of(WaterDrop::Producer::Variant, described_class.acked)
+        end
       end
     end
-  end
 
-  describe ".fully_acked" do
-    context "when the default producer exposes a fully acked variant" do
-      let(:fully_acked) { Object.new }
-      let(:default_producer) { stub }
+    context "when the default producer is a variant of a custom producer" do
+      let(:kafka) { { "bootstrap.servers": "127.0.0.1:9092", acks: 0 } }
 
-      before do
-        default_producer.stubs(:respond_to?).with(:fully_acked).returns(true)
-        default_producer.stubs(:fully_acked).returns(fully_acked)
-        Karafka::Web.stubs(:producer).returns(default_producer)
+      let(:variant_config) { {} }
+
+      let(:variant) do
+        producer = WaterDrop::Producer.new do |config|
+          config.deliver = false
+          config.kafka = kafka
+        end
+
+        producer.variant(**variant_config)
       end
 
-      it "returns the fully acked variant" do
-        assert_equal(fully_acked, described_class.fully_acked)
-      end
-    end
+      before { Karafka::Web.stubs(:producer).returns(variant) }
 
-    context "when the default producer is a custom producer that is not idempotent" do
-      let(:variant) { Object.new }
-      let(:default_producer) { stub }
+      after { variant.producer.close }
 
-      before do
-        default_producer.stubs(:respond_to?).with(:fully_acked).returns(false)
-        default_producer.stubs(:idempotent?).returns(false)
-        default_producer.stubs(:transactional?).returns(false)
-        default_producer.stubs(:variant)
-          .with(topic_config: { acks: -1 })
-          .returns(variant)
-        Karafka::Web.stubs(:producer).returns(default_producer)
+      context "when its own topic config sets acks: 0" do
+        let(:kafka) { { "bootstrap.servers": "127.0.0.1:9092" } }
+        let(:variant_config) { { topic_config: { acks: 0 } } }
+
+        it "returns an acks: 1 variant of the producer" do
+          acked = described_class.acked
+
+          assert_instance_of(WaterDrop::Producer::Variant, acked)
+          assert_equal({ acks: 1 }, acked.topic_config)
+        end
       end
 
-      it "returns an acks: all variant of it" do
-        assert_equal(variant, described_class.fully_acked)
-      end
-    end
+      [1, "all"].each do |value|
+        context "when its own topic config sets acks: #{value.inspect} on an acks: 0 producer" do
+          let(:variant_config) { { topic_config: { acks: value } } }
 
-    context "when the custom default producer is idempotent" do
-      let(:default_producer) { stub }
-
-      before do
-        default_producer.stubs(:respond_to?).with(:fully_acked).returns(false)
-        default_producer.stubs(:idempotent?).returns(true)
-        Karafka::Web.stubs(:producer).returns(default_producer)
+          it "returns the variant unchanged, so its acks are not downgraded" do
+            assert_same(variant, described_class.acked)
+          end
+        end
       end
 
-      it "returns it unchanged, because its acks already are all" do
-        default_producer.expects(:variant).never
+      context "when its own topic config sets only other topic settings on an acks: 0 producer" do
+        let(:variant_config) { { topic_config: { "message.timeout.ms": 1_000 } } }
 
-        assert_equal(default_producer, described_class.fully_acked)
-      end
-    end
-
-    context "when the custom default producer is transactional" do
-      let(:default_producer) { stub }
-
-      before do
-        default_producer.stubs(:respond_to?).with(:fully_acked).returns(false)
-        default_producer.stubs(:idempotent?).returns(false)
-        default_producer.stubs(:transactional?).returns(true)
-        Karafka::Web.stubs(:producer).returns(default_producer)
+        it "returns the variant unchanged, because such a config uses librdkafka defaults" do
+          assert_same(variant, described_class.acked)
+        end
       end
 
-      it "returns it unchanged, because its acks already are all" do
-        default_producer.expects(:variant).never
+      context "when it alters only max_wait_timeout on an acks: 0 producer" do
+        let(:variant_config) { { max_wait_timeout: 5 } }
 
-        assert_equal(default_producer, described_class.fully_acked)
+        it "returns an acks: 1 variant, because an empty topic config keeps the acks: 0" do
+          assert_instance_of(WaterDrop::Producer::Variant, described_class.acked)
+        end
       end
     end
   end

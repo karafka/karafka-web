@@ -17,16 +17,16 @@ module Karafka
             )
           end
 
-          # Publishes data back to Kafka and waits for every in-sync replica to acknowledge it
+          # Publishes data back to Kafka and waits for the broker to acknowledge it
           #
           # This runs on the migration path, where a write the broker rejects must stop the
-          # migration instead of being dropped silently, so we use the fully acknowledged producer
-          # and not the fire-and-forget reporting one.
+          # migration instead of being dropped silently, so we use the acknowledged producer and
+          # not the fire-and-forget reporting one.
           #
           # @param consumers_state [Hash] consumers current state
           # @param consumers_metrics [Hash] consumers current metrics
           def publish!(consumers_state, consumers_metrics)
-            ::Karafka::Web.producers.fully_acked.produce_many_sync(
+            ::Karafka::Web.producers.acked.produce_many_sync(
               prepare_data(consumers_state, consumers_metrics)
             )
           end
