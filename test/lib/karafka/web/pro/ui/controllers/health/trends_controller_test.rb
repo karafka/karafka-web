@@ -26,6 +26,7 @@
 # imply any license or right beyond those expressly stated above.
 #
 # License: https://karafka.io/docs/Pro-License-Comm/
+# Contact: contact@karafka.io
 
 describe_current do
   let(:app) { Karafka::Web::Pro::Ui::App }
