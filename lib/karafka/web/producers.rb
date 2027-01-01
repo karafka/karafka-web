@@ -22,6 +22,8 @@ module Karafka
         #   rather than fire-and-forget. The Web UI wrapper builds this variant itself. A custom
         #   producer is returned unchanged unless it is really `acks: 0`, because then it cannot
         #   keep this promise: it gets an `acks: 1` variant of itself, sharing its client.
+        #   librdkafka keeps the first configuration a client applies to a topic, so the variant
+        #   confirms topics this client has not already written to with `acks: 0`.
         def acked
           return default.acked if default.respond_to?(:acked)
           return default if default.idempotent? || default.transactional?

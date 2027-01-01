@@ -157,7 +157,7 @@ describe_current do
         let(:variant_config) { { max_wait_timeout: 5 } }
 
         it "returns an acks: 1 variant, because an empty topic config keeps the acks: 0" do
-          assert_instance_of(WaterDrop::Producer::Variant, described_class.acked)
+          assert_equal({ acks: 1 }, described_class.acked.topic_config)
         end
       end
     end
