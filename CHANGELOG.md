@@ -149,6 +149,7 @@
 - [Fix] Do not skip the rest of a partition in the Explorer search from an offset or a timestamp after a message with a timestamp from the future. Such a search covers messages written before it started (Pro).
 - [Fix] Show the nearest page instead of an empty one without navigation when the requested offset in the Explorer, Errors, commands or recurring tasks logs is older or newer than all the available ones.
 - [Fix] Show durations just under a minute, an hour or a day in the Explorer search Lookup Range (Pro) in their own unit, so 59.5 seconds no longer reads "0.0 days".
+- [Fix] Pick the unit of a negative Explorer search Lookup Range (Pro) from its absolute value and keep the sign, so -30 seconds no longer reads "-0.0 days".
 - [Fix] Tint every Health and consumer partition row at LSO risk, instead of filling every second one with the full warning or error color (Pro).
 
 ## 1.0.1 (2026-08-24)

@@ -44,12 +44,13 @@ module Karafka
             end
 
             # Converts raw second count into human readable form like "12.2 minutes". etc based on
-            # number of seconds
+            # number of seconds. Negative counts keep their sign and get the unit of their
+            # absolute value, so -30.0 reads "-30.0 seconds".
             #
             # @param seconds [Numeric] number of seconds
             # @return [String] human readable time
             def human_readable_time(seconds)
-              case seconds
+              case seconds.abs
               when 0...60
                 "#{seconds.round(2)} seconds"
               when 60...3_600
