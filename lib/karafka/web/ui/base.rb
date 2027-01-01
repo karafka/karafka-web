@@ -114,7 +114,7 @@ module Karafka
           @error = true
 
           case e
-          when Errors::Ui::BadRequestError
+          when Errors::Ui::BadRequestError, ::Rack::BadRequest
             response.status = 400
             view "shared/exceptions/bad_request"
           when Errors::Ui::ProOnlyError
@@ -289,11 +289,12 @@ module Karafka
 
         # @param value [Object] a param value, possibly a nested Hash or Array
         # @return [Boolean] true when the value and everything nested in it is valid UTF-8.
-        #   Names of nested hashes are checked too. Non-string values are always accepted.
+        #   Names of nested hashes go through the same check. Non-string names and values are
+        #   always accepted: a multipart upload arrives as a Hash with Symbol keys.
         def valid_params_encoding?(value)
           case value
           when Hash
-            value.all? { |name, val| name.valid_encoding? && valid_params_encoding?(val) }
+            value.all? { |name, val| valid_params_encoding?(name) && valid_params_encoding?(val) }
           when Array
             value.all? { |val| valid_params_encoding?(val) }
           when String

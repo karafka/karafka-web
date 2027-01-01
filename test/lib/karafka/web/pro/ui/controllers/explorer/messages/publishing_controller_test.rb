@@ -521,6 +521,29 @@ describe_current do
         assert_equal(payload, published.raw_payload)
       end
     end
+
+    context "when files are uploaded under names that are not exempt from the encoding check" do
+      let(:upload) do
+        tempfile = Tempfile.new(%w[doc .txt])
+        tempfile.write("plain text")
+        tempfile.rewind
+        Rack::Test::UploadedFile.new(tempfile.path, "text/plain", true)
+      end
+
+      before do
+        post(
+          "explorer/messages/#{topic}/publish",
+          payload: payload,
+          file: upload,
+          "doc[a]": upload
+        )
+      end
+
+      it "publishes the text payload and ignores the upload fields" do
+        assert_equal(302, response.status)
+        assert_equal(payload, published.raw_payload)
+      end
+    end
   end
 
   describe "routes with a topic name that is not a valid Kafka topic name" do

@@ -205,6 +205,77 @@ describe Karafka::Web::Ui::Base do
       end
     end
 
+    context "when the query holds a malformed percent escape" do
+      before { get "dashboard?x=%", {}, html_headers }
+
+      it "expect to render the 400 page" do
+        assert_equal(400, last_response.status)
+        assert_body("Bad request.")
+      end
+    end
+
+    context "when an array of hashes param holds the same invalid name twice" do
+      before { get "dashboard?a[][%FF]=1&a[][%FF]=2", {}, html_headers }
+
+      it "expect to render the 400 page" do
+        assert_equal(400, last_response.status)
+        assert_body("Bad request.")
+      end
+    end
+
+    context "when the root path query holds a malformed percent escape" do
+      before { get "/?x=%", {}, html_headers }
+
+      it "expect to render the 400 page instead of the redirect" do
+        assert_equal(400, last_response.status)
+      end
+    end
+
+    context "when an unknown path query holds a malformed percent escape" do
+      before { get "no-such-page?x=%", {}, html_headers }
+
+      it "expect to render the 400 page instead of the 404 page" do
+        assert_equal(400, last_response.status)
+      end
+    end
+
+    context "when an asset query holds a malformed percent escape" do
+      before { get "javascripts/application.min.js?x=%", {}, html_headers }
+
+      it "expect to render the 400 page instead of serving the asset" do
+        assert_equal(400, last_response.status)
+      end
+    end
+
+    context "when a file upload arrives under a name that is not exempt" do
+      let(:upload) do
+        tempfile = Tempfile.new(%w[doc .txt])
+        tempfile.write("plain text")
+        tempfile.rewind
+        Rack::Test::UploadedFile.new(tempfile.path, "text/plain", true)
+      end
+
+      before { post "dashboard", { "file" => upload, "doc[a]" => upload }, html_headers }
+
+      it "expect to route the request instead of refusing or failing" do
+        assert_equal(404, last_response.status)
+      end
+    end
+
+    context "when a request with a malformed escape is refused" do
+      before do
+        stub_and_passthrough(monitor, :instrument)
+      end
+
+      it "expect not to report the error to Karafka monitoring" do
+        monitor.expects(:instrument).never
+
+        get "dashboard?x=%", {}, html_headers
+
+        assert_equal(400, last_response.status)
+      end
+    end
+
     context "when a request with invalid UTF-8 is refused" do
       before do
         stub_and_passthrough(monitor, :instrument)
