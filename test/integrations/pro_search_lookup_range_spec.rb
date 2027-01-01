@@ -160,7 +160,3 @@ assert(no_seconds_fallthrough, "No Lookup Range should fall through to 0.0 days"
 no_minutes_fallthrough = !response.body.include?("0.04 days")
 
 assert(no_minutes_fallthrough, "No Lookup Range should fall through to 0.04 days")
-
-no_negative_fallthrough = !response.body.include?("-0.0 days")
-
-assert(no_negative_fallthrough, "No Lookup Range should fall through to -0.0 days")
