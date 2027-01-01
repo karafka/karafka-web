@@ -73,7 +73,8 @@ module Karafka
                   end
 
                   r.get "trends" do
-                    partitions_controller.trends(consumer_group_id, topic_name)
+                    trends_controller = build(Controllers::Health::TrendsController)
+                    trends_controller.show(consumer_group_id, topic_name)
                   end
 
                   # A bare topic path defaults to the overview lens

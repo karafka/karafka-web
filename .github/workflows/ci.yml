@@ -43,9 +43,6 @@ jobs:
           - '3.4'
           - '3.3'
           - 'jruby-10.0'
-        include:
-          - ruby: '3.4'
-            coverage: 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -96,7 +93,6 @@ jobs:
       - name: Run all tests
         if: ${{ !startsWith(matrix.ruby, 'jruby') }}
         env:
-          GITHUB_COVERAGE: ${{matrix.coverage}}
           KARAFKA_PRO_LICENSE_TOKEN: ${{ secrets.KARAFKA_PRO_LICENSE_TOKEN }}
         run: bin/tests_parallel
 
@@ -112,9 +108,8 @@ jobs:
           KARAFKA_PRO_LICENSE_TOKEN: ${{ secrets.KARAFKA_PRO_LICENSE_TOKEN }}
         run: bin/tests_parallel
 
-      # JRuby reports accurate coverage only with --debug, which slows the run down
       - name: Check coverage
-        if: ${{ !startsWith(matrix.ruby, 'jruby') }}
+        if: matrix.ruby == '4.1'
         run: bin/check_coverage
 
       - name: Check Kafka logs for unexpected warnings
@@ -138,7 +133,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
-          ruby-version: '4.0.10'
+          ruby-version: '4.1.0'
           bundler-cache: true
 
       - name: Run RuboCop
@@ -208,7 +203,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
-          ruby-version: '4.0.10'
+          ruby-version: '4.1.0'
           bundler-cache: true
 
       - name: Run yard-lint

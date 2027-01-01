@@ -50,12 +50,12 @@ module Karafka
             # @return [String] human readable time
             def human_readable_time(seconds)
               case seconds
-              when 0..59
+              when 0...60
                 "#{seconds.round(2)} seconds"
-              when 60..3_599
+              when 60...3_600
                 minutes = seconds / 60.0
                 "#{minutes.round(2)} minutes"
-              when 3_600..86_399
+              when 3_600...86_400
                 hours = seconds / 3_600.0
                 "#{hours.round(2)} hours"
               else
