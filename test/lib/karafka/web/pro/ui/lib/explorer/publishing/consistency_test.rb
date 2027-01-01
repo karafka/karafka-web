@@ -59,6 +59,13 @@ describe_current do
     it "skips a tombstone (nil payload)" do
       assert_nil(described_class.call(built_message(payload: nil)))
     end
+
+    it "runs the deserializer without allocation tracking" do
+      ObjectSpace.expects(:trace_object_allocations_start).never
+      ObjectSpace.expects(:each_object).never
+
+      assert_nil(described_class.call(built_message(payload: '{"a":1}')))
+    end
   end
 
   context "when the routed topic has no active deserializer" do

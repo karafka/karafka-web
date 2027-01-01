@@ -2,7 +2,10 @@
 
 $VERBOSE = true
 
-require "simplecov"
+# Coverage runs only on Ruby 4.1. The Gemfile does not install SimpleCov on other versions
+COVERAGE = RUBY_ENGINE == "ruby" && RUBY_VERSION.start_with?("4.1.")
+
+require "simplecov" if COVERAGE
 require "rack/test"
 require "ostruct"
 require "cgi/escape"
@@ -54,34 +57,36 @@ SPECS_TYPE = ENV.fetch("SPECS_TYPE", "default")
 # Parallel group ID for unique SimpleCov command names
 PARALLEL_GROUP_ID = ENV.fetch("PARALLEL_GROUP_ID", "")
 
-# Don't include unnecessary stuff into rcov
-SimpleCov.start do
-  skip "/test/"
-  skip "/vendor/"
-  skip "/gems/"
-  skip "/.bundle/"
-  skip "/doc/"
-  skip "/config/"
+if COVERAGE
+  # Don't include unnecessary stuff into rcov
+  SimpleCov.start do
+    skip "/test/"
+    skip "/vendor/"
+    skip "/gems/"
+    skip "/.bundle/"
+    skip "/doc/"
+    skip "/config/"
 
-  # Use unique command name per parallel group for proper merging
-  cmd_name = PARALLEL_GROUP_ID.empty? ? SPECS_TYPE : "#{SPECS_TYPE}-#{PARALLEL_GROUP_ID}"
-  command_name cmd_name
-  merge_timeout 3600
-  enable_coverage :branch
+    # Use unique command name per parallel group for proper merging
+    cmd_name = PARALLEL_GROUP_ID.empty? ? SPECS_TYPE : "#{SPECS_TYPE}-#{PARALLEL_GROUP_ID}"
+    command_name cmd_name
+    merge_timeout 3600
+    enable_coverage :branch
 
-  # When running in parallel, every worker shares the same coverage/ directory. The default
-  # HTML formatter writes coverage/coverage.json on exit, so concurrent workers clobber each
-  # other's file. Since simplecov 1.1.1 this raises a "concurrent overwrite" warning which our
-  # warning-to-error handler escalates into a failure. Each worker only needs to persist its
-  # raw .resultset.json (always written regardless of formatter); the human-readable report is
-  # produced once by the single collation step in bin/check_coverage. So we drop the file
-  # writing formatter for parallel workers and keep it only for non-parallel local runs.
-  formatter SimpleCov::Formatter::SimpleFormatter unless PARALLEL_GROUP_ID.empty?
+    # When running in parallel, every worker shares the same coverage/ directory. The default
+    # HTML formatter writes coverage/coverage.json on exit, so concurrent workers clobber each
+    # other's file. Since simplecov 1.1.1 this raises a "concurrent overwrite" warning which our
+    # warning-to-error handler escalates into a failure. Each worker only needs to persist its
+    # raw .resultset.json (always written regardless of formatter); the human-readable report is
+    # produced once by the single collation step in bin/check_coverage. So we drop the file
+    # writing formatter for parallel workers and keep it only for non-parallel local runs.
+    formatter SimpleCov::Formatter::SimpleFormatter unless PARALLEL_GROUP_ID.empty?
+  end
 end
 
 # Only check minimum coverage when not running in parallel mode
 # Coverage is checked after merging all results in bin/check_coverage
-if SPECS_TYPE == "pro" && ENV["PARALLEL"].nil?
+if COVERAGE && SPECS_TYPE == "pro" && ENV["PARALLEL"].nil?
   require_relative "support/coverage_config"
   SimpleCov.minimum_coverage(
     line: CoverageConfig::LINE_COVERAGE,

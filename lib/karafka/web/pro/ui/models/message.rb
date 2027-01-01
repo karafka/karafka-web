@@ -122,6 +122,10 @@ module Karafka
                   # improves performance because we no longer have to poll nils
                   iterator.stop_current_partition if message.offset >= range.last
 
+                  # When the last expected offset has no message (compacted or a transaction
+                  # marker), we get the next one, that belongs to the previous page
+                  next if message.offset > range.last
+
                   partition = aggregated[message.partition]
                   partition[message.offset] = message
                 end

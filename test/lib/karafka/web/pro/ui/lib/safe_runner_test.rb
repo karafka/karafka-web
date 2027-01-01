@@ -74,6 +74,78 @@ describe_current do
         refute(safe_runner.success?)
       end
     end
+
+    context "when in the heapless mode" do
+      let(:safe_runner) { described_class.new(heapless: true, &block) }
+
+      context "when the block is successful" do
+        let(:block) { -> { "success" } }
+
+        it "returns the result of the block" do
+          assert_equal("success", safe_runner.call)
+        end
+
+        it "sets success to true" do
+          safe_runner.call
+
+          assert(safe_runner.success?)
+        end
+
+        it "does not count the allocations" do
+          safe_runner.call
+
+          refute(safe_runner.allocations)
+        end
+
+        it "does not walk the heap, trace allocations or stop the GC" do
+          ObjectSpace.expects(:each_object).never
+          ObjectSpace.expects(:trace_object_allocations_start).never
+          ObjectSpace.expects(:trace_object_allocations_stop).never
+          GC.expects(:disable).never
+          GC.expects(:enable).never
+
+          safe_runner.call
+        end
+
+        it "still measures the cpu and total time" do
+          times = Struct.new(:utime, :stime)
+          safe_runner.stubs(:monotonic_now).returns(1.0, 3.0)
+          ::Process.stubs(:times).returns(times.new(1.0, 0.5), times.new(2.0, 1.0))
+
+          safe_runner.call
+
+          assert_in_delta(1_500.0, safe_runner.cpu_time)
+          assert_in_delta(2.0, safe_runner.total_time)
+        end
+      end
+
+      context "when the block raises an error" do
+        let(:block) { -> { raise StandardError, "failure" } }
+
+        it "rescues the error and does not raise it" do
+          safe_runner.call
+        end
+
+        it "stores the error" do
+          safe_runner.call
+
+          assert_kind_of(StandardError, safe_runner.error)
+          assert_equal("failure", safe_runner.error.message)
+        end
+
+        it "sets success to false" do
+          safe_runner.call
+
+          refute(safe_runner.success?)
+        end
+
+        it "does not count the allocations" do
+          safe_runner.call
+
+          refute(safe_runner.allocations)
+        end
+      end
+    end
   end
 
   describe "#executed?" do

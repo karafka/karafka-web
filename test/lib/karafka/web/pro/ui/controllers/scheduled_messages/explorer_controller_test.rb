@@ -169,6 +169,27 @@ describe_current do
       end
     end
 
+    context "when we view a topic with one scheduled message" do
+      before do
+        produce(
+          topic,
+          "1",
+          key: "list-row-key",
+          headers: { "schedule_source_type" => "schedule" }
+        )
+        ObjectSpace.expects(:trace_object_allocations_start).never
+
+        get "scheduled_messages/explorer/topics/#{topic}"
+      end
+
+      it do
+        assert_ok
+        assert_body("total: 1")
+        assert_body("list-row-key")
+        assert_body("explorer/topics/#{topic}/0/0")
+      end
+    end
+
     context "when we view topic with one message with broken key" do
       let(:key_deserializer) { ->(_headers) { raise } }
 
@@ -389,12 +410,14 @@ describe_current do
         it do
           assert_ok
           assert_body(breadcrumbs)
-          assert_body("This page does not contain any data")
-          refute_body("Watermark offsets")
-          refute_body("high: 100")
-          refute_body("low: 0")
-          refute_body(pagination)
-          refute_body("/explorer/topics/#{topic}/0/99")
+          refute_body("This page does not contain any data")
+          assert_body("Watermark offsets")
+          assert_body("high: 100")
+          assert_body("low: 0")
+          assert_body(pagination)
+          assert_body("/explorer/topics/#{topic}/0/99")
+          assert_body("/explorer/topics/#{topic}/0/75")
+          refute_body("/explorer/topics/#{topic}/0/74")
           refute_body("/explorer/topics/#{topic}/0/100")
         end
       end

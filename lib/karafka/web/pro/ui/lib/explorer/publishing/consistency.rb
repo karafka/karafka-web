@@ -70,7 +70,7 @@ module Karafka
 
                     return nil unless deserializer
 
-                    runner = Lib::SafeRunner.new do
+                    runner = Lib::SafeRunner.new(heapless: true) do
                       deserializer.call(Message.new(payload, message[:headers] || {}, message[:key]))
                     end
 

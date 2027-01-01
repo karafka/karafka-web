@@ -52,7 +52,8 @@ module Karafka
 
             # Fetches requested `page_count` number of Kafka messages starting from the oldest
             # requested `start_offset`. If `start_offset` is `-1`, will fetch the most recent
-            # results
+            # results. If it is outside of the available offsets, will fetch the nearest page: the
+            # oldest one when it is too low and the most recent one when it is too high.
             #
             # @param topic_id [String]
             # @param partition_id [Integer]
@@ -66,7 +67,9 @@ module Karafka
 
               # If we start from offset -1, it means we want first page with the most recent
               # results. We obtain this page by using the offset based on the high watermark off
-              start_offset = high_offset - per_page if start_offset == -1
+              if start_offset == -1 || start_offset >= high_offset
+                start_offset = high_offset - per_page
+              end
 
               # No previous pages, no data, and no more offsets
               no_data_result = [false, [], false]
@@ -75,19 +78,17 @@ module Karafka
               return no_data_result if low_offset == high_offset
 
               if start_offset <= low_offset
-                # If this page does not contain max per page, compute how many messages we can
-                # fetch before stopping
-                count = per_page - (low_offset - start_offset)
                 next_offset = false
                 start_offset = low_offset
               else
                 next_offset = start_offset - per_page
                 # Do not go below the lowest possible offset
                 next_offset = low_offset if next_offset < low_offset
-                count = high_offset - start_offset
-                # If there would be more messages that we want to get, force max
-                count = per_page if count > per_page
               end
+
+              count = high_offset - start_offset
+              # If there would be more messages that we want to get, force max
+              count = per_page if count > per_page
 
               # This code is a bit tricky. Since topics can be compacted and certain offsets may
               # not be present at all, it may happen that we want to read from a non-existing
