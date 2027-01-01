@@ -49,6 +49,30 @@
         Committed Offsets
       </a>
     </li>
+  <% elsif request.path.end_with?('/reset') %>
+    <li>
+      <a href="<%= consumer_group_path(@consumer_group.id, 'reset') %>">
+        Reset Offsets
+      </a>
+    </li>
+  <% elsif request.path.end_with?('/copy') %>
+    <li>
+      <a href="<%= consumer_group_path(@consumer_group.id, 'copy') %>">
+        Copy
+      </a>
+    </li>
+  <% elsif request.path.end_with?('/rename') %>
+    <li>
+      <a href="<%= consumer_group_path(@consumer_group.id, 'rename') %>">
+        Rename
+      </a>
+    </li>
+  <% elsif request.path.end_with?('/delete') %>
+    <li>
+      <a href="<%= consumer_group_path(@consumer_group.id, 'delete') %>">
+        Delete
+      </a>
+    </li>
   <% else %>
     <li>
       <a href="<%= consumer_group_path(@consumer_group.id) %>">

@@ -39,25 +39,7 @@ require "bundler/setup"
 require "securerandom"
 require "rack/mock"
 
-exit 0 if ENV["KARAFKA_PRO_LICENSE_TOKEN"].to_s.empty?
-
-# Karafka picks Pro up while it loads, so the license has to be set before we require it
-module Karafka
-  License = Module.new do
-    class << self
-      def token
-        ENV.fetch("KARAFKA_PRO_LICENSE_TOKEN")
-      end
-
-      # Karafka needs both methods but verifies only the token, so a fallback covers environments
-      # that set no version
-      def version
-        ENV.fetch("KARAFKA_PRO_LICENSE_VERSION", "0")
-      end
-    end
-  end
-end
-
+require_relative "pro_license_helper"
 require "karafka"
 require "karafka/web"
 require_relative "helper"

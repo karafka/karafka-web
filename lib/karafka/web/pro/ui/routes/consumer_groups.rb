@@ -71,6 +71,42 @@ module Karafka
                     controller.offsets(group_id)
                   end
 
+                  r.get "delete" do
+                    controller.edit(group_id)
+                  end
+
+                  r.delete "delete" do
+                    controller.delete(group_id)
+                  end
+
+                  resets_controller = build(Controllers::ConsumerGroups::ResetsController)
+
+                  r.get "reset" do
+                    resets_controller.edit(group_id)
+                  end
+
+                  r.post "reset" do
+                    resets_controller.update(group_id)
+                  end
+
+                  copies_controller = build(Controllers::ConsumerGroups::CopiesController)
+
+                  r.get "copy" do
+                    copies_controller.new(group_id, false)
+                  end
+
+                  r.post "copy" do
+                    copies_controller.create(group_id, false)
+                  end
+
+                  r.get "rename" do
+                    copies_controller.new(group_id, true)
+                  end
+
+                  r.post "rename" do
+                    copies_controller.create(group_id, true)
+                  end
+
                   # A bare consumer group path defaults to its overview. Unknown pages are 404s.
                   r.is do
                     r.redirect consumer_group_path(group_id)

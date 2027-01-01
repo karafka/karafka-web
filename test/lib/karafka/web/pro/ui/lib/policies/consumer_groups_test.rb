@@ -34,4 +34,20 @@ describe_current do
   describe "#delete_offsets?" do
     it { refute(policy.delete_offsets?("group", "topic")) }
   end
+
+  describe "#reset_offsets?" do
+    it { refute(policy.reset_offsets?("group")) }
+  end
+
+  describe "#delete?" do
+    it { refute(policy.delete?("group")) }
+  end
+
+  describe "#copy?" do
+    it { refute(policy.copy?("group")) }
+  end
+
+  describe "#rename?" do
+    it { refute(policy.rename?("group")) }
+  end
 end
