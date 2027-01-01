@@ -28,11 +28,12 @@
 # License: https://karafka.io/docs/Pro-License-Comm/
 # Contact: contact@karafka.io
 
-# Verifies that invalid UTF-8 submitted in a Web UI form field gets a validation error
-# instead of a 500: the Pro topic create form rejects an invalid name and an invalid
-# partitions count and re-renders with the submitted bytes, a valid non-ASCII name still
-# only reaches the normal validation, and the publish form still produces a binary
-# (invalid UTF-8) payload verbatim because Kafka payloads are binary.
+# Verifies that a Web UI request holding invalid UTF-8 in its parameters gets a 400 page
+# instead of a 500: the Pro topic create form refuses an invalid name and an invalid partitions
+# count without creating anything, the publish form refuses an invalid partition, the listing
+# filters refuse invalid bytes, a valid non-ASCII name still only reaches the normal validation,
+# and the publish form still produces a binary (invalid UTF-8) payload and header verbatim
+# because Kafka payloads and headers are binary.
 #
 # Needs Kafka at `KAFKA_BOOTSTRAP_SERVERS` (default: 127.0.0.1:9092) and a Pro license in
 # `KARAFKA_PRO_LICENSE_TOKEN`. Without a license it exits 0 unrun, because Pro cannot load
@@ -113,15 +114,11 @@ response = Rack::MockRequest.new(app).post(
   )
 )
 
-assert_equal(200, response.status, "Create form status with an invalid UTF-8 name")
+assert_equal(400, response.status, "Create form status with an invalid UTF-8 name")
 
-name_error = response.body.include?("contain only letters")
+name_page = response.body.include?("Bad request.")
 
-assert(name_error, "Create form should reject the invalid UTF-8 name with a validation error")
-
-echoed = response.body.b.include?(invalid_name.b)
-
-assert(echoed, "Create form should re-render the submitted invalid UTF-8 name")
+assert(name_page, "The 400 page should render for the invalid UTF-8 name")
 
 cluster_topics = Karafka::Admin.cluster_info.topics.map { |t| t[:topic_name] }
 created = cluster_topics.count { |name| name == invalid_name }
@@ -137,14 +134,15 @@ response = Rack::MockRequest.new(app).post(
   )
 )
 
-assert_equal(200, response.status, "Create form status with an invalid UTF-8 partitions count")
+assert_equal(400, response.status, "Create form status with an invalid UTF-8 partitions count")
 
-count_error = response.body.include?("partitions_count: must be an integer that is 1 or greater")
+count_page = response.body.include?("Bad request.")
 
-assert(
-  count_error,
-  "Create form should reject the invalid UTF-8 partitions count with a validation error"
-)
+assert(count_page, "The 400 page should render for the invalid UTF-8 partitions count")
+
+created = Karafka::Admin.cluster_info.topics.count { |t| t[:topic_name] == "#{topic_name}-ok" }
+
+assert_equal(0, created, "No topic should have been created from the invalid UTF-8 count")
 
 response = Rack::MockRequest.new(app).post(
   "/topics",
@@ -193,14 +191,11 @@ response = Rack::MockRequest.new(app).post(
   )
 )
 
-assert_equal(200, response.status, "Publish status with an invalid UTF-8 partition")
+assert_equal(400, response.status, "Publish status with an invalid UTF-8 partition")
 
-partition_error = response.body.include?("Selected partition does not exist")
+partition_page = response.body.include?("Bad request.")
 
-assert(
-  partition_error,
-  "Publish form should reject the invalid UTF-8 partition with a validation error"
-)
+assert(partition_page, "The 400 page should render for the invalid UTF-8 partition")
 
 response = Rack::MockRequest.new(app).post(
   "/explorer/messages/#{publish_topic}/publish",
@@ -240,7 +235,11 @@ response = Rack::MockRequest.new(app).get(
   "HTTP_SEC_FETCH_SITE" => "same-origin"
 )
 
-assert_equal(200, response.status, "Topics listing status with an invalid UTF-8 filter")
+assert_equal(400, response.status, "Topics listing status with an invalid UTF-8 filter")
+
+filter_page = response.body.include?("Bad request.")
+
+assert(filter_page, "The 400 page should render for the invalid UTF-8 filter")
 
 field_query = Rack::Utils.build_nested_query(
   filter: { field: "id", value: (+"\xFF").force_encoding("UTF-8") }
@@ -251,4 +250,8 @@ response = Rack::MockRequest.new(app).get(
   "HTTP_SEC_FETCH_SITE" => "same-origin"
 )
 
-assert_equal(200, response.status, "Topics listing status with an invalid UTF-8 field filter")
+assert_equal(400, response.status, "Topics listing status with an invalid UTF-8 field filter")
+
+field_page = response.body.include?("Bad request.")
+
+assert(field_page, "The 400 page should render for the invalid UTF-8 field filter")
