@@ -262,5 +262,3 @@ assert_equal(
   schema_of.call(custom_metrics),
   "a custom acks: 0 producer should not drop the migrated metrics write"
 )
-
-puts "Migrate rejected write: OK"
