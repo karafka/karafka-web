@@ -1,4 +1,5 @@
 {
+  "test/lib/karafka/web/ui/conventions_test.rb": 0.05,
   "test/lib/karafka/web/ui/models/metrics/aggregated_test.rb": 3.0,
   "test/lib/karafka/web/ui/models/status_test.rb": 135.926,
   "test/lib/karafka/web/ui/controllers/cluster_controller_test.rb": 125.172,
