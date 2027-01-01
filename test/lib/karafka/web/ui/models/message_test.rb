@@ -86,8 +86,10 @@ describe_current do
       let(:start_offset) { 100 }
       let(:watermark_offsets) { Karafka::Web::Ui::Models::Cluster::WatermarkOffsets.new(low: 0, high: 100) }
 
-      it "expect to return nothing" do
-        assert_equal([false, [], false], page)
+      it "expect to return the most recent page" do
+        dummies = (75..99).map { |i| [0, i] }.reverse
+
+        assert_equal([false, dummies, 50], page)
       end
     end
 
@@ -116,8 +118,10 @@ describe_current do
 
       let(:start_offset) { 50 }
 
-      it "expect to return nothing" do
-        assert_equal([false, [], false], page)
+      it "expect to return them in order" do
+        refute(page[0])
+        assert_equal((0..6).to_a.reverse, page[1].map(&:offset))
+        refute(page[2])
       end
     end
 
@@ -202,6 +206,91 @@ describe_current do
         refute(page[0])
         assert_equal((75..99).to_a.reverse, page[1].map(&:offset))
         assert_equal(50, page[2])
+      end
+    end
+
+    context "when the oldest messages were removed" do
+      before do
+        produce_many(topic, (0..99).map(&:to_s))
+        Karafka::Admin.delete_records(topic => [{ partition: 0, offset: 60 }])
+      end
+
+      [0, 35, 36, 59, 60].each do |offset|
+        context "when we start from #{offset}, that is not above the low watermark" do
+          let(:start_offset) { offset }
+
+          it "expect to return the full oldest page" do
+            assert_equal(75, page[0])
+            assert_equal((60..84).to_a.reverse, page[1].map(&:offset))
+            refute(page[2])
+          end
+        end
+      end
+
+      [-1, 100, 101, 1_000].each do |offset|
+        context "when we start from #{offset}, that points to the most recent page" do
+          let(:start_offset) { offset }
+
+          it "expect to return the most recent page" do
+            refute(page[0])
+            assert_equal((75..99).to_a.reverse, page[1].map(&:offset))
+            assert_equal(60, page[2])
+          end
+        end
+      end
+
+      context "when we start right after the low watermark" do
+        let(:start_offset) { 61 }
+
+        it "expect to start from the requested offset" do
+          assert_equal(75, page[0])
+          assert_equal((61..85).to_a.reverse, page[1].map(&:offset))
+          assert_equal(60, page[2])
+        end
+      end
+
+      context "when we start from the last message" do
+        let(:start_offset) { 99 }
+
+        it "expect to start from the requested offset" do
+          refute(page[0])
+          assert_equal([99], page[1].map(&:offset))
+          assert_equal(74, page[2])
+        end
+      end
+    end
+
+    context "when the messages left after the removal fit on one page" do
+      before do
+        produce_many(topic, (0..39).map(&:to_s))
+        Karafka::Admin.delete_records(topic => [{ partition: 0, offset: 37 }])
+      end
+
+      [-1, 0, 36, 37, 40, 100].each do |offset|
+        context "when we start from #{offset}" do
+          let(:start_offset) { offset }
+
+          it "expect to return all of them without other pages" do
+            refute(page[0])
+            assert_equal([39, 38, 37], page[1].map(&:offset))
+            refute(page[2])
+          end
+        end
+      end
+    end
+
+    context "when all the messages were removed" do
+      before do
+        produce_many(topic, (0..39).map(&:to_s))
+        Karafka::Admin.delete_records(topic => [{ partition: 0, offset: 40 }])
+      end
+
+      [-1, 0, 39, 40, 41].each do |offset|
+        context "when we start from #{offset}" do
+          let(:start_offset) { offset }
+
+          it { assert_equal([false, [], false], page) }
+        end
       end
     end
   end

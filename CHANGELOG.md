@@ -144,6 +144,10 @@
 - [Fix] Keep showing the processes that still report when the process materializing the Web UI state dies without a shutdown, instead of none until another process takes over.
 - [Fix] Keep the allocation counts in the Utilization section of the Explorer message page available when karafka-rdkafka does not load the `objspace` library (Pro).
 - [Fix] Make all the data of a topic with more than 25 partitions reachable by the Explorer topic view page links, stop reporting such a topic as empty when only some of its partitions are, and show the newest message of all the partitions in its recent view (Pro).
+- [Fix] Do not show a message on two pages of the Explorer topic view when a page ends on a transaction marker or a compacted offset (Pro).
+- [Fix] Skip partitions that end before the requested offset in the Explorer search from an offset, instead of searching them from the beginning (Pro).
+- [Fix] Do not skip the rest of a partition in the Explorer search from an offset or a timestamp after a message with a timestamp from the future. Such a search covers messages written before it started (Pro).
+- [Fix] Show the nearest page instead of an empty one without navigation when the requested offset in the Explorer, Errors, commands or recurring tasks logs is older or newer than all the available ones.
 - [Fix] Show durations just under a minute, an hour or a day in the Explorer search Lookup Range (Pro) in their own unit, so 59.5 seconds no longer reads "0.0 days".
 - [Fix] Tint every Health and consumer partition row at LSO risk, instead of filling every second one with the full warning or error color (Pro).
 

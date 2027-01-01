@@ -545,8 +545,9 @@ describe_current do
 
         it do
           assert_ok
-          refute_body(pagination)
-          assert_body(no_commands)
+          assert_body(pagination)
+          assert_body("commands/99")
+          refute_body(no_commands)
           assert_body(recent_button)
         end
       end

@@ -410,12 +410,14 @@ describe_current do
         it do
           assert_ok
           assert_body(breadcrumbs)
-          assert_body("This page does not contain any data")
-          refute_body("Watermark offsets")
-          refute_body("high: 100")
-          refute_body("low: 0")
-          refute_body(pagination)
-          refute_body("/explorer/topics/#{topic}/0/99")
+          refute_body("This page does not contain any data")
+          assert_body("Watermark offsets")
+          assert_body("high: 100")
+          assert_body("low: 0")
+          assert_body(pagination)
+          assert_body("/explorer/topics/#{topic}/0/99")
+          assert_body("/explorer/topics/#{topic}/0/75")
+          refute_body("/explorer/topics/#{topic}/0/74")
           refute_body("/explorer/topics/#{topic}/0/100")
         end
       end
