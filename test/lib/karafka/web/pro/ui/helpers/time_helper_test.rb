@@ -87,7 +87,7 @@ describe_current do
       end
     end
 
-    context "when seconds are between 60 and 3599 (1 minute to 59 minutes)" do
+    context "when seconds are between 60 and 3600 (1 minute to 59 minutes)" do
       it "returns minutes with 2 decimal places" do
         assert_equal("1.0 minutes", helper.human_readable_time(60))
         assert_equal("1.5 minutes", helper.human_readable_time(90))
@@ -96,7 +96,7 @@ describe_current do
       end
     end
 
-    context "when seconds are between 3600 and 86399 (1 hour to 23 hours)" do
+    context "when seconds are between 3600 and 86400 (1 hour to 23 hours)" do
       it "returns hours with 2 decimal places" do
         assert_equal("1.0 hours", helper.human_readable_time(3600))
         assert_equal("2.0 hours", helper.human_readable_time(7200))
@@ -111,6 +111,15 @@ describe_current do
         assert_equal("2.0 days", helper.human_readable_time(172_800))
         assert_equal("1.5 days", helper.human_readable_time(129_600))
         assert_equal("11.57 days", helper.human_readable_time(1_000_000))
+      end
+    end
+
+    context "when seconds are just below a unit boundary" do
+      it "returns the value in its own unit and not in days" do
+        assert_equal("59.5 seconds", helper.human_readable_time(59.5))
+        assert_equal("59.99 seconds", helper.human_readable_time(59.99))
+        assert_equal("59.99 minutes", helper.human_readable_time(3_599.5))
+        assert_equal("24.0 hours", helper.human_readable_time(86_399.5))
       end
     end
 
