@@ -122,49 +122,7 @@ module Karafka
                 render
               end
 
-              # Charts with the lag, LSO freezes and pace of a single topic over time. They come
-              # from the historical metrics, so they work also when no consumer is running.
-              #
-              # @param consumer_group_id [String]
-              # @param topic_name [String] name of the topic
-              def trends(consumer_group_id, topic_name)
-                @consumer_group_id = consumer_group_id
-                @topic_name = topic_name
-
-                @charts = Models::Metrics::Charts::Topic.new(
-                  Web::Ui::Models::ConsumersMetrics.current!.to_h.fetch(:consumer_groups),
-                  @params.current_range,
-                  consumer_group_id,
-                  topic_name
-                )
-
-                if @charts.empty? && !reported_topic?(consumer_group_id, topic_name)
-                  not_found!(topic_name)
-                end
-
-                render
-              end
-
               private
-
-              # @param consumer_group_id [String]
-              # @param topic_name [String] name of the topic
-              # @return [Boolean] true when the topic is reported by a consumer in the given group.
-              #   Scans the active processes directly and short-circuits, so we do not build (and
-              #   throw away) the whole aggregated health tree just to answer a presence check.
-              def reported_topic?(consumer_group_id, topic_name)
-                state = Web::Ui::Models::ConsumersState.current!
-
-                Models::Processes.active(state).any? do |process|
-                  process.consumer_groups.any? do |consumer_group|
-                    next false unless consumer_group.id == consumer_group_id
-
-                    consumer_group.subscription_groups.any? do |subscription_group|
-                      subscription_group.topics.any? { |topic| topic.name == topic_name }
-                    end
-                  end
-                end
-              end
 
               # Loads the per-partition consumer report data for the drilled-into topic (used by the
               # overview/lags/offsets/changes lenses). Missing report data is a 404.
