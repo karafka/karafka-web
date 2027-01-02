@@ -173,6 +173,9 @@ describe Karafka::Web::Ui::Base do
     let(:env_key) { Karafka::Web.config.ui.sessions.env_key }
     let(:html_headers) { { "HTTP_ACCEPT" => "text/html" } }
     let(:boundary) { "----KarafkaWebTestBoundary" }
+    # The URL parser Rack::MockRequest uses on Ruby 3.3 rejects a lone `%`,
+    # so the malformed query goes directly into the env.
+    let(:malformed_query_headers) { html_headers.merge("QUERY_STRING" => "x=%") }
 
     # Posts a raw body to an unknown path so only the params check runs, not a controller.
     # @param body [String] raw request body
@@ -250,7 +253,7 @@ describe Karafka::Web::Ui::Base do
     end
 
     context "when the query holds a malformed percent escape" do
-      before { get "dashboard?x=%", {}, html_headers }
+      before { get "dashboard", {}, malformed_query_headers }
 
       it "expect to render the 400 page" do
         assert_equal(400, last_response.status)
@@ -277,7 +280,7 @@ describe Karafka::Web::Ui::Base do
     end
 
     context "when the root path query holds a malformed percent escape" do
-      before { get "/?x=%", {}, html_headers }
+      before { get "/", {}, malformed_query_headers }
 
       it "expect to render the 400 page instead of the redirect" do
         assert_equal(400, last_response.status)
@@ -285,7 +288,7 @@ describe Karafka::Web::Ui::Base do
     end
 
     context "when an unknown path query holds a malformed percent escape" do
-      before { get "no-such-page?x=%", {}, html_headers }
+      before { get "no-such-page", {}, malformed_query_headers }
 
       it "expect to render the 400 page instead of the 404 page" do
         assert_equal(400, last_response.status)
@@ -302,7 +305,7 @@ describe Karafka::Web::Ui::Base do
       end
 
       it "expect to render the 400 page instead of serving the asset" do
-        get "#{asset}?x=%", {}, html_headers
+        get asset, {}, malformed_query_headers
 
         assert_equal(400, last_response.status)
       end
@@ -420,7 +423,7 @@ describe Karafka::Web::Ui::Base do
       it "expect not to report the error to Karafka monitoring" do
         monitor.expects(:instrument).never
 
-        get "dashboard?x=%", {}, html_headers
+        get "dashboard", {}, malformed_query_headers
 
         assert_equal(400, last_response.status)
       end
