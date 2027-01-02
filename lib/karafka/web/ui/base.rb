@@ -170,6 +170,10 @@ module Karafka
             ArgumentError,
             EncodingError,
             EOFError,
+            # Rack's multipart parser raises this on a malformed part header, e.g. a
+            # Content-Disposition without a `;`. Only the params read is guarded, so it never
+            # hides a NoMethodError from the application.
+            NoMethodError,
             RangeError,
             ::Rack::Utils::ParameterTypeError
           ] +

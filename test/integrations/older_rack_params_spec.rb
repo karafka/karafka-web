@@ -19,7 +19,7 @@ CHILD = <<~'RUBY'
 
   expected = ENV.fetch("EXPECTED_RACK")
   abort("rack #{Rack.release} is not #{expected}.x") unless Rack.release.start_with?("#{expected}.")
-  abort("Rack::BadRequest unexpectedly defined") if expected != "3.2" && defined?(::Rack::BadRequest)
+  abort("Rack::BadRequest unexpectedly defined") if defined?(::Rack::BadRequest)
 
   Karafka::Web.setup do |config|
     config.ui.sessions.secret = SecureRandom.hex(64)
@@ -56,26 +56,24 @@ CHILD = <<~'RUBY'
   truncated_length = truncated.bytesize + 500
   abort("truncated multipart") unless post_raw("multipart/form-data; boundary=#{boundary}", truncated, truncated_length) == 400
 
-  if expected != "3.2"
-    two_parts = "--#{boundary}\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n" \
-      "--#{boundary}\r\nContent-Disposition: form-data; name=\"b\"\r\n\r\n2\r\n--#{boundary}--\r\n"
-    Rack::Utils.multipart_total_part_limit = 1
-    abort("total part limit") unless post_raw("multipart/form-data; boundary=#{boundary}", two_parts) == 400
-    Rack::Utils.multipart_total_part_limit = 1_546
+  two_parts = "--#{boundary}\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n" \
+    "--#{boundary}\r\nContent-Disposition: form-data; name=\"b\"\r\n\r\n2\r\n--#{boundary}--\r\n"
+  Rack::Utils.multipart_total_part_limit = 1
+  abort("total part limit") unless post_raw("multipart/form-data; boundary=#{boundary}", two_parts) == 400
+  Rack::Utils.multipart_total_part_limit = 1_546
 
-    two_files = "--#{boundary}\r\nContent-Disposition: form-data; name=\"f1\"; filename=\"x\"\r\n" \
-      "Content-Type: text/plain\r\n\r\na\r\n" \
-      "--#{boundary}\r\nContent-Disposition: form-data; name=\"f2\"; filename=\"y\"\r\n" \
-      "Content-Type: text/plain\r\n\r\nb\r\n--#{boundary}--\r\n"
-    Rack::Utils.multipart_file_limit = 1
-    abort("file limit") unless post_raw("multipart/form-data; boundary=#{boundary}", two_files) == 400
-    Rack::Utils.multipart_file_limit = 20
+  two_files = "--#{boundary}\r\nContent-Disposition: form-data; name=\"f1\"; filename=\"x\"\r\n" \
+    "Content-Type: text/plain\r\n\r\na\r\n" \
+    "--#{boundary}\r\nContent-Disposition: form-data; name=\"f2\"; filename=\"y\"\r\n" \
+    "Content-Type: text/plain\r\n\r\nb\r\n--#{boundary}--\r\n"
+  Rack::Utils.multipart_file_limit = 1
+  abort("file limit") unless post_raw("multipart/form-data; boundary=#{boundary}", two_files) == 400
+  Rack::Utils.multipart_file_limit = 20
 
-    if expected == "3.0"
-      long = "Z" * 71
-      long_body = "--#{long}\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nv\r\n--#{long}--\r\n"
-      abort("boundary too long") unless post_raw("multipart/form-data; boundary=#{long}", long_body) == 400
-    end
+  if expected == "3.0"
+    long = "Z" * 71
+    long_body = "--#{long}\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nv\r\n--#{long}--\r\n"
+    abort("boundary too long") unless post_raw("multipart/form-data; boundary=#{long}", long_body) == 400
   end
 
   # Every other error page must keep working where Rack::BadRequest is missing.
@@ -123,9 +121,15 @@ RUBY
 
   Bundler.with_unbundled_env do
     _, status = Open3.capture2e(env, "bundle", "install")
-    exit(1) unless status.success?
+    unless status.success?
+      warn("bundle install failed for Rack #{rack_requirement}")
+      exit(1)
+    end
 
-    _, status = Open3.capture2e(env, "bundle", "exec", "ruby", child)
-    exit(1) unless status.success?
+    out, status = Open3.capture2e(env, "bundle", "exec", "ruby", child)
+    unless status.success?
+      warn("Rack #{rack_prefix}: #{out.lines.map(&:strip).reject(&:empty?).last}")
+      exit(1)
+    end
   end
 end

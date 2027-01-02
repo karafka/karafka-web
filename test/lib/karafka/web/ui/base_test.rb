@@ -52,7 +52,7 @@ describe Karafka::Web::Ui::Base do
       end
     end
 
-    [EOFError, ArgumentError, RangeError].each do |error_class|
+    [EOFError, ArgumentError, RangeError, NoMethodError].each do |error_class|
       context "when the controller raises #{error_class}" do
         before do
           controller.stubs(:index).raises(error_class, "raised outside the params read")
@@ -371,6 +371,32 @@ describe Karafka::Web::Ui::Base do
 
       it "expect to render the 400 page" do
         assert_equal(400, @status)
+      end
+    end
+
+    context "when a multipart part header has no semicolon" do
+      before do
+        body = "--#{boundary}\r\nContent-Disposition: form-data\r\n\r\n\xFF\r\n--#{boundary}--\r\n"
+
+        @status = post_raw(body, "multipart/form-data; boundary=#{boundary}")
+      end
+
+      it "expect to render the 400 page" do
+        assert_equal(400, @status)
+      end
+    end
+
+    context "when a multipart POST with a headerless part is refused" do
+      before do
+        stub_and_passthrough(monitor, :instrument)
+      end
+
+      it "expect not to report the error to Karafka monitoring" do
+        monitor.expects(:instrument).never
+
+        body = "--#{boundary}\r\nContent-Disposition: form-data\r\n\r\n\xFF\r\n--#{boundary}--\r\n"
+
+        assert_equal(400, post_raw(body, "multipart/form-data; boundary=#{boundary}"))
       end
     end
 
