@@ -114,7 +114,7 @@ module Karafka
           @error = true
 
           case e
-          when Errors::Ui::BadRequestError, ::Rack::BadRequest
+          when Errors::Ui::BadRequestError
             response.status = 400
             view "shared/exceptions/bad_request"
           when Errors::Ui::ProOnlyError
@@ -162,9 +162,35 @@ module Karafka
 
         private_constant :PARAMS_ENCODING_EXEMPT_NAMES
 
+        # Errors `request.params` can raise when the query or the body cannot be parsed. Rack 3.1+
+        # tags most of them with `Rack::BadRequest`; older Rack does not and some are core classes,
+        # so we rescue them only around the params read, never in the error handler.
+        PARAMS_PARSE_ERRORS = (
+          [
+            ArgumentError,
+            EncodingError,
+            EOFError,
+            RangeError,
+            ::Rack::Utils::ParameterTypeError
+          ] +
+            if defined?(::Rack::BadRequest)
+              [::Rack::BadRequest]
+            else
+              %w[
+                MultipartPartLimitError
+                MultipartTotalPartLimitError
+                Error
+              ].filter_map do |name|
+                ::Rack::Multipart.const_get(name) if ::Rack::Multipart.const_defined?(name, false)
+              end
+            end
+        ).freeze
+
+        private_constant :PARAMS_PARSE_ERRORS
+
         before do
           check_sec_fetch_site!
-          check_params_encoding!(request.params)
+          check_params_encoding!(parse_params)
           store_paths_history(request, session)
         end
 
@@ -272,6 +298,17 @@ module Karafka
         end
 
         private
+
+        # Reads and parses the request parameters.
+        # @return [Hash] request parameters with their query and body parsed
+        # @raise [Errors::Ui::BadRequestError] when Rack cannot parse the query or the body, so we
+        #   render the 400 page instead of a reported 500. Only this read is guarded: an error of
+        #   the same class raised by a controller still reaches the reported 500 branch.
+        def parse_params
+          request.params
+        rescue *PARAMS_PARSE_ERRORS
+          raise Errors::Ui::BadRequestError
+        end
 
         # Refuses requests holding text that is not valid UTF-8, because such values cannot be
         # matched, sorted or displayed and would fail deep inside the page rendering.

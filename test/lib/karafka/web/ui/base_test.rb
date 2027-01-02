@@ -52,6 +52,29 @@ describe Karafka::Web::Ui::Base do
       end
     end
 
+    [EOFError, ArgumentError, RangeError].each do |error_class|
+      context "when the controller raises #{error_class}" do
+        before do
+          controller.stubs(:index).raises(error_class, "raised outside the params read")
+        end
+
+        it "expect to report it and show 500, not the 400 page" do
+          reported = false
+          real_instrument = monitor.method(:instrument)
+          monitor.define_singleton_method(:instrument) do |*args, **kwargs, &blk|
+            reported = true if args.first == "error.occurred"
+            real_instrument.call(*args, **kwargs, &blk)
+          end
+          StubHelpers::PASSTHROUGH_REGISTRY << [monitor, :instrument, nil, false]
+
+          get "dashboard"
+
+          assert_equal(500, status)
+          assert(reported, "#{error_class} from a controller must be reported, not swallowed as a 400")
+        end
+      end
+    end
+
     context "when a UI::NotFoundError occurs" do
       before do
         controller.stubs(:index).raises(Karafka::Web::Errors::Ui::NotFoundError, "Not found")
@@ -149,6 +172,27 @@ describe Karafka::Web::Ui::Base do
   describe "invalid UTF-8 in request params" do
     let(:env_key) { Karafka::Web.config.ui.sessions.env_key }
     let(:html_headers) { { "HTTP_ACCEPT" => "text/html" } }
+    let(:boundary) { "----KarafkaWebTestBoundary" }
+
+    # Posts a raw body to an unknown path so only the params check runs, not a controller.
+    # @param body [String] raw request body
+    # @param content_type [String] request content type
+    # @param content_length [Integer] CONTENT_LENGTH to declare, defaults to the body size
+    # @return [Integer] response status
+    def post_raw(body, content_type, content_length = body.bytesize)
+      status, = app.call(
+        Rack::MockRequest.env_for(
+          "/no-such-page",
+          "REQUEST_METHOD" => "POST",
+          "CONTENT_TYPE" => content_type,
+          "rack.input" => StringIO.new(body),
+          "CONTENT_LENGTH" => content_length.to_s,
+          "HTTP_SEC_FETCH_SITE" => "same-origin"
+        )
+      )
+
+      status
+    end
 
     context "when a param value holds invalid UTF-8 bytes" do
       before { get "dashboard?sort=%FF", {}, html_headers }
@@ -223,6 +267,15 @@ describe Karafka::Web::Ui::Base do
       end
     end
 
+    context "when a param name is used as both a scalar and a hash" do
+      before { get "dashboard?a=1&a[b]=2", {}, html_headers }
+
+      it "expect to render the 400 page" do
+        assert_equal(400, last_response.status)
+        assert_body("Bad request.")
+      end
+    end
+
     context "when the root path query holds a malformed percent escape" do
       before { get "/?x=%", {}, html_headers }
 
@@ -240,9 +293,17 @@ describe Karafka::Web::Ui::Base do
     end
 
     context "when an asset query holds a malformed percent escape" do
-      before { get "javascripts/application.min.js?x=%", {}, html_headers }
+      let(:asset) { "assets/#{Karafka::Web::VERSION}/stylesheets/application.css" }
+
+      it "expect to serve the asset when the query is well formed" do
+        get asset, {}, html_headers
+
+        assert_equal(200, last_response.status)
+      end
 
       it "expect to render the 400 page instead of serving the asset" do
+        get "#{asset}?x=%", {}, html_headers
+
         assert_equal(400, last_response.status)
       end
     end
@@ -259,6 +320,69 @@ describe Karafka::Web::Ui::Base do
 
       it "expect to route the request instead of refusing or failing" do
         assert_equal(404, last_response.status)
+      end
+    end
+
+    context "when a urlencoded body holds the same invalid name twice" do
+      before { @status = post_raw("a[][%FF]=1&a[][%FF]=2", "application/x-www-form-urlencoded") }
+
+      it "expect to render the 400 page" do
+        assert_equal(400, @status)
+      end
+    end
+
+    context "when a multipart body is shorter than its Content-Length" do
+      before do
+        body = "--#{boundary}\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nvalue"
+        @status = post_raw(body, "multipart/form-data; boundary=#{boundary}", body.bytesize + 500)
+      end
+
+      it "expect to render the 400 page" do
+        assert_equal(400, @status)
+      end
+    end
+
+    context "when a multipart part declares a non ASCII-compatible charset" do
+      before do
+        body = <<~BODY.gsub("\n", "\r\n")
+          --#{boundary}
+          Content-Disposition: form-data; name="a"
+          Content-Type: text/plain; charset=UTF-16LE
+
+          \xFF\xFE
+          --#{boundary}--
+        BODY
+
+        @status = post_raw(body, "multipart/form-data; boundary=#{boundary}")
+      end
+
+      it "expect to render the 400 page" do
+        assert_equal(400, @status)
+      end
+    end
+
+    context "when a multipart boundary is longer than Rack allows" do
+      before do
+        long = "Z" * 71
+        body = "--#{long}\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nv\r\n--#{long}--\r\n"
+
+        @status = post_raw(body, "multipart/form-data; boundary=#{long}")
+      end
+
+      it "expect to render the 400 page" do
+        assert_equal(400, @status)
+      end
+    end
+
+    context "when a POST with an unparseable body is refused" do
+      before do
+        stub_and_passthrough(monitor, :instrument)
+      end
+
+      it "expect not to report the error to Karafka monitoring" do
+        monitor.expects(:instrument).never
+
+        assert_equal(400, post_raw("a[][%FF]=1&a[][%FF]=2", "application/x-www-form-urlencoded"))
       end
     end
 
