@@ -78,7 +78,13 @@ module Karafka
 
                     return nil if runner.success?
 
-                    "Payload does not match what the topic's consumers expect: #{runner.error.message}"
+                    message =
+                      "Payload does not match what the topic's consumers expect: #{runner.error.message}"
+
+                    # The deserializer error may quote the submitted payload or key bytes, which
+                    # can be binary. Re-tag the text as UTF-8 (the bytes are never changed) so the
+                    # view can render it together with the UTF-8 form values.
+                    message.force_encoding(Encoding::UTF_8)
                   end
 
                   private

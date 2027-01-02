@@ -82,6 +82,24 @@ describe_current do
       end
     end
 
+    context "when sorting by a value with invalid UTF-8 bytes" do
+      before { get "jobs/running?sort=name%FF" }
+
+      it "refuses the request with the 400 page" do
+        assert_equal(400, last_response.status)
+        assert_body("Bad request.")
+      end
+    end
+
+    context "when filtering by a key with invalid UTF-8 bytes" do
+      before { get "jobs/running?key=%FF" }
+
+      it "renders the listing because Kafka keys can be binary" do
+        assert_ok
+        assert_includes(response.body.b, "\xFF".b)
+      end
+    end
+
     context "when filtering running jobs by a matching keyword" do
       before { get_filtered("jobs/running", "ActiveJob") }
 

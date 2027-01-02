@@ -13,6 +13,10 @@ class BreadcrumbsValidator
   # @param context [Minitest::Test] spec that rendered the page, used to fail it
   # @param body [String] rendered page
   def validate!(context, body)
+    # Only a binary publish payload, key or header can be echoed in a re-rendered form.
+    # The scans below would raise on such a body.
+    return unless body.valid_encoding?
+
     active = active_tab_paths(body)
 
     return if active.empty?

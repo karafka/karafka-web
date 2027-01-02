@@ -349,6 +349,26 @@ describe_current do
       end
     end
 
+    context "when the target partition contains invalid UTF-8 bytes" do
+      let(:payload) { rand.to_s }
+
+      before do
+        produce(topic, payload)
+        post(
+          "explorer/messages/#{topic}/0/0/republish",
+          target_topic: target_topic,
+          target_partition: (+"0\xFF").force_encoding("UTF-8"),
+          include_source_headers: "off"
+        )
+      end
+
+      it "refuses the request with the 400 page and produces nothing" do
+        assert_equal(400, last_response.status)
+        assert_body("Bad request.")
+        assert_empty(Karafka::Admin.read_topic(target_topic, 0, 10))
+      end
+    end
+
     context "when the target topic is routed and the payload is not consumable" do
       let(:payload) { "{ not valid json" }
       let(:target_topic) { create_topic }

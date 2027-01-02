@@ -22,8 +22,11 @@ module Karafka
 
             configure
 
+            # Topic names also come from URL paths, which the request params encoding check
+            # does not cover, and matching invalid UTF-8 against the pattern would raise
             required(:topic_name) do |val|
               val.is_a?(String) &&
+                val.valid_encoding? &&
                 val.length <= MAX_TOPIC_NAME_LENGTH &&
                 !RESERVED_TOPIC_NAMES.include?(val) &&
                 val.match?(TOPIC_NAME_REGEXP)

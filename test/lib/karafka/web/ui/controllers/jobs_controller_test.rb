@@ -46,6 +46,15 @@ describe_current do
       end
     end
 
+    context "when sorting by a value with invalid UTF-8 bytes" do
+      before { get "jobs/running?sort=name%FF" }
+
+      it "refuses the request with the 400 page" do
+        assert_equal(400, last_response.status)
+        assert_body("Bad request.")
+      end
+    end
+
     context "when we have only jobs different than running" do
       before do
         topics_config.consumers.states.name = states_topic

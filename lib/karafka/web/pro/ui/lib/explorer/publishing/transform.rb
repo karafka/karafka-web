@@ -80,8 +80,11 @@ module Karafka
                   # @param raw [String] raw headers textarea content
                   # @return [Hash{String => String}] parsed headers (blank lines skipped)
                   # @note Assumes the content already passed {headers?} validation.
+                  # @note Lines are parsed as bytes (the bytes are never changed) so header
+                  #   content holding invalid UTF-8 byte sequences is accepted and produced
+                  #   verbatim, like a binary payload.
                   def headers(raw)
-                    raw.each_line.each_with_object({}) do |line, acc|
+                    raw.b.each_line.each_with_object({}) do |line, acc|
                       next if line.strip.empty?
 
                       key, value = line.split(":", 2)
@@ -99,7 +102,7 @@ module Karafka
                   # @param raw [String] raw headers textarea content
                   # @return [Boolean] true if every non-blank line is in the `key: value` format
                   def headers?(raw)
-                    raw.each_line.all? do |line|
+                    raw.b.each_line.all? do |line|
                       next true if line.strip.empty?
 
                       key, value = line.split(":", 2)

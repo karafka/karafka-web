@@ -376,6 +376,20 @@ describe_current do
             assert_body("partition_count: must be an integer that is 1 or greater")
           end
         end
+
+        context "when partition count contains invalid UTF-8 bytes" do
+          before do
+            setup_topic
+            Karafka::Admin.expects(:create_partitions).never
+
+            put "topics/#{topic_name}/distribution", partition_count: (+"5\xFF").force_encoding("UTF-8")
+          end
+
+          it "refuses the request with the 400 page and does not repartition" do
+            assert_equal(400, last_response.status)
+            assert_body("Bad request.")
+          end
+        end
       end
     end
 

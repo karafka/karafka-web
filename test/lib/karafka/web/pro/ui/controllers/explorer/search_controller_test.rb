@@ -154,6 +154,15 @@ describe_current do
     end
   end
 
+  context "when searching with a phrase holding invalid UTF-8 bytes" do
+    before { get "explorer/#{topic}/search?search[phrase]=%FF" }
+
+    it "refuses the request with the 400 page" do
+      assert_equal(400, last_response.status)
+      assert_body("Bad request.")
+    end
+  end
+
   context "when searching an empty topic" do
     before { get "explorer/#{topic}/search?#{valid_search}" }
 

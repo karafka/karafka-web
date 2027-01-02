@@ -264,6 +264,19 @@ describe_current do
         assert_includes(flash[:error], "between 0 and")
       end
     end
+
+    context "when the duration contains invalid UTF-8 bytes" do
+      let(:duration) { (+"60\xFF").force_encoding("UTF-8") }
+
+      it "refuses the request with the 400 page and does not dispatch" do
+        assert_equal(400, last_response.status)
+        assert_body("Bad request.")
+
+        sleep(1)
+
+        assert_empty(Karafka::Admin.read_topic(commands_topic, 0, 1, -1))
+      end
+    end
   end
 
   describe "#edit" do

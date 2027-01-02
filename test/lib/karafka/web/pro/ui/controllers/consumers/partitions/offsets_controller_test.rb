@@ -218,6 +218,19 @@ describe_current do
       end
     end
 
+    context "when the offset contains invalid UTF-8 bytes" do
+      let(:offset) { (+"100\xFF").force_encoding("UTF-8") }
+
+      it "refuses the request with the 400 page and does not dispatch" do
+        assert_equal(400, last_response.status)
+        assert_body("Bad request.")
+
+        sleep(1)
+
+        assert_empty(Karafka::Admin.read_topic(commands_topic, 0, 1, -1))
+      end
+    end
+
     context "when commanding is disabled" do
       before do
         Karafka::Web.config.commanding.active = false

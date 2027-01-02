@@ -144,4 +144,28 @@ describe_current do
       it { assert(result.success?) }
     end
   end
+
+  describe "values with invalid UTF-8 bytes" do
+    context "when the payload holds binary bytes" do
+      before { params[:payload] = (+"bin\xFFary").force_encoding("UTF-8") }
+
+      it "accepts it because Kafka payloads are binary" do
+        assert(result.success?)
+      end
+    end
+
+    context "when the key holds binary bytes" do
+      before { params[:key] = (+"bin\xFFary").force_encoding("UTF-8") }
+
+      it "accepts it because Kafka keys are binary" do
+        assert(result.success?)
+      end
+    end
+
+    context "when the headers hold binary bytes in a valid line" do
+      before { params[:headers] = (+"k: v\xFF").force_encoding("UTF-8") }
+
+      it { assert(result.success?) }
+    end
+  end
 end

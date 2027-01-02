@@ -153,6 +153,44 @@ describe_current do
       end
     end
 
+    context "when the payload contains invalid UTF-8 bytes" do
+      let(:payload) { (+"bin\xFFary").force_encoding("UTF-8") }
+
+      before { post "explorer/messages/#{topic}/publish", payload: payload }
+
+      it "produces it verbatim because Kafka payloads are binary" do
+        assert_equal(302, response.status)
+        assert_equal(payload.b, published.raw_payload.b)
+      end
+    end
+
+    context "when the key contains invalid UTF-8 bytes" do
+      let(:key) { (+"bin\xFFary").force_encoding("UTF-8") }
+
+      before { post "explorer/messages/#{topic}/publish", payload: payload, key: key }
+
+      it "produces it verbatim because Kafka keys are binary" do
+        assert_equal(302, response.status)
+        assert_equal(key.b, published.raw_key.b)
+      end
+    end
+
+    context "when the partition contains invalid UTF-8 bytes" do
+      before do
+        post(
+          "explorer/messages/#{topic}/publish",
+          payload: payload,
+          partition: (+"0\xFF").force_encoding("UTF-8")
+        )
+      end
+
+      it "refuses the request with the 400 page and produces nothing" do
+        assert_equal(400, last_response.status)
+        assert_body("Bad request.")
+        assert_empty(Karafka::Admin.read_topic(topic, 0, 10))
+      end
+    end
+
     context "when we publish a tombstone" do
       before do
         post(
@@ -288,6 +326,143 @@ describe_current do
       end
     end
 
+    context "when the routed deserializer error quotes the invalid payload bytes" do
+      before do
+        topic_name = topic
+
+        quoter =
+          Class.new do
+            def call(message)
+              raise ArgumentError, "cannot parse: #{message.raw_payload}"
+            end
+          end.new
+
+        draw_routes do
+          topic(topic_name) do
+            consumer Karafka::BaseConsumer
+            deserializers(payload: quoter)
+          end
+        end
+
+        post "explorer/messages/#{topic}/publish", payload: (+"a\xFFb").force_encoding("UTF-8")
+      end
+
+      it "re-renders with the consistency error instead of failing" do
+        assert_ok
+        assert_body("message-publish-form")
+        assert_body("does not match what the topic")
+      end
+    end
+
+    context "when the routed deserializer error quotes the payload as binary bytes" do
+      before do
+        topic_name = topic
+
+        quoter =
+          Class.new do
+            def call(message)
+              raise ArgumentError, "cannot parse: #{message.raw_payload.b}"
+            end
+          end.new
+
+        draw_routes do
+          topic(topic_name) do
+            consumer Karafka::BaseConsumer
+            deserializers(payload: quoter)
+          end
+        end
+
+        post "explorer/messages/#{topic}/publish", payload: "ż"
+      end
+
+      it "re-renders with the consistency error instead of failing" do
+        assert_ok
+        assert_body("message-publish-form")
+        assert_body("does not match what the topic")
+      end
+    end
+
+    context "when the routed deserializer error quotes the invalid key bytes" do
+      before do
+        topic_name = topic
+
+        quoter =
+          Class.new do
+            def call(message)
+              raise ArgumentError, "cannot parse key: #{message.key}"
+            end
+          end.new
+
+        draw_routes do
+          topic(topic_name) do
+            consumer Karafka::BaseConsumer
+            deserializers(payload: quoter)
+          end
+        end
+
+        post(
+          "explorer/messages/#{topic}/publish",
+          payload: "ok",
+          key: (+"k\xFF").force_encoding("UTF-8")
+        )
+      end
+
+      it "re-renders with the consistency error instead of failing" do
+        assert_ok
+        assert_body("message-publish-form")
+        assert_body("does not match what the topic")
+      end
+    end
+
+    context "when a header value contains invalid UTF-8 bytes" do
+      before do
+        post(
+          "explorer/messages/#{topic}/publish",
+          payload: payload,
+          headers: (+"source: web\xFF").force_encoding("UTF-8")
+        )
+      end
+
+      it "produces the header bytes verbatim because Kafka headers are binary" do
+        assert_equal(302, response.status)
+        assert_equal("web\xFF".b, published.headers["source"].b)
+      end
+    end
+
+    context "when a header name contains invalid UTF-8 bytes" do
+      before do
+        post(
+          "explorer/messages/#{topic}/publish",
+          payload: payload,
+          headers: (+"so\xFFurce: web").force_encoding("UTF-8")
+        )
+      end
+
+      it "produces the header bytes verbatim" do
+        assert_equal(302, response.status)
+
+        header = published.headers.find { |name, _| name.b == "so\xFFurce".b }
+
+        assert(header, "the header with the invalid bytes should be produced")
+        assert_equal("web".b, header.last.b)
+      end
+    end
+
+    context "when payload_file is a plain string with invalid UTF-8 bytes" do
+      before do
+        post(
+          "explorer/messages/#{topic}/publish",
+          payload: payload,
+          payload_file: (+"x\xFF").force_encoding("UTF-8")
+        )
+      end
+
+      it "publishes the text payload because a non-upload payload_file is ignored" do
+        assert_equal(302, response.status)
+        assert_equal(payload, published.raw_payload)
+      end
+    end
+
     context "when we publish an uploaded file as the payload" do
       let(:file_content) { "binary\x00payload-#{rand}".b }
       let(:upload) do
@@ -342,6 +517,29 @@ describe_current do
       end
 
       it "falls back to the text payload instead of publishing empty bytes" do
+        assert_equal(302, response.status)
+        assert_equal(payload, published.raw_payload)
+      end
+    end
+
+    context "when files are uploaded under names that are not exempt from the encoding check" do
+      let(:upload) do
+        tempfile = Tempfile.new(%w[doc .txt])
+        tempfile.write("plain text")
+        tempfile.rewind
+        Rack::Test::UploadedFile.new(tempfile.path, "text/plain", true)
+      end
+
+      before do
+        post(
+          "explorer/messages/#{topic}/publish",
+          payload: payload,
+          file: upload,
+          "doc[a]": upload
+        )
+      end
+
+      it "publishes the text payload and ignores the upload fields" do
         assert_equal(302, response.status)
         assert_equal(payload, published.raw_payload)
       end

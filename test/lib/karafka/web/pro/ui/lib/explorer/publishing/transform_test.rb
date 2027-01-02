@@ -119,6 +119,13 @@ describe_current do
     it "skips lines without a colon" do
       assert_equal({ "a" => "b" }, described_class.headers("no-colon\na: b"))
     end
+
+    it "keeps a value holding invalid UTF-8 bytes and a colon verbatim" do
+      headers = described_class.headers((+"a: b\xFF:c").force_encoding(Encoding::UTF_8))
+
+      assert_equal(["a"], headers.keys)
+      assert_equal("b\xFF:c".b.bytes, headers["a"].b.bytes)
+    end
   end
 
   describe ".headers?" do
@@ -126,5 +133,13 @@ describe_current do
     it { assert(described_class.headers?("a: b\n\n")) }
     it { refute(described_class.headers?("a: b\nno-colon")) }
     it { refute(described_class.headers?(": no-key")) }
+
+    it "accepts a line whose value holds invalid UTF-8 bytes" do
+      assert(described_class.headers?((+"a: b\xFF").force_encoding("UTF-8")))
+    end
+
+    it "rejects a malformed line holding invalid UTF-8 bytes without raising" do
+      refute(described_class.headers?((+"a\xFFb no-colon").force_encoding("UTF-8")))
+    end
   end
 end

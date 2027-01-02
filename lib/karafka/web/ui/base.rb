@@ -114,6 +114,9 @@ module Karafka
           @error = true
 
           case e
+          when Errors::Ui::BadRequestError
+            response.status = 400
+            view "shared/exceptions/bad_request"
           when Errors::Ui::ProOnlyError
             response.status = 402
             view "shared/exceptions/pro_only"
@@ -148,8 +151,50 @@ module Karafka
           view "shared/exceptions/not_found"
         end
 
+        # Request names whose values may hold invalid UTF-8: Kafka payloads, keys and headers
+        # can be binary
+        PARAMS_ENCODING_EXEMPT_NAMES = %w[
+          payload
+          payload_file
+          key
+          headers
+        ].freeze
+
+        private_constant :PARAMS_ENCODING_EXEMPT_NAMES
+
+        # Errors `request.params` can raise when the query or the body cannot be parsed. Rack 3.1+
+        # tags most of them with `Rack::BadRequest`; older Rack does not and some are core classes,
+        # so we rescue them only around the params read, never in the error handler.
+        PARAMS_PARSE_ERRORS = (
+          [
+            ArgumentError,
+            EncodingError,
+            EOFError,
+            # Rack's multipart parser raises this on a malformed part header, e.g. a
+            # Content-Disposition without a `;`. Only the params read is guarded, so it never
+            # hides a NoMethodError from the application.
+            NoMethodError,
+            RangeError,
+            ::Rack::Utils::ParameterTypeError
+          ] +
+            if defined?(::Rack::BadRequest)
+              [::Rack::BadRequest]
+            else
+              %w[
+                MultipartPartLimitError
+                MultipartTotalPartLimitError
+                Error
+              ].filter_map do |name|
+                ::Rack::Multipart.const_get(name) if ::Rack::Multipart.const_defined?(name, false)
+              end
+            end
+        ).freeze
+
+        private_constant :PARAMS_PARSE_ERRORS
+
         before do
           check_sec_fetch_site!
+          check_params_encoding!(parse_params)
           store_paths_history(request, session)
         end
 
@@ -257,6 +302,48 @@ module Karafka
         end
 
         private
+
+        # Reads and parses the request parameters.
+        # @return [Hash] request parameters with their query and body parsed
+        # @raise [Errors::Ui::BadRequestError] when Rack cannot parse the query or the body, so we
+        #   render the 400 page instead of a reported 500. Only this read is guarded: an error of
+        #   the same class raised by a controller still reaches the reported 500 branch.
+        def parse_params
+          request.params
+        rescue *PARAMS_PARSE_ERRORS
+          raise Errors::Ui::BadRequestError
+        end
+
+        # Refuses requests holding text that is not valid UTF-8, because such values cannot be
+        # matched, sorted or displayed and would fail deep inside the page rendering.
+        # @param request_params [Hash] raw request parameters
+        # @note Only top-level names are exempted. Names and values nested below are always checked.
+        def check_params_encoding!(request_params)
+          request_params.each do |name, value|
+            raise Errors::Ui::BadRequestError, name unless name.valid_encoding?
+            next if PARAMS_ENCODING_EXEMPT_NAMES.include?(name)
+            next if valid_params_encoding?(value)
+
+            raise Errors::Ui::BadRequestError, name
+          end
+        end
+
+        # @param value [Object] a param value, possibly a nested Hash or Array
+        # @return [Boolean] true when the value and everything nested in it is valid UTF-8.
+        #   Names of nested hashes go through the same check. Non-string names and values are
+        #   always accepted: a multipart upload arrives as a Hash with Symbol keys.
+        def valid_params_encoding?(value)
+          case value
+          when Hash
+            value.all? { |name, val| valid_params_encoding?(name) && valid_params_encoding?(val) }
+          when Array
+            value.all? { |val| valid_params_encoding?(val) }
+          when String
+            value.valid_encoding?
+          else
+            true
+          end
+        end
 
         # Stores history about visited paths. Useful for redirecting users back when needed.
         # @param request [Karafka::Web::Ui::App::RodaRequest]

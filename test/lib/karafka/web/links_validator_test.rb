@@ -56,6 +56,22 @@ describe LinksValidator do
     end
   end
 
+  context "when the body echoes invalid UTF-8 submitted in a form" do
+    let(:response) { stub(content_type: "text/html", body: body) }
+    let(:body) { %(<a href="/topics">x</a><input value="bad\xFFname">) }
+    let(:page_context) { mock }
+
+    before do
+      page_context.stubs(:described_class).returns(Karafka::Web::Ui::Controllers::BaseController)
+      validator.context = page_context
+    end
+
+    it "skips the crawl instead of raising" do
+      page_context.expects(:get).never
+      validator.validate_all!(response)
+    end
+  end
+
   context "when links point to pages of test topics" do
     let(:topic) { "it-a1b2c3-#{SecureRandom.uuid}" }
     let(:response) { stub(content_type: "text/html", body: body) }
